@@ -1,0 +1,430 @@
+"""Risk-tiered pipeline tools, dry-run previews, and replication export."""
+
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+from typing import Any
+
+from agoraiq.codebook import default_css_codebook, run_dual_pass_coding
+from agoraiq.discourse import build_discourse_graph
+from agoraiq.models import (
+    ActionType,
+    CodingAnnotation,
+    DiscourseGraph,
+    InterventionSpec,
+    IRRReport,
+    NetworkTopology,
+    SimulationComparisonResult,
+    SocialAgentProfile,
+    WorkflowStep,
+)
+from agoraiq.pii import ingest_and_redact_corpus
+from agoraiq.simulator import compile_grounded_agents, run_social_simulation
+
+
+def resolve_collision_safe_path(path: Path) -> Path:
+    """Return path if unused, otherwise append _1, _2, ... before suffix."""
+    if not path.exists():
+        return path
+    counter = 1
+    while True:
+        candidate = path.with_name(f"{path.stem}_{counter}{path.suffix}")
+        if not candidate.exists():
+            return candidate
+        counter += 1
+
+
+def _latest_matching_artifact(output_dir: Path, base_filename: str) -> Path:
+    """Locate the most recent artifact matching base_filename or _N variants."""
+    exact = output_dir / base_filename
+    stem = exact.stem
+    suffix = exact.suffix
+    candidates = sorted(
+        output_dir.glob(f"{stem}*{suffix}"),
+        key=lambda p: p.stat().st_mtime_ns,
+    )
+    valid = [
+        p
+        for p in candidates
+        if p.name == base_filename
+        or (
+            p.stem.startswith(f"{stem}_")
+            and p.stem.removeprefix(f"{stem}_").isdigit()
+        )
+    ]
+    if valid:
+        return valid[-1]
+    return exact
+
+
+def _output_dir_for_step(step: WorkflowStep) -> Path:
+    """Compute <target_dir>/agoraiq_output directory for a step."""
+    target = Path(str(step.parameters.get("target_dir", "."))).expanduser()
+    return target.resolve() / "agoraiq_output"
+
+
+def preview_step_action(step: WorkflowStep) -> list[str]:
+    """Generate human-readable dry-run preview lines before step execution."""
+    out_dir = _output_dir_for_step(step)
+    target_dir = out_dir.parent
+
+    if step.action_type == ActionType.INGEST_AND_REDACT:
+        dest = resolve_collision_safe_path(out_dir / "sanitized_corpus.jsonl")
+        return [
+            f"Read fieldwork text documents from: {target_dir}",
+            "Preserve raw primary files untouched (strictly non-destructive)",
+            "Redact emails, phone numbers, personal IDs, and social handles",
+            f"Write sanitized JSONL + SHA-256 hashes to: {dest.name}",
+        ]
+
+    if step.action_type == ActionType.QUALITATIVE_CODING:
+        ann_dest = resolve_collision_safe_path(
+            out_dir / "qualitative_annotations.jsonl"
+        )
+        irr_dest = resolve_collision_safe_path(out_dir / "irr_report.json")
+        return [
+            "Run independent dual-pass coding (Coder A & Coder B)",
+            "Enforce exact character-span offsets and verbatim quote checks",
+            "Compute macro and per-code Cohen's kappa + adjudication flags",
+            f"Write {ann_dest.name} and {irr_dest.name} in {out_dir.name}/",
+        ]
+
+    if step.action_type == ActionType.BUILD_DISCOURSE_GRAPH:
+        g_dest = resolve_collision_safe_path(out_dir / "discourse_graph.json")
+        c_dest = resolve_collision_safe_path(out_dir / "discourse_edges.csv")
+        a_dest = resolve_collision_safe_path(out_dir / "grounded_agents.json")
+        return [
+            "Extract Actor <-> Frame endorsement & Frame <-> Frame networks",
+            "Compute node degree centrality and stance polarity weights",
+            "Compile empirically grounded SocialAgentProfile instances",
+            f"Write {g_dest.name}, {c_dest.name}, and {a_dest.name}",
+        ]
+
+    if step.action_type == ActionType.RUN_SOCIAL_SIMULATION:
+        topo = step.parameters.get("topology", "echo_chamber")
+        seed = step.parameters.get("seed", 42)
+        ticks = step.parameters.get("ticks", 15)
+        s_dest = resolve_collision_safe_path(
+            out_dir / "simulation_results.json"
+        )
+        return [
+            f"Construct '{topo}' social network topology (seed={seed})",
+            f"Run {ticks}-tick Baseline vs. Counterfactual twin-world dynamics",
+            "Measure polarization index, opinion std, and ΔPolarization",
+            f"Write twin-world trajectories to: {s_dest.name}",
+        ]
+
+    r_dest = resolve_collision_safe_path(out_dir / "replication_report.md")
+    return [
+        "Synthesize IRR metrics, discourse centrality, and simulation tables",
+        f"Export publication-ready replication appendix to: {r_dest.name}",
+    ]
+
+
+def _load_jsonl(path: Path) -> list[dict[str, Any]]:
+    """Read newline-delimited JSON objects from disk."""
+    lines = [
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    return [json.loads(line) for line in lines]
+
+
+def _render_replication_markdown(
+    irr: IRRReport,
+    graph: DiscourseGraph,
+    agents: list[SocialAgentProfile],
+    sim: SimulationComparisonResult,
+) -> str:
+    """Format a comprehensive Markdown CSS replication report."""
+    lines = [
+        "# AgoraIQ — Computational Social Science Replication Report",
+        "",
+        "## 1. Inter-Coder Reliability (Dual-Pass Qualitative Coding)",
+        "",
+        f"- **Documents Coded**: {irr.total_documents}",
+        f"- **Theoretical Constructs**: {irr.total_codes}",
+        f"- **Percent Agreement**: {irr.percent_agreement:.2%}",
+        f"- **Macro Cohen's Kappa (κ)**: `{irr.cohens_kappa:.4f}`",
+        f"- **Adjudication Items Flagged**: {len(irr.adjudication_needed)}",
+        "",
+        "| Code ID | Cohen's κ |",
+        "| :--- | ---: |",
+    ]
+    for cid, kappa in sorted(irr.per_code_kappa.items()):
+        lines.append(f"| `{cid}` | {kappa:.4f} |")
+
+    lines.extend(
+        [
+            "",
+            "## 2. Discourse & Belief Network Summary",
+            "",
+            f"- **Total Nodes**: {len(graph.nodes)}",
+            f"- **Total Edges**: {len(graph.edges)}",
+            "",
+            "| Node ID | Type | Mean Stance | Degree Centrality |",
+            "| :--- | :--- | ---: | ---: |",
+        ]
+    )
+    for node in graph.nodes[:12]:
+        lines.append(
+            f"| `{node.node_id}` | {node.node_type} | "
+            f"{node.mean_stance:+.3f} | {node.degree_centrality:.3f} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 3. Empirically Grounded Agent Population",
+            "",
+            f"- **Compiled Agents**: {len(agents)}",
+            "",
+            "| Agent ID | Source Doc | Initial Opinion | Openness (ε) | "
+            "Conviction |",
+            "| :--- | :--- | ---: | ---: | ---: |",
+        ]
+    )
+    for ag in agents[:12]:
+        lines.append(
+            f"| `{ag.agent_id}` | `{ag.source_doc_id}` | "
+            f"{ag.initial_opinion:+.3f} | {ag.bounded_confidence:.3f} | "
+            f"{ag.conviction:.3f} |"
+        )
+
+    base_0 = sim.baseline_trajectory[0]
+    base_end = sim.baseline_trajectory[-1]
+    cf_end = sim.counterfactual_trajectory[-1]
+    lines.extend(
+        [
+            "",
+            "## 4. Seeded Twin-World Social Simulation",
+            "",
+            f"- **Topology**: `{sim.topology.value}`",
+            f"- **Random Seed**: `{sim.seed}`",
+            f"- **Ticks**: `{sim.ticks}`",
+            f"- **Intervention**: *{sim.intervention.name}* "
+            f"(tick {sim.intervention.target_tick})",
+            f"- **Summary**: {sim.summary}",
+            "",
+            "| Condition | Tick 0 Pol. | Final Pol. | Final Mean Opinion | "
+            "Clusters |",
+            "| :--- | ---: | ---: | ---: | ---: |",
+            f"| Baseline World | {base_0.polarization_index:.4f} | "
+            f"{base_end.polarization_index:.4f} | "
+            f"{base_end.mean_opinion:+.4f} | {base_end.consensus_clusters} |",
+            f"| Counterfactual World | {base_0.polarization_index:.4f} | "
+            f"{cf_end.polarization_index:.4f} | "
+            f"{cf_end.mean_opinion:+.4f} | {cf_end.consensus_clusters} |",
+            "",
+            f"**Treatment Effect (Δ Polarization)**: "
+            f"`{sim.delta_polarization:+.4f}`",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
+    """Execute a single workflow step and write collision-safe artifacts."""
+    out_dir = _output_dir_for_step(step)
+    target_dir = out_dir.parent
+    force_offline = bool(step.parameters.get("force_offline", False))
+    seed = int(step.parameters.get("seed", 42))
+
+    if step.action_type == ActionType.INGEST_AND_REDACT:
+        ingested = ingest_and_redact_corpus(target_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        corpus_path = resolve_collision_safe_path(
+            out_dir / "sanitized_corpus.jsonl"
+        )
+        jsonl_body = "\n".join(
+            json.dumps(rec, ensure_ascii=False) for rec in ingested["records"]
+        )
+        corpus_path.write_text(jsonl_body + "\n", encoding="utf-8")
+        return {
+            "sanitized_corpus_path": str(corpus_path),
+            "document_count": ingested["document_count"],
+            "total_redactions": ingested["total_redactions"],
+            "summary": (
+                f"Ingested {ingested['document_count']} documents with "
+                f"{ingested['total_redactions']} PII redactions -> "
+                f"{corpus_path.name}"
+            ),
+        }
+
+    if step.action_type == ActionType.QUALITATIVE_CODING:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        corpus_path = _latest_matching_artifact(
+            out_dir, "sanitized_corpus.jsonl"
+        )
+        if not corpus_path.exists():
+            ingested = ingest_and_redact_corpus(target_dir)
+            corpus_path.write_text(
+                "\n".join(json.dumps(r) for r in ingested["records"]) + "\n",
+                encoding="utf-8",
+            )
+        records = _load_jsonl(corpus_path)
+        codebook = default_css_codebook()
+        annotations, irr_report = run_dual_pass_coding(
+            records, codebook=codebook, force_offline=force_offline
+        )
+
+        ann_path = resolve_collision_safe_path(
+            out_dir / "qualitative_annotations.jsonl"
+        )
+        ann_lines = "\n".join(a.model_dump_json() for a in annotations)
+        ann_path.write_text(
+            (ann_lines + "\n") if ann_lines else "", encoding="utf-8"
+        )
+
+        irr_path = resolve_collision_safe_path(out_dir / "irr_report.json")
+        irr_path.write_text(
+            irr_report.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+        return {
+            "sanitized_corpus_path": str(corpus_path),
+            "annotations_path": str(ann_path),
+            "irr_report_path": str(irr_path),
+            "irr_report": irr_report.model_dump(),
+            "annotation_count": len(annotations),
+            "summary": (
+                f"Coded {len(annotations)} spans across "
+                f"{irr_report.total_documents} docs "
+                f"(Cohen's κ={irr_report.cohens_kappa:.3f}, "
+                f"agreement={irr_report.percent_agreement:.1%})"
+            ),
+        }
+
+    if step.action_type == ActionType.BUILD_DISCOURSE_GRAPH:
+        corpus_path = _latest_matching_artifact(
+            out_dir, "sanitized_corpus.jsonl"
+        )
+        ann_path = _latest_matching_artifact(
+            out_dir, "qualitative_annotations.jsonl"
+        )
+        records = _load_jsonl(corpus_path)
+        raw_anns = _load_jsonl(ann_path)
+        annotations = [CodingAnnotation.model_validate(a) for a in raw_anns]
+
+        graph = build_discourse_graph(annotations)
+        min_agents = int(step.parameters.get("min_agents", 12))
+        agents = compile_grounded_agents(
+            records, annotations, min_agents=min_agents, seed=seed
+        )
+
+        graph_path = resolve_collision_safe_path(
+            out_dir / "discourse_graph.json"
+        )
+        graph_path.write_text(
+            graph.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+
+        edges_csv_path = resolve_collision_safe_path(
+            out_dir / "discourse_edges.csv"
+        )
+        with edges_csv_path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(
+                ["source", "target", "edge_type", "weight", "stance"]
+            )
+            for edge in graph.edges:
+                writer.writerow(
+                    [
+                        edge.source,
+                        edge.target,
+                        edge.edge_type,
+                        edge.weight,
+                        edge.stance,
+                    ]
+                )
+
+        agents_path = resolve_collision_safe_path(
+            out_dir / "grounded_agents.json"
+        )
+        agents_path.write_text(
+            json.dumps([a.model_dump() for a in agents], indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return {
+            "discourse_graph_path": str(graph_path),
+            "discourse_edges_csv_path": str(edges_csv_path),
+            "grounded_agents_path": str(agents_path),
+            "node_count": len(graph.nodes),
+            "edge_count": len(graph.edges),
+            "agent_count": len(agents),
+            "summary": (
+                f"Built discourse graph ({len(graph.nodes)} nodes, "
+                f"{len(graph.edges)} edges) and compiled {len(agents)} "
+                "grounded agents"
+            ),
+        }
+
+    if step.action_type == ActionType.RUN_SOCIAL_SIMULATION:
+        agents_path = _latest_matching_artifact(
+            out_dir, "grounded_agents.json"
+        )
+        raw_agents = json.loads(agents_path.read_text(encoding="utf-8"))
+        agents = [SocialAgentProfile.model_validate(a) for a in raw_agents]
+
+        topo_str = str(step.parameters.get("topology", "echo_chamber"))
+        topology = NetworkTopology(topo_str)
+        ticks = int(step.parameters.get("ticks", 15))
+        raw_int = step.parameters.get("intervention")
+        intervention = (
+            InterventionSpec.model_validate(raw_int)
+            if isinstance(raw_int, dict)
+            else None
+        )
+
+        sim_result = run_social_simulation(
+            agents=agents,
+            topology=topology,
+            ticks=ticks,
+            seed=seed,
+            intervention=intervention,
+        )
+        sim_path = resolve_collision_safe_path(
+            out_dir / "simulation_results.json"
+        )
+        sim_path.write_text(
+            sim_result.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+        return {
+            "simulation_results_path": str(sim_path),
+            "simulation_result": sim_result.model_dump(mode="json"),
+            "summary": sim_result.summary,
+        }
+
+    # ActionType.EXPORT_REPLICATION_PACKAGE
+    irr_path = _latest_matching_artifact(out_dir, "irr_report.json")
+    graph_path = _latest_matching_artifact(out_dir, "discourse_graph.json")
+    agents_path = _latest_matching_artifact(out_dir, "grounded_agents.json")
+    sim_path = _latest_matching_artifact(out_dir, "simulation_results.json")
+
+    irr = IRRReport.model_validate_json(irr_path.read_text(encoding="utf-8"))
+    graph = DiscourseGraph.model_validate_json(
+        graph_path.read_text(encoding="utf-8")
+    )
+    agents = [
+        SocialAgentProfile.model_validate(a)
+        for a in json.loads(agents_path.read_text(encoding="utf-8"))
+    ]
+    sim = SimulationComparisonResult.model_validate_json(
+        sim_path.read_text(encoding="utf-8")
+    )
+
+    report_md = _render_replication_markdown(irr, graph, agents, sim)
+    report_path = resolve_collision_safe_path(
+        out_dir / "replication_report.md"
+    )
+    report_path.write_text(report_md, encoding="utf-8")
+    return {
+        "replication_report_path": str(report_path),
+        "output_directory": str(out_dir),
+        "summary": (
+            f"Exported verified replication package and {report_path.name}"
+        ),
+    }

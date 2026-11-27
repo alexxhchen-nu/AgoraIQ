@@ -169,6 +169,88 @@ def test_verifier_detects_missing_corrupt_or_hallucinated_artifacts(
     assert hallucinated_ver.verified is False
     assert "quote" in hallucinated_ver.message.lower()
 
+    # Empty (0-byte) file check
+    empty_file = tmp_path / "empty.jsonl"
+    empty_file.write_text("", encoding="utf-8")
+    empty_ver = verify_step_execution(
+        step_ingest, {"sanitized_corpus_path": str(empty_file)}
+    )
+    assert empty_ver.verified is False
+    assert "empty" in empty_ver.message.lower()
+
+    # Simulation trajectory tick mismatch check
+    bad_sim_file = tmp_path / "bad_sim.json"
+    bad_sim_file.write_text(
+        json.dumps(
+            {
+                "seed": 42,
+                "topology": "echo_chamber",
+                "agent_count": 4,
+                "ticks": 5,
+                "intervention": {
+                    "name": "Test",
+                    "target_tick": 2,
+                    "opinion_shift": 0.1,
+                    "confidence_boost": 0.1,
+                    "target_fraction": 0.5,
+                    "description": "Test",
+                },
+                "baseline_trajectory": [
+                    {
+                        "tick": 0,
+                        "mean_opinion": 0.0,
+                        "opinion_std": 0.2,
+                        "polarization_index": 0.2,
+                        "consensus_clusters": 1,
+                        "active_edges": 2,
+                    }
+                ],
+                "counterfactual_trajectory": [
+                    {
+                        "tick": 0,
+                        "mean_opinion": 0.0,
+                        "opinion_std": 0.2,
+                        "polarization_index": 0.2,
+                        "consensus_clusters": 1,
+                        "active_edges": 2,
+                    }
+                ],
+                "delta_polarization": 0.0,
+                "delta_mean_opinion": 0.0,
+                "summary": "Short trajectory",
+            }
+        ),
+        encoding="utf-8",
+    )
+    step_sim = WorkflowStep(
+        step_id=4,
+        title="Sim",
+        description="Sim",
+        action_type=ActionType.RUN_SOCIAL_SIMULATION,
+        risk_level=RiskLevel.WRITE_SAFE,
+        parameters={"target_dir": str(tmp_path)},
+    )
+    bad_sim_ver = verify_step_execution(
+        step_sim, {"simulation_results_path": str(bad_sim_file)}
+    )
+    assert bad_sim_ver.verified is False
+
+    # Incomplete replication report check
+    bad_rep_file = tmp_path / "bad_rep.md"
+    bad_rep_file.write_text("# Incomplete Report\n", encoding="utf-8")
+    step_rep = WorkflowStep(
+        step_id=5,
+        title="Export",
+        description="Export",
+        action_type=ActionType.EXPORT_REPLICATION_PACKAGE,
+        risk_level=RiskLevel.WRITE_SAFE,
+        parameters={"target_dir": str(tmp_path)},
+    )
+    bad_rep_ver = verify_step_execution(
+        step_rep, {"replication_report_path": str(bad_rep_file)}
+    )
+    assert bad_rep_ver.verified is False
+
 
 def test_workflow_planner_offline_and_live_llm_modes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

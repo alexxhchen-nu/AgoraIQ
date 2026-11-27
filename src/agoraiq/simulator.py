@@ -7,6 +7,7 @@ import random
 from collections import defaultdict
 from typing import Any
 
+from agoraiq.deliberation import generate_milestone_deliberation
 from agoraiq.models import (
     CodingAnnotation,
     InterventionSpec,
@@ -271,7 +272,9 @@ def _simulate_world(
     ticks: int,
     seed: int,
     intervention: InterventionSpec | None,
-) -> list[SimulationTickMetrics]:
+) -> tuple[
+    list[SimulationTickMetrics], dict[int, tuple[list[float], list[float]]]
+]:
     """Run conviction-weighted Hegselmann-Krause dynamics for one world."""
     rng = random.Random(seed)
     n = len(agents)
@@ -279,7 +282,6 @@ def _simulate_world(
     epsilons = [a.bounded_confidence for a in agents]
     convictions = [a.conviction for a in agents]
 
-    # Pre-select counterfactual target subset deterministically
     target_count = (
         max(1, round(n * intervention.target_fraction))
         if intervention is not None and intervention.target_fraction > 0
@@ -291,17 +293,15 @@ def _simulate_world(
         else set()
     )
 
-    # For echo_chamber topology, align initial sorted opinions to communities
-    # consistently across both worlds via agent ordering if needed
     trajectory = [_record_tick_metrics(0, opinions, epsilons, adj)]
+    states: dict[int, tuple[list[float], list[float]]] = {
+        0: (list(opinions), list(epsilons))
+    }
 
     for t in range(1, ticks + 1):
         if intervention is not None and t == intervention.target_tick:
             for idx in treated_indices:
-                # Move partially toward common deliberative bridge + shift
-                bridged = (
-                    0.75 * opinions[idx] + intervention.opinion_shift
-                )
+                bridged = 0.75 * opinions[idx] + intervention.opinion_shift
                 opinions[idx] = max(-1.0, min(1.0, bridged))
                 epsilons[idx] = min(
                     1.0, epsilons[idx] + intervention.confidence_boost
@@ -328,8 +328,9 @@ def _simulate_world(
 
         opinions = next_opinions
         trajectory.append(_record_tick_metrics(t, opinions, epsilons, adj))
+        states[t] = (list(opinions), list(epsilons))
 
-    return trajectory
+    return trajectory, states
 
 
 def default_intervention(ticks: int = 15) -> InterventionSpec:
@@ -354,13 +355,12 @@ def run_social_simulation(
     ticks: int = 15,
     seed: int = 42,
     intervention: InterventionSpec | None = None,
+    force_offline: bool = True,
 ) -> SimulationComparisonResult:
     """Run paired Baseline and Counterfactual simulations under fixed seed."""
     if not agents:
         raise ValueError("Simulation requires at least one agent.")
 
-    # Order agents in echo_chamber so even/odd communities reflect empirical
-    # stance cleavage when present
     if topology == NetworkTopology.ECHO_CHAMBER and len(agents) >= 4:
         pos_sorted = sorted(agents, key=lambda a: a.initial_opinion)
         half = len(pos_sorted) // 2
@@ -379,15 +379,25 @@ def run_social_simulation(
     active_intervention = intervention or default_intervention(ticks=ticks)
     adj = build_network_adjacency(len(ordered_agents), topology, seed=seed)
 
-    baseline_traj = _simulate_world(
+    baseline_traj, base_states = _simulate_world(
         ordered_agents, adj, ticks=ticks, seed=seed, intervention=None
     )
-    counterfactual_traj = _simulate_world(
+    counterfactual_traj, cf_states = _simulate_world(
         ordered_agents,
         adj,
         ticks=ticks,
         seed=seed,
         intervention=active_intervention,
+    )
+
+    delib_summary = generate_milestone_deliberation(
+        agents=ordered_agents,
+        baseline_states=base_states,
+        counterfactual_states=cf_states,
+        intervention=active_intervention,
+        ticks=ticks,
+        seed=seed,
+        force_offline=force_offline,
     )
 
     base_final = baseline_traj[-1]
@@ -418,4 +428,5 @@ def run_social_simulation(
         delta_polarization=delta_pol,
         delta_mean_opinion=delta_mean,
         summary=summary,
+        deliberation=delib_summary,
     )

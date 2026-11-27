@@ -209,6 +209,31 @@ class SimulationTickMetrics(BaseModel):
     active_edges: int = Field(ge=0)
 
 
+class DeliberationTurn(BaseModel):
+    """Single stance-bounded, quote-anchored agent deliberation utterance."""
+
+    tick: int = Field(ge=0)
+    world: Literal["baseline", "counterfactual"]
+    agent_id: str = Field(min_length=1)
+    source_doc_id: str = Field(min_length=1)
+    persona_label: str = Field(min_length=1)
+    opinion: float = Field(ge=-1.0, le=1.0)
+    bounded_confidence: float = Field(ge=0.1, le=1.0)
+    primary_frame: str = Field(min_length=1)
+    anchored_quote: str = Field(min_length=1)
+    utterance: str = Field(min_length=1)
+
+
+class DeliberationSummary(BaseModel):
+    """Milestone twin-world deliberation transcripts and re-coded frames."""
+
+    milestone_ticks: list[int] = Field(default_factory=list)
+    turns: list[DeliberationTurn] = Field(default_factory=list)
+    baseline_frame_counts: dict[str, int] = Field(default_factory=dict)
+    counterfactual_frame_counts: dict[str, int] = Field(default_factory=dict)
+    delta_frame_salience: dict[str, int] = Field(default_factory=dict)
+
+
 class SimulationComparisonResult(BaseModel):
     """Paired Baseline vs. Counterfactual twin-world simulation result."""
 
@@ -222,6 +247,7 @@ class SimulationComparisonResult(BaseModel):
     delta_polarization: float
     delta_mean_opinion: float
     summary: str = Field(min_length=1)
+    deliberation: DeliberationSummary | None = None
 
 
 class VerificationResult(BaseModel):

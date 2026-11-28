@@ -351,6 +351,29 @@ def wizard_cmd(
         raise typer.Exit(code=1)
 
 
+@app.command("report")
+def report_cmd(
+    directory: Annotated[
+        Path,
+        typer.Option("--dir", "-d", help="Simulated corpus directory."),
+    ] = Path("."),
+) -> None:
+    """Export Markdown replication report and interactive HTML observatory."""
+    ui = TerminalUI()
+    target_str = str(directory.expanduser().resolve())
+    step = WorkflowStep(
+        step_id=1,
+        title="Export Replication Package & Observatory",
+        description="Write replication_report.md and explorer.html",
+        action_type=ActionType.EXPORT_REPLICATION_PACKAGE,
+        risk_level=RiskLevel.WRITE_SAFE,
+        parameters={"target_dir": target_str},
+    )
+    out = execute_step_action(step)
+    ver = verify_step_execution(step, out)
+    ui.show_verification(step, ver)
+
+
 @app.command("history")
 def history_cmd(
     limit: Annotated[

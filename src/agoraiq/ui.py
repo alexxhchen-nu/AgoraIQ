@@ -76,9 +76,9 @@ class TerminalUI:
     def show_welcome(self) -> None:
         """Render the AgoraIQ banner and quickstart overview."""
         body = (
-            "[bold medium_purple1]AgoraIQ v0.1.0[/bold medium_purple1] — "
+            "[bold medium_purple1]AgoraIQ v0.2.0[/bold medium_purple1] — "
             "Empirically Grounded Qualitative Coding & "
-            "Multi-Agent Social Simulation\n\n"
+            "Twin-World Social Simulation\n\n"
             "• [cyan]agora demo --yes[/cyan]      "
             "Run full 5-stage CSS sandbox study\n"
             "• [cyan]agora run \"<goal>\"[/cyan]    "
@@ -86,7 +86,9 @@ class TerminalUI:
             "• [cyan]agora code --dir ...[/cyan]  "
             "Dual-pass coding + Cohen's κ IRR\n"
             "• [cyan]agora simulate[/cyan]        "
-            "Seeded twin-world counterfactual lab\n"
+            "Seeded twin-world deliberation lab\n"
+            "• [cyan]agora report --dir ...[/cyan]"
+            "Export interactive HTML observatory\n"
             "• [cyan]agora wizard[/cyan]          "
             "Guided interactive researcher menu\n"
             "• [cyan]agora history[/cyan]         "

@@ -21,6 +21,7 @@ from agoraiq.models import (
     WorkflowStep,
 )
 from agoraiq.pii import ingest_and_redact_corpus
+from agoraiq.report_html import render_observatory_html
 from agoraiq.simulator import compile_grounded_agents, run_social_simulation
 
 
@@ -385,6 +386,7 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             ticks=ticks,
             seed=seed,
             intervention=intervention,
+            force_offline=force_offline,
         )
         sim_path = resolve_collision_safe_path(
             out_dir / "simulation_results.json"
@@ -399,11 +401,21 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
         }
 
     # ActionType.EXPORT_REPLICATION_PACKAGE
+    corpus_path = _latest_matching_artifact(out_dir, "sanitized_corpus.jsonl")
+    ann_path = _latest_matching_artifact(
+        out_dir, "qualitative_annotations.jsonl"
+    )
     irr_path = _latest_matching_artifact(out_dir, "irr_report.json")
     graph_path = _latest_matching_artifact(out_dir, "discourse_graph.json")
     agents_path = _latest_matching_artifact(out_dir, "grounded_agents.json")
     sim_path = _latest_matching_artifact(out_dir, "simulation_results.json")
 
+    corpus_records = _load_jsonl(corpus_path) if corpus_path.exists() else []
+    annotations = (
+        [CodingAnnotation.model_validate(a) for a in _load_jsonl(ann_path)]
+        if ann_path.exists()
+        else []
+    )
     irr = IRRReport.model_validate_json(irr_path.read_text(encoding="utf-8"))
     graph = DiscourseGraph.model_validate_json(
         graph_path.read_text(encoding="utf-8")
@@ -421,10 +433,24 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
         out_dir / "replication_report.md"
     )
     report_path.write_text(report_md, encoding="utf-8")
+
+    obs_html = render_observatory_html(
+        corpus_records=corpus_records,
+        annotations=annotations,
+        irr=irr,
+        graph=graph,
+        agents=agents,
+        sim=sim,
+    )
+    explorer_path = resolve_collision_safe_path(out_dir / "explorer.html")
+    explorer_path.write_text(obs_html, encoding="utf-8")
+
     return {
         "replication_report_path": str(report_path),
+        "explorer_html_path": str(explorer_path),
         "output_directory": str(out_dir),
         "summary": (
-            f"Exported verified replication package and {report_path.name}"
+            f"Exported verified replication package ({report_path.name} & "
+            f"{explorer_path.name})"
         ),
     }

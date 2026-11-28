@@ -28,3 +28,14 @@
 - Bumped package version to `0.2.0` (`pyproject.toml`, `src/agoraiq/__init__.py`).
 - Added `DeliberationTurn` and `DeliberationSummary` to `src/agoraiq/models.py` (with backward-compatible `deliberation` field on `SimulationComparisonResult`).
 - Implemented `src/agoraiq/deliberation.py` and wired into `src/agoraiq/simulator.py` (`tests/test_deliberation.py` passing, ruff clean).
+- Committed in `1079f15`.
+
+### Task 2 Completed (Interactive Twin-World Observatory UI via `oil-ui`)
+- Implemented self-contained, air-gapped single-file `src/agoraiq/report_html.py` rendering the Editorial Twin-World Observatory (`explorer.html`).
+- Features: interactive SVG polarization trajectory chart with milestone stepping ($t=0, 5, 15$), side-by-side agent deliberation cards, re-coded frame salience shift bars, and verbatim quote grounding inspector with active document highlighting and "Return to agent card" anchor.
+- Integrated into pipeline tool `render_replication_report_and_observatory` (`src/agoraiq/tools.py`), disk verifier `verify_step_execution` (`src/agoraiq/verifier.py`), terminal UI (`src/agoraiq/ui.py`), and CLI `agora report` (`src/agoraiq/cli.py`).
+- Audited with `oil-ui` `shoot.mjs`:
+  - Visual review score: **8/10** on v1, feedback addressed (adaptive SVG Y-scale, direct $\Delta$ and shock annotations, paired agent cards, subtle left-accent border replacing 4-sided boxes).
+  - Multi-viewport verification (`1440x900` desktop, `390x844` mobile, and interactive stepped capture): **0 console errors, 0 horizontal overflows, 0 broken images, 0 readability hints**.
+  - Lightweight UX check verified: key interaction flows from metric overview $\rightarrow$ SVG timeline $\rightarrow$ paired agent cards $\rightarrow$ verbatim qualitative grounding.
+- Tests in `tests/test_report_html.py` (`2/2` passing), `ruff check src tests` clean.

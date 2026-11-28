@@ -204,6 +204,31 @@ def verify_step_execution(
             message="Replication Markdown report missing required sections.",
             checked_paths=checked,
         )
+
+    e_str = str(execution_output.get("explorer_html_path", ""))
+    if e_str:
+        ok_e, e_path, err_e = _check_non_empty_file(e_str)
+        if not ok_e:
+            return VerificationResult(
+                verified=False, message=err_e, checked_paths=checked
+            )
+        checked.append(str(e_path))
+        html_txt = e_path.read_text(encoding="utf-8")
+        if "<!DOCTYPE html>" not in html_txt:
+            return VerificationResult(
+                verified=False,
+                message="Observatory HTML missing DOCTYPE header.",
+                checked_paths=checked,
+            )
+        return VerificationResult(
+            verified=True,
+            message=(
+                f"[✓] Verified replication report ({r_path.name}) & "
+                f"observatory ({e_path.name})"
+            ),
+            checked_paths=checked,
+        )
+
     return VerificationResult(
         verified=True,
         message=f"[✓] Verified replication report ({r_path.name})",

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="pipe-title pipe-desc">
+  <title id="pipe-title">AgoraIQ 5-Stage Risk-Tiered CSS Pipeline</title>
+  <desc id="pipe-desc">Five verified stages from non-destructive PII redaction to twin-world counterfactual simulation and replication package export.</desc>
+
+  <rect width="1200" height="320" rx="20" fill="#FAF9F6"/>
+  <rect x="1.5" y="1.5" width="1197" height="317" rx="18.5" fill="none" stroke="#E4E1D9" stroke-width="3"/>
+
+  <text x="48" y="48" font-family="Georgia, 'Times New Roman', serif" font-size="28" font-weight="700" fill="#16151A">5-Stage Verified Empirical-to-Simulation Architecture</text>
+  <text x="1152" y="48" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" fill="#0F766E">[✓] Disk &amp; SQLite Verified</text>
+
+  <g transform="translate(40, 78)">
+    <rect x="0" y="0" width="208" height="196" rx="14" fill="#FFFFFF" stroke="#E4E1D9" stroke-width="2"/>
+    <text x="18" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#6D28D9">STAGE 01</text>
+    <text x="18" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#16151A">PII Redact</text>
+    <text x="18" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">Mask emails, IDs,</text>
+    <text x="18" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">phones; SHA-256</text>
+    <text x="18" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">untouched raw</text>
+    <text x="18" y="178" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#0F766E">pii.py</text>
+  </g>
+
+  <path d="M 252 176 L 266 176" stroke="#6D28D9" stroke-width="3"/>
+
+  <g transform="translate(268, 78)">
+    <rect x="0" y="0" width="208" height="196" rx="14" fill="#FFFFFF" stroke="#E4E1D9" stroke-width="2"/>
+    <text x="18" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#6D28D9">STAGE 02</text>
+    <text x="18" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#16151A">Dual Coding</text>
+    <text x="18" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">Exact [start:end]</text>
+    <text x="18" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">quote spans +</text>
+    <text x="18" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">Cohen's κ IRR</text>
+    <text x="18" y="178" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#0F766E">codebook.py</text>
+  </g>
+
+  <path d="M 480 176 L 494 176" stroke="#6D28D9" stroke-width="3"/>
+
+  <g transform="translate(496, 78)">
+    <rect x="0" y="0" width="208" height="196" rx="14" fill="#FFFFFF" stroke="#E4E1D9" stroke-width="2"/>
+    <text x="18" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#6D28D9">STAGE 03</text>
+    <text x="18" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#16151A">Agent Compiler</text>
+    <text x="18" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">Discourse graph +</text>
+    <text x="18" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">calibrated x_i(0),</text>
+    <text x="18" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">conviction &amp; ε_i</text>
+    <text x="18" y="178" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#0F766E">discourse.py</text>
+  </g>
+
+  <path d="M 708 176 L 722 176" stroke="#6D28D9" stroke-width="3"/>
+
+  <g transform="translate(724, 78)">
+    <rect x="0" y="0" width="208" height="196" rx="14" fill="#FFFFFF" stroke="#6D28D9" stroke-width="2.5"/>
+    <text x="18" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#6D28D9">STAGE 04</text>
+    <text x="18" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#16151A">Twin-World Lab</text>
+    <text x="18" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">4 topologies,</text>
+    <text x="18" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">quote-grounded</text>
+    <text x="18" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">deliberation</text>
+    <text x="18" y="178" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#6D28D9">simulator.py</text>
+  </g>
+
+  <path d="M 936 176 L 950 176" stroke="#6D28D9" stroke-width="3"/>
+
+  <g transform="translate(952, 78)">
+    <rect x="0" y="0" width="208" height="196" rx="14" fill="#F2EFE9" stroke="#E4E1D9" stroke-width="2"/>
+    <text x="18" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#6D28D9">STAGE 05</text>
+    <text x="18" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#16151A">Observatory</text>
+    <text x="18" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">explorer.html,</text>
+    <text x="18" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">Markdown appendix</text>
+    <text x="18" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">&amp; SQLite ledger</text>
+    <text x="18" y="178" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#0F766E">report_html.py</text>
+  </g>
+</svg>

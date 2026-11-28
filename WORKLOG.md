@@ -18,7 +18,7 @@
 
 ## 2026-11-27 — `v0.2.0` Kickoff: Hybrid Symbolic-LLM Deliberation, Interactive Explorer UI (`oil-ui`), & GitHub README Visual Redesign (`beautify-github-readme`)
 
-- **Status**: `IN_PROGRESS` (Design & Alignment Gate)
+- **Status**: `COMPLETED`
 - **Planned Scope**:
   1. **Hybrid Symbolic-LLM Deliberation & Re-Coding Engine** ("Beyond NeurIQ"): Agents generate stance-bounded, quote-anchored deliberation turns during Baseline vs. Counterfactual simulation ticks, followed by automated post-simulation qualitative re-coding (`ΔFrame Salience`).
   2. **Interactive Single-File Explorer UI (`agora report` / `oil-ui`)**: Editorial computational social science workbench (`explorer.html` exported into `agoraiq_output/`) comparing fieldwork quotes $\rightarrow$ grounded agent profiles $\rightarrow$ side-by-side twin-world deliberation transcripts & polarization trajectories.
@@ -39,3 +39,12 @@
   - Multi-viewport verification (`1440x900` desktop, `390x844` mobile, and interactive stepped capture): **0 console errors, 0 horizontal overflows, 0 broken images, 0 readability hints**.
   - Lightweight UX check verified: key interaction flows from metric overview $\rightarrow$ SVG timeline $\rightarrow$ paired agent cards $\rightarrow$ verbatim qualitative grounding.
 - Tests in `tests/test_report_html.py` (`2/2` passing), `ruff check src tests` clean.
+- Committed in `ff8ceee`.
+
+### Task 3 Completed (Project-Native Visual Assets & Bilingual README Redesign via `beautify-github-readme`)
+- Created `LICENSE` (MIT License).
+- Handcrafted project-native pure SVG hero (`assets/readme/hero.svg`) and 5-stage pipeline diagram (`assets/readme/pipeline.svg`) with dark theme compatibility and KaTeX-aligned aesthetics.
+- Captured high-resolution proof screenshot of the live interactive Twin-World Observatory (`assets/readme/observatory-proof.png`).
+- Fully redesigned `README.md` and `README.zh-CN.md` applying the "Proof First" principle, detailed 5-bottleneck methodological comparison table, interactive observatory breakdown, pipeline walkthrough, and complete CLI reference.
+- Audited with `audit_readme.py`: **0 broken links, 0 invalid SVGs, all 3 local assets verified, all alt text present**.
+- Full test suite verified: `28/28` tests passing (`97%` total coverage across `src/agoraiq`), `ruff check src tests` clean (0 warnings).

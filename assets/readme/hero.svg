@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="390" viewBox="0 0 1200 390" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">AgoraIQ — Computational Social Science Platform</title>
+  <desc id="hero-desc">Empirically grounded qualitative coding with Cohen's kappa and seeded twin-world counterfactual social simulation.</desc>
+
+  <rect width="1200" height="390" rx="22" fill="#FAF9F6"/>
+  <rect x="1.5" y="1.5" width="1197" height="387" rx="20.5" fill="none" stroke="#E4E1D9" stroke-width="3"/>
+
+  <g id="title-column" transform="translate(56, 48)">
+    <rect x="0" y="0" width="388" height="32" rx="16" fill="#EDE9FE"/>
+    <text x="16" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#6D28D9">COMPUTATIONAL SOCIAL SCIENCE · v0.2.0</text>
+
+    <text x="0" y="96" font-family="Georgia, 'Times New Roman', serif" font-size="64" font-weight="700" fill="#16151A" letter-spacing="-1">AgoraIQ</text>
+
+    <text x="0" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="24" font-weight="600" fill="#16151A">From Verbatim Fieldwork to</text>
+    <text x="0" y="174" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="24" font-weight="600" fill="#16151A">Twin-World Causal Simulation.</text>
+
+    <text x="0" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">Dual-pass qualitative coding (Cohen's κ), discourse networks,</text>
+    <text x="0" y="242" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#57534E">grounded agent compilation, and counterfactual deliberation.</text>
+
+    <rect x="0" y="268" width="566" height="38" rx="8" fill="#F2EFE9"/>
+    <text x="16" y="293" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="600" fill="#16151A">$ agora demo --yes  ·  Pytest 97%  ·  Air-Gapped Ready</text>
+  </g>
+
+  <g id="project-proof" transform="translate(646, 38)">
+    <rect x="0" y="0" width="500" height="314" rx="16" fill="#FFFFFF" stroke="#E4E1D9" stroke-width="2"/>
+
+    <text x="24" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#57534E">EMPIRICAL SPAN [112:168] · κ = 0.796</text>
+    <rect x="24" y="46" width="452" height="44" rx="8" fill="#EDE9FE"/>
+    <text x="36" y="74" font-family="Georgia, 'Times New Roman', serif" font-size="18" font-weight="700" fill="#3B0764">"Citizen assemblies restore institutional trust."</text>
+
+    <line x1="250" y1="92" x2="250" y2="118" stroke="#6D28D9" stroke-width="2.5"/>
+    <circle cx="250" cy="118" r="5" fill="#6D28D9"/>
+
+    <text x="24" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700" fill="#16151A">Twin-World Polarization (Seed 42 · echo_chamber)</text>
+
+    <line x1="56" y1="168" x2="468" y2="168" stroke="#E4E1D9" stroke-width="1.5"/>
+    <line x1="56" y1="216" x2="468" y2="216" stroke="#E4E1D9" stroke-width="1.5"/>
+    <line x1="56" y1="264" x2="468" y2="264" stroke="#E4E1D9" stroke-width="1.5"/>
+
+    <text x="46" y="174" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#57534E">1.0</text>
+    <text x="46" y="222" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#57534E">0.5</text>
+    <text x="46" y="270" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#57534E">0.0</text>
+
+    <line x1="194" y1="160" x2="194" y2="270" stroke="#6D28D9" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="202" y="260" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" fill="#6D28D9">Shock t=5</text>
+
+    <path d="M 56 168 L 464 168" fill="none" stroke="#B45309" stroke-width="4"/>
+    <circle cx="464" cy="168" r="6" fill="#B45309"/>
+
+    <path d="M 56 168 L 194 168 L 236 188 L 350 192 L 464 194" fill="none" stroke="#6D28D9" stroke-width="4"/>
+    <circle cx="464" cy="194" r="6" fill="#6D28D9"/>
+
+    <circle cx="34" cy="294" r="6" fill="#B45309"/>
+    <text x="48" y="300" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="17" font-weight="600" fill="#B45309">Baseline: 1.000</text>
+
+    <circle cx="218" cy="294" r="6" fill="#6D28D9"/>
+    <text x="232" y="300" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="17" font-weight="700" fill="#6D28D9">Counterfactual: 0.826 (Δ -0.174)</text>
+  </g>
+</svg>

@@ -7,6 +7,7 @@ import pytest
 from agoraiq.discourse import build_discourse_graph
 from agoraiq.models import (
     CodingAnnotation,
+    DynamicsModel,
     InterventionSpec,
     NetworkTopology,
 )
@@ -189,3 +190,34 @@ def test_run_social_simulation_reproducibility_and_counterfactual() -> None:
     )
     # Widening confidence boost reduces polarization relative to echo chamber
     assert sim_1.delta_polarization <= 0.0
+
+
+def test_simulator_edge_cases_and_default_intervention() -> None:
+    """Simulator handles empty inputs, N=1 graphs, and default intervention."""
+    with pytest.raises(ValueError, match="empty corpus"):
+        compile_grounded_agents([], [])
+
+    assert build_network_adjacency(1, NetworkTopology.ECHO_CHAMBER) == {0: []}
+
+    with pytest.raises(ValueError, match="at least one agent"):
+        run_social_simulation([], ticks=4, seed=42)
+
+    records = [
+        {"doc_id": "doc_01", "sanitized_text": "Public oversight..."},
+        {"doc_id": "doc_02", "sanitized_text": "Automation layoffs..."},
+    ]
+    agents = compile_grounded_agents(
+        records, _sample_annotations(), min_agents=6, seed=42
+    )
+    res = run_social_simulation(
+        agents,
+        topology=NetworkTopology.COMPLETE,
+        ticks=6,
+        seed=42,
+        intervention=None,
+    )
+    assert res.dynamics_model == DynamicsModel.HEGSELMANN_KRAUSE
+    assert len(res.baseline_trajectory) == 7
+    assert len(res.counterfactual_trajectory) == 7
+    assert res.intervention.target_tick == 2
+

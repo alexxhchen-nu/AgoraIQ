@@ -8,8 +8,14 @@ from collections import defaultdict
 from typing import Any
 
 from agoraiq.deliberation import generate_milestone_deliberation
+from agoraiq.dynamics import (
+    SimulationState,
+    get_dynamics_step,
+    get_intervention_handler,
+)
 from agoraiq.models import (
     CodingAnnotation,
+    DynamicsModel,
     InterventionSpec,
     NetworkTopology,
     SimulationComparisonResult,
@@ -272,63 +278,50 @@ def _simulate_world(
     ticks: int,
     seed: int,
     intervention: InterventionSpec | None,
+    dynamics_model: DynamicsModel = DynamicsModel.HEGSELMANN_KRAUSE,
 ) -> tuple[
     list[SimulationTickMetrics], dict[int, tuple[list[float], list[float]]]
 ]:
-    """Run conviction-weighted Hegselmann-Krause dynamics for one world."""
-    rng = random.Random(seed)
-    n = len(agents)
-    opinions = [a.initial_opinion for a in agents]
-    epsilons = [a.bounded_confidence for a in agents]
-    convictions = [a.conviction for a in agents]
-
-    target_count = (
-        max(1, round(n * intervention.target_fraction))
-        if intervention is not None and intervention.target_fraction > 0
-        else 0
-    )
-    treated_indices = (
-        set(rng.sample(range(n), k=min(n, target_count)))
-        if target_count > 0
-        else set()
+    """Run opinion dynamics for a single simulated world."""
+    step_rng = random.Random(seed)
+    intervention_rng = random.Random(seed)
+    world_adj = {node: list(neighbors) for node, neighbors in adj.items()}
+    initial_opinions = [a.initial_opinion for a in agents]
+    state = SimulationState(
+        opinions=list(initial_opinions),
+        initial_opinions=list(initial_opinions),
+        epsilons=[a.bounded_confidence for a in agents],
+        convictions=[a.conviction for a in agents],
+        adj=world_adj,
     )
 
-    trajectory = [_record_tick_metrics(0, opinions, epsilons, adj)]
+    step_fn = get_dynamics_step(dynamics_model)
+    handler = (
+        get_intervention_handler(intervention.strategy)
+        if intervention is not None
+        else None
+    )
+    targets = (
+        handler.prepare(state, intervention, intervention_rng)
+        if handler is not None and intervention is not None
+        else []
+    )
+
+    trajectory = [
+        _record_tick_metrics(0, state.opinions, state.epsilons, state.adj)
+    ]
     states: dict[int, tuple[list[float], list[float]]] = {
-        0: (list(opinions), list(epsilons))
+        0: (list(state.opinions), list(state.epsilons))
     }
 
     for t in range(1, ticks + 1):
-        if intervention is not None and t == intervention.target_tick:
-            for idx in treated_indices:
-                bridged = 0.75 * opinions[idx] + intervention.opinion_shift
-                opinions[idx] = max(-1.0, min(1.0, bridged))
-                epsilons[idx] = min(
-                    1.0, epsilons[idx] + intervention.confidence_boost
-                )
-
-        next_opinions: list[float] = []
-        for i in range(n):
-            influencers = [
-                j
-                for j in adj[i]
-                if abs(opinions[i] - opinions[j]) <= epsilons[i]
-            ]
-            if not influencers:
-                next_opinions.append(opinions[i])
-            else:
-                neighbor_mean = sum(opinions[j] for j in influencers) / len(
-                    influencers
-                )
-                updated = (
-                    convictions[i] * opinions[i]
-                    + (1.0 - convictions[i]) * neighbor_mean
-                )
-                next_opinions.append(max(-1.0, min(1.0, updated)))
-
-        opinions = next_opinions
-        trajectory.append(_record_tick_metrics(t, opinions, epsilons, adj))
-        states[t] = (list(opinions), list(epsilons))
+        if handler is not None and intervention is not None:
+            handler.apply(state, intervention, targets, t, intervention_rng)
+        state.opinions = step_fn(state, step_rng)
+        trajectory.append(
+            _record_tick_metrics(t, state.opinions, state.epsilons, state.adj)
+        )
+        states[t] = (list(state.opinions), list(state.epsilons))
 
     return trajectory, states
 
@@ -356,10 +349,13 @@ def run_social_simulation(
     seed: int = 42,
     intervention: InterventionSpec | None = None,
     force_offline: bool = True,
+    dynamics_model: DynamicsModel = DynamicsModel.HEGSELMANN_KRAUSE,
 ) -> SimulationComparisonResult:
     """Run paired Baseline and Counterfactual simulations under fixed seed."""
     if not agents:
         raise ValueError("Simulation requires at least one agent.")
+    if ticks < 1:
+        raise ValueError("Simulation requires ticks >= 1.")
 
     if topology == NetworkTopology.ECHO_CHAMBER and len(agents) >= 4:
         pos_sorted = sorted(agents, key=lambda a: a.initial_opinion)
@@ -380,7 +376,12 @@ def run_social_simulation(
     adj = build_network_adjacency(len(ordered_agents), topology, seed=seed)
 
     baseline_traj, base_states = _simulate_world(
-        ordered_agents, adj, ticks=ticks, seed=seed, intervention=None
+        ordered_agents,
+        adj,
+        ticks=ticks,
+        seed=seed,
+        intervention=None,
+        dynamics_model=dynamics_model,
     )
     counterfactual_traj, cf_states = _simulate_world(
         ordered_agents,
@@ -388,6 +389,7 @@ def run_social_simulation(
         ticks=ticks,
         seed=seed,
         intervention=active_intervention,
+        dynamics_model=dynamics_model,
     )
 
     delib_summary = generate_milestone_deliberation(
@@ -429,4 +431,5 @@ def run_social_simulation(
         delta_mean_opinion=delta_mean,
         summary=summary,
         deliberation=delib_summary,
+        dynamics_model=dynamics_model,
     )

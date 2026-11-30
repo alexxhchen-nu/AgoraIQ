@@ -1,47 +1,43 @@
-# AgoraIQ — Project Handoff Document
+# AgoraIQ — Project Handoff Document (`v0.4.0` → `v0.4.1`)
 
-> **Instructions / 使用说明:** Copy the entire block below (or attach this `HANDOVER.md` file) and paste it into your new **AgoraIQ** Project conversation!
-> 复制下方完整代码块（或直接上传本 `HANDOVER.md` 文件）并粘贴到您新建的 **AgoraIQ** 项目会话中即可无缝继续！
+> **Instructions / 使用说明:** Pull `origin/main` (or paste the block below into your local Antigravity IDE session in `AgoraIQ`) to seamlessly run **Experiment 5 (Offline vs. Live LLM via OAuth / Custom Endpoint)** and cut the **`v0.4.1`** bilingual release.
 
 ---
 
 ```markdown
-Please execute this handoff for **AgoraIQ** (`https://github.com/alexxhchen-nu/AgoraIQ`), our next-generation **Computational Social Science (CSS)** platform built with the **Superpowers** Spec-Driven & TDD methodology.
+Please continue our work on **AgoraIQ** (`https://github.com/alexxhchen-nu/AgoraIQ`) from `main` (currently at `v0.4.0` + post-release OAuth/custom-endpoint & benchmark updates).
 
 **Communication Rule**: Always explain to me in **Chinese (中文)**, and write all code, tests, docstrings, specifications, and technical documentation in **English**.
 
-## 1. Repository & Context Already Live on GitHub
-The public GitHub repository **`alexxhchen-nu/AgoraIQ`** (`https://github.com/alexxhchen-nu/AgoraIQ`) has already been created and pushed (`main` branch, commit `7ae1ea1`) containing our approved **Superpowers Brainstorming Design Spec** and **TDD Implementation Plan**:
-- **Approved Design Spec**: `docs/superpowers/specs/2026-11-26-agoraiq-design.md`
-- **Approved Implementation Plan**: `docs/superpowers/plans/2026-11-26-agoraiq-implementation-plan.md`
+**Local Toolchain**: I use **`mise`** and **`uv`** in Antigravity IDE. Use `uv venv` / `uv pip install -e ".[dev,web]"` (or `uv run`) instead of plain `pip`.
 
-If `alexxhchen-nu/AgoraIQ` is not yet cloned into the current workspace directory, clone `https://github.com/alexxhchen-nu/AgoraIQ.git` (or pull `origin main`) right away.
+## 1. Current State Already Live on GitHub (`origin/main`)
+- **`v0.4.0` Released & CI Green (Python 3.12 & 3.13 + Playwright Chromium)**:
+  - Unified zero-build **Warm Editorial Lab** design system (`src/agoraiq/web/static/tokens.css`, `charts.js`) with Light/Dark theme toggle shared identically by air-gapped `explorer.html` (`src/agoraiq/report_html.py`) and the 5-view FastAPI Local Workbench (`agora serve`).
+  - Live Counterfactual Parameter Sandbox (`/api/simulate/preview`), Interactive Discourse Belief Network, and End-to-End IRR Adjudication Loop (SQLite `adjudications` table + `adjudications.json` + immutable `parent_run_id` re-simulation via `POST /api/runs/{run_id}/resimulate`).
+  - Client-facing **OAuth & Custom API Endpoint** support in `src/agoraiq/llm.py`:
+    - Custom OpenAI-compatible endpoints / local OAuth proxies (e.g., CPA, Ollama, LiteLLM Proxy): `AGORAIQ_API_BASE` (or `OPENAI_API_BASE`), optional `AGORAIQ_OAUTH_TOKEN`, optional `AGORAIQ_MODEL`.
+    - Google OAuth / Vertex AI ADC: `GOOGLE_APPLICATION_CREDENTIALS` -> `vertex_ai/gemini-2.5-flash`.
+    - Standard API keys: `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `LITELLM_API_KEY`.
+  - **449+ tests passing** (`95%+` coverage, `ruff` 80-col clean, 8/8 multi-viewport Light/Dark Playwright audit passing).
+- **Docs & Empirical Benchmarks Already Recorded**:
+  - Plain-language "AgoraIQ vs. NeurIQ" comparison added to `README.md` and `README.zh-CN.md`.
+  - 6 runnable benchmark protocols documented in `docs/benchmarks-and-use-cases.md`.
+  - **Experiments 1, 2, 3, and 4** already executed, verified, and recorded in `docs/benchmark-results.md` (Experiment 6 is covered by CI's 449-test suite).
 
-## 2. Install the Superpowers Skills Plugin
-Clone `https://github.com/obra/superpowers` to `~/.gemini/config/plugins/superpowers` and register its core skills (`brainstorming`, `writing-plans`, `test-driven-development`) via `save_skill`.
-
-## 3. Core Mission: How AgoraIQ Solves the 5 CSS Problems NeurIQ Could Not
-**AgoraIQ** (*Agora* + *IQ*) is designed to solve five fundamental methodological bottlenecks in **Computational Social Science (CSS)** that first-generation AI cognitive tools like **NeurIQ** fail to address:
-1. **Eliminating Persona Hallucination & Stereotypes (`Empirically Grounded Agent Compiler`)**: Instead of inventing agent personas from one-line role-play prompts, AgoraIQ mathematically compiles every `SocialAgentProfile` (initial opinion $x_i(0) \in [-1, 1]$, conviction $c_i \in [0.15, 0.85]$, bounded-confidence openness threshold $\epsilon_i = 0.65 - 0.35|x_i(0)|$, and verbatim memory quotes) directly from coded qualitative fieldwork data.
-2. **Audit-Grade Qualitative Coding with Character-Span Grounding & Inter-Coder Reliability (`Cohen's kappa`)**: Every qualitative annotation enforces exact character offsets (`0 <= start_char < end_char`) and verbatim substring verification against the source document. A dual-pass independent coding engine (`coder_a` vs. `coder_b`) automatically computes per-code and macro **Cohen's $\kappa$** and **Percent Agreement** (`irr_report.json`) and flags disagreements for researcher adjudication.
-3. **Bridging the Micro-to-Macro Link (`Discourse Belief Networks + 4 Social Topologies`)**: Extracts bipartite `Actor/Document` $\leftrightarrow$ `Discourse Frame` networks with degree centrality (`discourse_graph.json`, `discourse_edges.csv`) and embeds compiled agents into four canonical social network topologies: `echo_chamber`, `watts_strogatz` (small-world), `barabasi_albert` (scale-free), and `complete`.
-4. **Causal & Counterfactual Identification (`Seeded Twin-World Counterfactual Lab`)**: Runs paired **Baseline World** vs. **Counterfactual Treatment World** (injecting a framing/norm intervention at tick $t_k$) under the exact same pseudorandom seed (`seed=42`) using conviction-weighted Hegselmann-Krause / DeGroot bounded-confidence dynamics, measuring $\Delta\text{Polarization}$ and $\Delta\text{Mean Opinion}$ across ticks.
-5. **IRB Privacy Compliance, Risk-Tiered Guardrails & Air-Gapped Reproducibility**:
-   - **Non-Destructive PII Redaction (`pii.py`)**: Automatically redacts emails, phone numbers, and personal IDs into sanitized copies with SHA-256 source hashes—never modifying primary raw fieldwork files in place.
-   - **Zero-Config Deterministic Offline Engine**: Works 100% offline with zero API keys (bit-for-bit reproducible for any `--seed`), while seamlessly supporting live LLMs via `litellm` when an API key is configured.
-   - **3-Tier Safety Guardrails & Post-Step Disk Verification (`[✓] Verified`)**: Preserves `READ_ONLY` (auto-run), `WRITE_SAFE` (dry-run preview panel + `_1` collision protection), and `DESTRUCTIVE` (mandatory human approval) guardrails, verified on disk by `verify_step_execution` and logged to `~/.agoraiq/provenance.db` (SQLite).
-
-## 4. Execute the Approved 5-Task TDD Plan (`Native` Execution Mode)
-Read `docs/superpowers/specs/2026-11-26-agoraiq-design.md` and `docs/superpowers/plans/2026-11-26-agoraiq-implementation-plan.md`, then implement all 5 tasks in `Native` mode:
-- **Task 1**: `pyproject.toml` (`agoraiq` v0.1.0, CLI entrypoint `agora = "agoraiq.cli:app"`, `ruff` `line-length = 80`), `.gitignore`, `src/agoraiq/__init__.py`, `src/agoraiq/models.py`, `src/agoraiq/storage.py`, and `tests/test_models_and_storage.py`.
-- **Task 2**: `src/agoraiq/pii.py`, `src/agoraiq/codebook.py`, and `tests/test_pii_and_codebook.py`.
-- **Task 3**: `src/agoraiq/discourse.py`, `src/agoraiq/simulator.py`, and `tests/test_discourse_and_simulator.py`.
-- **Task 4**: `src/agoraiq/tools.py`, `src/agoraiq/verifier.py`, `src/agoraiq/planner.py`, and `tests/test_tools_verifier_planner.py`.
-- **Task 5**: `src/agoraiq/ui.py`, `src/agoraiq/orchestrator.py`, `src/agoraiq/cli.py` (`agora run`, `agora demo`, `agora code`, `agora simulate`, `agora wizard`, `agora history`), bilingual `README.md` & `README.zh-CN.md`, and `tests/test_orchestrator_and_cli.py`.
-
-## 5. Run, Verify & Push to `origin/main`
-1. Install package: `pip install -e ".[dev]"`
-2. Run test suite & linter: `CI=true pytest --cov=src/agoraiq` (target `>=90%` coverage) and `ruff check src tests` (zero warnings, 80-char line length).
-3. Run a live end-to-end execution of `agora demo --yes` and present the resulting Cohen's $\kappa$ IRR report, discourse graph metrics, and Baseline vs. Counterfactual polarization trajectories (explained in Chinese).
-4. Commit and push all files to `https://github.com/alexxhchen-nu/AgoraIQ` (`main`).
+## 2. Immediate Next Task: Run Experiment 5 & Cut `v0.4.1` Bilingual Release
+1. **Sync & install locally with `mise` + `uv`**:
+   - Ensure Python 3.12+ via `mise` and install editable package via `uv venv && uv pip install -e ".[dev,web]"`.
+2. **Run Experiment 5 (Offline Baseline vs. Live LLM Parity Test)** on `municipal_ai_hearings`:
+   - Option A (CPA / custom OpenAI-compatible endpoint): set `AGORAIQ_API_BASE`, `AGORAIQ_MODEL`, and optional `AGORAIQ_OAUTH_TOKEN`.
+   - Option B (Google OAuth ADC): `gcloud auth application-default login` + `GOOGLE_APPLICATION_CREDENTIALS`.
+   - Execute:
+     - `uv run agora eval --dataset municipal_ai_hearings --offline --dir ./bench_exp5_offline`
+     - `uv run agora eval --dataset municipal_ai_hearings --live    --dir ./bench_exp5_live`
+   - Inspect `./bench_exp5_live/agoraiq_output/evaluation_report.json` (Macro/Micro F1, Cohen's kappa, Krippendorff's alpha, Span Grounding Fidelity, and `llm_telemetry` tokens/latency/cost/cache hits).
+   - Clean up temporary `./bench_exp5_*` directories after recording verified metrics into `docs/benchmark-results.md` (Section 5).
+3. **Cut `v0.4.1` Release**:
+   - Bump version to `0.4.1` (`pyproject.toml`, `src/agoraiq/__init__.py`, `README.md`, `README.zh-CN.md`, `WORKLOG.md`, and any version assertions in tests).
+   - Verify `ruff check src tests` and `CI=true uv run pytest --cov=src/agoraiq --cov-fail-under=90` pass cleanly.
+   - Commit, push to `origin/main`, confirm GitHub Actions CI is green on Python 3.12 & 3.13, tag `v0.4.1`, and publish a **bilingual (English + 简体中文)** GitHub Release via `gh release create v0.4.1`.
 ```

@@ -1,0 +1,194 @@
+# AgoraIQ v0.4.0 — Empirical Benchmark Results (Experiments 2 & 3)
+
+> Verified offline empirical results for **Experiment 2** (Public Policy Deliberation & Backfire Stress Test) and **Experiment 3** (Automated Qualitative Coding Accuracy & Inter-Coder Reliability Benchmark), following the canonical protocols in [Benchmark Protocols & Canonical Use Cases](./benchmarks-and-use-cases.md).
+
+---
+
+## Execution Environment & Provenance
+
+| Property | Value |
+| :--- | :--- |
+| **Package Version** | `AgoraIQ v0.4.0` |
+| **Git Commit** | `e17bbf6` (`main`) |
+| **Python Runtime** | `Python 3.12.16` |
+| **Execution Mode** | Deterministic offline (`--offline --yes` / `--offline`, zero external LLM API calls) |
+| **Provenance Store** | Isolated SQLite `AGORAIQ_DB_PATH` (`workflow_runs`: 6, `step_executions`: 30, `experiment_runs`: 7) |
+| **Repository Hygiene** | Executed in isolated temporary scratch space; zero untracked run directories in repository root |
+
+---
+
+## Experiment 2: Public Policy Deliberation & Backfire Stress Test
+
+### 2.1 Protocol & Design
+
+All 6 cells were executed on the built-in CC0-1.0 **`civic_housing_survey`** corpus (14 empirical transcripts across 5 stakeholder groups: `developer`, `homeowner_assoc`, `housing_nonprofit`, `tenant_union`, `urban_planner`; 0 bootstrap clones, `agent_count = 14`) under the **`echo_chamber`** network topology (`seed = 42`, `ticks = 15`, intervention onset `target_tick = 5`, `--offline --yes`).
+
+- **Core 2×2 Factorial**: `{backfire_polarization, hegselmann_krause}` × `{bridge_tie_injection, framing_shock}`
+- **Targeted Sensitivity Cells**:
+  - `c5_backfire_bridge_d1`: Pure structural rewiring (`duration_ticks = 1`, `rewire_bridges = 4`) under `backfire_polarization`, isolating tick-5 edge injection without ticks 6–7 opinion shifting.
+  - `c6_backfire_norm_d3`: Global institutional `norm_broadcast` (`duration_ticks = 3`) under `backfire_polarization`.
+
+#### Canonical Reproduction Command (`c1_backfire_bridge_d3`)
+
+```bash
+agora run "Exp2-C1: Bridge-tie injection (d=3, b=4) under backfire polarization on civic housing survey" \
+  --dir ./bench_exp2_policy \
+  --dataset civic_housing_survey \
+  --topology echo_chamber \
+  --dynamics backfire_polarization \
+  --intervention bridge_tie_injection \
+  --duration-ticks 3 \
+  --rewire-bridges 4 \
+  --seed 42 \
+  --ticks 15 \
+  --offline \
+  --yes
+```
+
+*(Note: `agora serve` accepts `--dir` / `-d` to inspect any completed run directory.)*
+
+### 2.2 Comparative 6-Cell Dynamics × Intervention Matrix
+
+All 6 cells share the identical Tick-0 empirically grounded initial state (`Polarization = 0.7869`, `Mean Opinion = +0.1814`, `Clusters = 3`, `Active Edges = 23`) and identical Stage-2 qualitative coding IRR (`percent_agreement = 100.0%`, `cohens_kappa = 1.0000`, `adjudication_needed = 0`).
+
+| Cell ID | Dynamics Model | Intervention (`d`, `b`) | Base Final Pol. | CF Final Pol. | $\Delta\text{Polarization}$ | Base Mean Op. | CF Mean Op. | $\Delta\text{Mean Op.}$ | Clusters (Base → CF) | Active Edges (Base → CF) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`c1_backfire_bridge_d3`** *(canonical)* | `backfire_polarization` | `bridge_tie_injection` (`d=3, b=4`) | `1.0000` | `1.0000` | **`0.0000`** | `+0.3281` | `+0.4109` | `+0.0828` | `2 → 2` | `21 → 25` |
+| `c2_backfire_framing_d3` | `backfire_polarization` | `framing_shock` (`d=3`) | `1.0000` | `0.2649` | **`-0.7351`** | `+0.3281` | `+0.2639` | `-0.0642` | `2 → 2` | `21 → 34` |
+| `c3_hk_bridge_d3` | `hegselmann_krause` | `bridge_tie_injection` (`d=3, b=4`) | `0.8229` | `0.8609` | **`+0.0380`** | `+0.1584` | `+0.2365` | `+0.0781` | `3 → 3` | `21 → 25` |
+| `c4_hk_framing_d1` | `hegselmann_krause` | `framing_shock` (`d=1`) | `0.8229` | `0.4858` | **`-0.3371`** | `+0.1584` | `+0.2071` | `+0.0487` | `3 → 2` | `21 → 33` |
+| `c5_backfire_bridge_d1` | `backfire_polarization` | `bridge_tie_injection` (`d=1, b=4`) | `1.0000` | `1.0000` | **`0.0000`** | `+0.3281` | `+0.3496` | `+0.0215` | `2 → 2` | `21 → 25` |
+| `c6_backfire_norm_d3` | `backfire_polarization` | `norm_broadcast` (`d=3`) | `1.0000` | `0.2923` | **`-0.7077`** | `+0.3281` | `+0.1191` | `-0.2090` | `2 → 2` | `21 → 34` |
+
+### 2.3 Deliberation Frame-Salience Shifts (`delta_frame_salience`)
+
+| Cell ID | `CIVIC_DELIBERATION` | `COLLECTIVE_EQUITY` | `ECON_PRECARITY` | `ELITE_SKEPTICISM` | `INST_TRUST` | `TECH_OPTIMISM` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `c1_backfire_bridge_d3` | `+3` | `+4` | `0` | `+4` | `+2` | `-4` |
+| `c2_backfire_framing_d3` | `+3` | `+3` | `-1` | `+4` | `+2` | `-4` |
+| `c3_hk_bridge_d3` | `+4` | `+3` | `0` | `+4` | `+2` | `-4` |
+| `c4_hk_framing_d1` | `+4` | `+2` | `+1` | `+4` | `+2` | `-4` |
+| `c5_backfire_bridge_d1` | `+3` | `+4` | `0` | `+4` | `+2` | `-4` |
+| `c6_backfire_norm_d3` | `+3` | `+3` | `-1` | `+4` | `+2` | `-4` |
+
+### 2.4 Artifact Verification Summary (All 6 Cells)
+
+Every cell passed programmatic post-run verification:
+- **`simulation_results.json`**: Validated against `SimulationComparisonResult` (`agent_count == 14`, `ticks == 15`, `len(baseline_trajectory) == 16`, `len(counterfactual_trajectory) == 16`; `23,665–24,199` bytes).
+- **`replication_report.md`**: Non-empty (`2,720–2,793` bytes), contains `"Cohen's Kappa"` and `"Simulation"` sections matching the JSON metrics.
+- **`explorer.html`**: Non-empty (`177,158–177,768` bytes), valid `<!DOCTYPE html>`, strictly air-gapped (`agoraiq.verifier._has_external_urls(html) is False`).
+- **`irr_report.json`**: Validated against `IRRReport` (`total_documents == 14`, `total_codes == 6`).
+
+### 2.5 Empirical Findings (Experiment 2)
+
+1. **Backfire Saturation Under Echo-Chamber Topology**: In the baseline world, `backfire_polarization` drives the grounded 14-agent housing population from initial polarization `0.7869` to full saturation (`1.0000`, 2 extreme clusters), whereas bounded-confidence `hegselmann_krause` stabilizes at `0.8229` (3 clusters).
+2. **Structural Bridge-Tie Injection Alone Fails to Mitigate Backfire**: In both `c1_backfire_bridge_d3` and `c5_backfire_bridge_d1`, injecting 4 cross-cleavage bridges increases active edges (`21 → 25`) but leaves polarization pinned at `1.0000` ($\Delta\text{Polarization} = 0.0000$). Even under `hegselmann_krause` (`c3_hk_bridge_d3`), sustained 3-tick `bridge_tie_injection` slightly *increases* polarization (`+0.0380`) due to directional opinion shifts on bridged nodes.
+3. **Broad Confidence-Expansion + Centering Interventions Collapse Backfire Polarization**: Both `framing_shock` (`c2_backfire_framing_d3`, $\Delta\text{Pol} = -0.7351$) and global institutional `norm_broadcast` (`c6_backfire_norm_d3`, $\Delta\text{Pol} = -0.7077$) expand agent confidence bounds broadly enough to pull cross-cleavage pairs inside assimilation thresholds, increasing active edges (`21 → 34`) and reducing final polarization from `1.0000` to `0.2649` and `0.2923`, respectively.
+
+---
+
+## Experiment 3: Automated Qualitative Coding Accuracy & IRR Benchmark
+
+### 3.1 Deductive Coding Accuracy Across All 3 Built-In CC0-1.0 Datasets
+
+Reproducible CLI commands:
+
+```bash
+agora eval --dataset municipal_ai_hearings --offline --dir ./bench_exp3_eval_ai
+agora eval --dataset climate_grid_forum --offline --dir ./bench_exp3_eval_climate
+agora eval --dataset civic_housing_survey --offline --dir ./bench_exp3_eval_housing
+```
+
+Every `evaluation_report.json` passed `agoraiq.verifier.verify_evaluation_report()` (`verified = True`) and `EvaluationReport` schema validation.
+
+| Dataset (`CC0-1.0`) | Mode | `num_docs` | `num_annotations` | Macro F1 | Micro F1 | Cohen's $\kappa$ *(vs. Gold)* | Krippendorff's $\alpha$ | Stance MAE | Span Grounding Fidelity |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `municipal_ai_hearings` | `offline` | `14` | `48` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `null` | `100.00%` (`1.0000`) |
+| `climate_grid_forum` | `offline` | `14` | `48` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `null` | `100.00%` (`1.0000`) |
+| `civic_housing_survey` | `offline` | `14` | `48` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `null` | `100.00%` (`1.0000`) |
+
+> **Methodological Note on `stance_mae: null`**: None of the 3 built-in CC0-1.0 datasets include numeric `gold_stance` / `stance` labels on raw records (`src/agoraiq/datasets.py`). Per `src/agoraiq/evaluation.py`, `stance_mae` is deterministically serialized as `null` whenever no gold stance reference is present.
+
+#### Per-Code F1 Breakdown (All 6 Default CSS Constructs)
+
+| Dataset | `CIVIC_DELIBERATION` | `COLLECTIVE_EQUITY` | `ECON_PRECARITY` | `ELITE_SKEPTICISM` | `INST_TRUST` | `TECH_OPTIMISM` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `municipal_ai_hearings` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` |
+| `climate_grid_forum` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` |
+| `civic_housing_survey` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` |
+
+### 3.2 Companion Dual-Pass Inter-Coder Reliability (`agora code --offline`, Coder A vs. Coder B)
+
+Whereas `agora eval` measures `coder_a` accuracy against `gold_codes` when gold labels exist, `agora code --offline` independently reports dual-pass inter-coder agreement between `coder_a` and `coder_b` (`irr_report.json`):
+
+| Dataset (`CC0-1.0`) | `total_documents` | `total_codes` | Percent Agreement | Macro Cohen's $\kappa$ *(A vs. B)* | Adjudication Queue |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `municipal_ai_hearings` | `14` | `6` | `100.0%` (`1.0000`) | `1.0000` | `0` |
+| `climate_grid_forum` | `14` | `6` | `100.0%` (`1.0000`) | `1.0000` | `0` |
+| `civic_housing_survey` | `14` | `6` | `100.0%` (`1.0000`) | `1.0000` | `0` |
+
+### 3.3 Inductive Theme Discovery (`--inductive --offline`)
+
+#### Canonical CLI Run (`civic_housing_survey --inductive`)
+
+```bash
+agora eval --dataset civic_housing_survey --inductive --offline --dir ./bench_exp3_inductive
+```
+
+| Dataset | `num_docs` | `num_annotations` | Macro F1 | Micro F1 | Cohen's $\kappa$ | Krippendorff's $\alpha$ | Stance MAE | Span Grounding Fidelity |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `civic_housing_survey` *(with deductive `gold_codes`)* | `14` | `50` | `0.0000` | `0.0000` | `-0.1706` | `-0.1672` | `null` | `100.00%` (`1.0000`) |
+
+> **Why Exact-ID F1 is `0.0000` on `--dataset ... --inductive`**: `discover_inductive_codebook()` generates emergent lowercase `snake_case` theme IDs (e.g., `transparent_audits`, `rigged_rules`), whereas the built-in dataset retains uppercase deductive `gold_codes` (`INST_TRUST`, `ELITE_SKEPTICISM`, etc.). Because `evaluate_coding()` performs exact string matching against `gold_codes` when present, the two namespaces are disjoint (`0` exact-ID matches across all 12 union codes), while `span_grounding_fidelity` remains **`100.00%`** across all 50 inductive annotations.
+
+#### Gold-Stripped Inductive Dual-Pass IRR (Coder A vs. Coder B on Emergent Themes)
+
+Running `agora eval --dir <gold_stripped_corpus> --inductive --offline` triggers the `has_gold = False` branch, measuring genuine dual-pass inter-coder reliability between Coder A and Coder B on the inductively discovered codebook:
+
+| Dataset (Gold-Stripped) | Emergent Themes | `num_docs` | `num_annotations` | Macro F1 *(A vs. B)* | Micro F1 *(A vs. B)* | Cohen's $\kappa$ *(A vs. B)* | Krippendorff's $\alpha$ | Span Grounding Fidelity |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `municipal_ai_hearings` | `6` | `14` | `58` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `100.00%` (`1.0000`) |
+| `climate_grid_forum` | `6` | `14` | `50` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `100.00%` (`1.0000`) |
+| `civic_housing_survey` | `6` | `14` | `50` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `100.00%` (`1.0000`) |
+
+#### Discovered Emergent Themes (`discover_inductive_codebook(..., force_offline=True)`)
+
+**`municipal_ai_hearings` (6 themes)**:
+
+| `code_id` | Label | Keywords | Polarity Weight |
+| :--- | :--- | :--- | :---: |
+| `software_city` | Software & City | `software`, `city`, `efficiency`, `innovation`, `equity`, `solidarity` | `0.0000` |
+| `corporate_capture` | Corporate & Capture | `corporate`, `capture`, `mandates`, `unchecked`, `monopolies`, `rigged` | `-0.5385` |
+| `deliberation_democratic` | Deliberation & Democratic | `deliberation`, `democratic`, `assemblies`, `participatory`, `scoring`, `trust` | `+0.6667` |
+| `accelerate_lets` | Accelerate & Lets | `accelerate`, `lets`, `productivity`, `tools`, `community`, `dialogue` | `-0.2000` |
+| `institutional_governance` | Institutional & Governance | `institutional`, `governance`, `independent`, `transparent`, `accountability`, `audits` | `+0.2500` |
+| `automation_workers` | Automation & Workers | `automation`, `workers`, `layoffs` | `-0.3333` |
+
+**`climate_grid_forum` (6 themes)**:
+
+| `code_id` | Label | Keywords | Polarity Weight |
+| :--- | :--- | :--- | :---: |
+| `climate_equitable` | Climate & Equitable | `climate`, `equitable`, `universal`, `justice`, `solidarity` | `+0.5000` |
+| `corporate_capture` | Corporate & Capture | `corporate`, `capture`, `mandates`, `monopolies`, `utility`, `lobby` | `-0.7143` |
+| `grid_institutional` | Grid & Institutional | `grid`, `institutional`, `innovation`, `accountability`, `clear`, `scientific` | `+0.6000` |
+| `assemblies_democratic` | Assemblies & Democratic | `assemblies`, `democratic`, `citizen`, `deliberation`, `dialogue`, `citizens` | `+0.2000` |
+| `rural_accelerate` | Rural & Accelerate | `rural`, `accelerate`, `breakthroughs`, `participatory` | `+0.5000` |
+| `jobs_worker` | Jobs & Worker | `jobs`, `worker`, `livelihood`, `precarity` | `-0.5000` |
+
+**`civic_housing_survey` (6 themes)**:
+
+| `code_id` | Label | Keywords | Polarity Weight |
+| :--- | :--- | :--- | :---: |
+| `transparent_audits` | Transparent & Audits | `transparent`, `audits`, `institutional`, `governance`, `accountability`, `independent` | `+0.4545` |
+| `equitable_justice` | Equitable & Justice | `equitable`, `justice`, `solidarity`, `low`, `net`, `protection` | `0.0000` |
+| `innovation_accelerate` | Innovation & Accelerate | `innovation`, `accelerate`, `efficiency`, `families`, `universal` | `+0.2000` |
+| `workers_rent` | Workers & Rent | `workers`, `rent`, `wages`, `jobs`, `precarity`, `zoning` | `+0.2727` |
+| `assemblies_dialogue` | Assemblies & Dialogue | `assemblies`, `dialogue`, `neighborhood`, `citizen`, `participatory`, `bridge` | `+0.6667` |
+| `rigged_rules` | Rigged & Rules | `rigged`, `rules`, `capture`, `lobby`, `corporate` | `-0.5556` |
+
+### 3.4 SQLite Provenance Verification
+
+Inspection of the isolated `AGORAIQ_DB_PATH` SQLite database confirmed full provenance recording across both experiments:
+- **`workflow_runs`**: `6` rows (all 6 Experiment 2 `agora run` cells)
+- **`step_executions`**: `30` rows (`6 × 5` verified pipeline stages)
+- **`experiment_runs`**: `7` rows (`kind = "evaluation"`): 3 deductive built-in dataset evaluations + 1 canonical `--inductive` CLI run + 3 gold-stripped `--inductive` dual-pass IRR runs.

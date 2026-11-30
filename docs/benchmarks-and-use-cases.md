@@ -4,6 +4,8 @@
 
 Every protocol below is **100% reproducible offline** out of the box (zero API keys, deterministic seeds) and can also be switched to live LLMs (`--live`) when an API key is configured.
 
+> **Empirical Results**: Verified offline benchmark results for Experiments 2 & 3 are compiled in [Empirical Benchmark Results (`docs/benchmark-results.md`)](./benchmark-results.md).
+
 ---
 
 ## 1. Grounded vs. Ungrounded Persona Ablation (Multi-Seed Factorial Sweep)

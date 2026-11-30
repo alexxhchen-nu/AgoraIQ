@@ -48,3 +48,17 @@
 - Fully redesigned `README.md` and `README.zh-CN.md` applying the "Proof First" principle, detailed 5-bottleneck methodological comparison table, interactive observatory breakdown, pipeline walkthrough, and complete CLI reference.
 - Audited with `audit_readme.py`: **0 broken links, 0 invalid SVGs, all 3 local assets verified, all alt text present**.
 - Full test suite verified: `28/28` tests passing (`97%` total coverage across `src/agoraiq`), `ruff check src tests` clean (0 warnings).
+
+---
+
+## 2026-11-30 — `v0.3.0` Research Platform Delivery (Completed)
+
+- **Status**: `COMPLETED`
+- **Specification**: `docs/superpowers/specs/2026-11-30-agoraiq-v030-design.md`
+- **Milestones Delivered**:
+  1. **M1 (Structured Ingestion, Built-In Datasets & Inductive Coding)**: Added per-row `.csv`/`.jsonl` ingestion in `pii.py`, 3 CC0-1.0 empirical CSS corpora in `datasets.py` (`municipal_ai_hearings`, `climate_grid_forum`, `civic_housing_survey`), custom `load_codebook(path)`, deterministic offline + optional LLM `discover_inductive_codebook(...)` in `codebook.py`, and additive SQLite `experiment_runs` / `get_run_artifacts(...)` in `storage.py`.
+  2. **M2 (Pluggable Dynamics & Structural Interventions)**: Implemented `dynamics.py` registries for 4 opinion dynamics models (`hegselmann_krause`, `deffuant_weisbuch`, `friedkin_johnsen`, `backfire_polarization`) and 4 intervention strategies (`framing_shock`, `bridge_tie_injection`, `hub_inoculation`, `norm_broadcast`) with multi-tick `duration_ticks` and `rewire_bridges` support in `simulator.py`.
+  3. **M3 (Unified LLM Client, Evaluation & Factorial Ablation)**: Implemented `llm.py` (`LLMClient` with retry, caching, telemetry, and PII safety), `evaluation.py` (Macro/Micro F1, Cohen's $\kappa$, Krippendorff's $\alpha$, stance MAE, exact character-span fidelity), and `ablation.py` (multi-seed, multi-topology, grounded-vs-ungrounded sweeps with 95% CI).
+  4. **M4 (Upgraded 4-Tab Air-Gapped Observatory)**: Upgraded `report_html.py` into a zero-CDN, XSS-safe 4-tab `explorer.html` adding interactive SVG Discourse Belief Network & Agent Inspector, IRR Adjudication Queue with JSON export, Ablation/Evaluation Matrix tab, and client-side CSV/SVG export.
+  5. **M5 (Local FastAPI Web Workbench, CLI, Pipeline & Docs Integration)**: Built `src/agoraiq/web/` (`schemas.py`, `api.py`, zero-CDN editorial `static/{index.html,styles.css,app.js}`), wired `ParameterizedWorkflowPlanner` and v0.3.0 flags across `tools.py`, `verifier.py`, `ui.py`, and `cli.py` (`agora eval`, `agora ablate`, localhost-guarded `agora serve`), and updated bilingual READMEs and design spec.
+

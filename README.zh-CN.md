@@ -6,7 +6,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
-  <img src="https://img.shields.io/badge/测试覆盖率-97%25-10b981.svg" alt="Test Coverage 97%">
+  <img src="https://img.shields.io/badge/version-v0.3.0-7b2cbf.svg" alt="AgoraIQ v0.3.0">
   <img src="https://img.shields.io/badge/IRB%20隐私合规-零泄露-0ea5e9.svg" alt="IRB Zero PII Leak">
 </p>
 
@@ -16,34 +16,34 @@
 
 ---
 
-## 🔭 双生世界交互式观测站（`explorer.html`）
+## 🔭 双研究界面：四标签页气隙观测站（`explorer.html`）与本地交互式 Web 工作台（`agora serve`）
 
-AgoraIQ 为每次实证研究自动生成单文件、零外部网络依赖的 HTML 交互式观测台。在任意浏览器中打开 `agoraiq_output/explorer.html`，即可全景交互探索多智能体观点演化轨迹、里程碑因果干预冲击、双生世界对齐的符号-大模型协商论述，以及字符级田野质性证据溯源。
+AgoraIQ `v0.3.0` 提供两套零外部 CDN 依赖的交互式研究界面：
+
+1. **界面 A — 气隙离线单文件观测站（`agoraiq_output/explorer.html`）**：面向论文复现包的单文件 HTML 产物，内置 4 个交互标签页：
+   - **双生世界观测台**：展示带动力学模型与干预策略徽章的 SVG 极化轨迹、里程碑时间步切换、双生世界对照协商卡片及 $\Delta\text{Frame Salience}$ 框架偏移条形图。
+   - **话语信念网络与智能体检查器**：交互式 SVG “行动者 $\leftrightarrow$ 框架”网络图，支持节点检查与实证智能体参数溯源。
+   - **IRR 编码分歧裁定队列**：逐条审查双编码器分歧及原文字符级高亮证据，支持一键导出 JSON 裁定记录。
+   - **消融与评估矩阵**：展示多种子实证/非实证消融实验结果表、F1/$\kappa$/$\alpha$ 评估指标卡片，以及客户端 CSV/SVG 导出。
+2. **界面 B — 本地交互式 FastAPI Web 工作台（`agora serve`）**：通过可选 `[web]` 扩展启动默认仅绑定本地回环（`127.0.0.1:8765`）的编辑风格 SPA，支持语料摄入、实时双生世界仿真预览、方案对照比较、消融与评估实验以及多格式导出（`html`、`markdown`、`json`、`csv`）。
 
 <p align="center">
   <img src="./assets/readme/observatory-proof.png" width="100%" alt="AgoraIQ 双生世界观测台界面 - 交互式有界信任动力学轨迹、协商论述流与字符级田野证据溯源">
 </p>
 
-> **观测台核心交互功能：**
-> - **动态 SVG 极化轨迹图**：实时追踪信念加权 Hegselmann-Krause 动力学下的观点极化聚类，支持交互式里程碑时间步切换（$t=0$ 初始分歧点、$t=5$ 反事实干预冲击、$t=15$ 最终稳态）。
-> - **话语框架显著度净偏移（$\Delta\text{Frame Salience}$）**：直观展示基线世界与反事实世界在干预后质性框架显著度的净增减柱状对比。
-> - **双生世界对照协商卡片**：同屏对比同一时间步下未干预基线智能体与反事实干预智能体的论述演化与观点漂移。
-> - **字符级证据高亮溯源**：点击任意智能体协商卡片，右侧质性文档即刻平滑滚动并高亮该智能体记忆中引用的逐字田野证据（包含字符偏移量校验与来源定位）。
-
 ---
 
-## 核心使命：解决第一代 AI 认知工具无法克服的五大 CSS 方法论瓶颈
+## 核心使命：解决第一代 AI 工具无法克服的 CSS 方法论瓶颈
 
-第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造虚假人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ** 以数学与严密质性方法为基石，真正打通田野实证语料与多智能体社会仿真的鸿沟：
+第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ `v0.3.0`** 以数学与严密质性方法为基石，打通田野实证语料与多智能体社会仿真的鸿沟：
 
 | 第一代 AI 工具瓶颈 | AgoraIQ 实证解决方法论 | 产出科研物料 |
 | :--- | :--- | :--- |
-| **人设幻觉与刻板印象** | **实证锚定智能体编译器**：从质性编码结果直接数学编译初始观点 $x_i(0) \in [-1, 1]$、信念坚定度 $c_i \in [0.15, 0.85]$ 与开放阈值 $\epsilon_i = 0.65 - 0.35\vert x_i(0)\vert$，严格锚定逐字引语记忆。 | `grounded_agents.json` |
-| **标签漂移与不可信标注** | **双盲字符级质性编码与 Cohen's $\kappa$**：强制校验严格字符偏移量（`0 <= start_char < end_char`）与原文子串一致性；独立双通道自动计算宏观与分框架的 **Cohen's $\kappa$** 及一致率，标记分歧供裁定。 | `irr_report.json`, `qualitative_annotations.jsonl` |
-| **微观话语—宏观结构脱节** | **二分信念网络与四种经典社会拓扑**：抽取“行动者—框架”背书网络与“框架—框架”共现网络并计算度中心性；将智能体嵌入 `echo_chamber`（回音室）、`watts_strogatz`（小世界）、`barabasi_albert`（无标度）或 `complete`（全连通）网络。 | `discourse_graph.json`, `discourse_edges.csv` |
-| **缺乏因果与反事实识别** | **固定随机种子的双生世界反事实实验室**：在完全一致的伪随机种子（`--seed 42`）下，并行演化基线世界与反事实世界（指定时间步 $t_k$ 注入跨界协商干预），量化因果极化差 $\Delta\text{Polarization}$。 | `simulation_results.json` |
-| **脱离证据的虚假辩论** | **里程碑符号-大模型协商与反事实重编码**：智能体在里程碑节点基于信念有界空间与记忆原话展开论辩；仿真后质性重编码器自动测量因果框架显著度净变化 $\Delta\text{Frame Salience}$。 | `explorer.html`, `replication_report.md` |
-| **IRB 伦理合规与覆盖风险** | **气隙离线 IRB 隐私合规与三级安全护栏**：非破坏性 PII 脱敏（保留 SHA-256 原始哈希，绝不原地改动原件）、Dry-Run 预览、防覆盖文件名保护（`_1`）与 SQLite 溯源审计。 | `sanitized_corpus.jsonl`, `~/.agoraiq/provenance.db` |
+| **人设幻觉与刻板印象** | **实证锚定智能体编译器**：从质性编码直接编译初始观点 $x_i(0) \in [-1, 1]$、信念坚定度 $c_i \in [0.15, 0.85]$ 与开放阈值 $\epsilon_i = 0.65 - 0.35\vert x_i(0)\vert$，并提供实证 vs. 随机无锚定消融基线。 | `grounded_agents.json`, `ablation_results.json` |
+| **标签漂移与不可信标注** | **双盲演绎/归纳质性编码与评估基准**：支持默认编码簿、自定义 JSON（`--codebook`）及扎根理论归纳发现（`--inductive`），强制字符偏移校验，输出 Cohen's $\kappa$、Krippendorff's $\alpha$ 与 Macro/Micro F1。 | `irr_report.json`, `evaluation_report.json` |
+| **单一动力学模型局限** | **4 种可插拔社会动力学与 4 种结构干预策略**：在 4 种网络拓扑上对比 `hegselmann_krause`、`deffuant_weisbuch`、`friedkin_johnsen`、`backfire_polarization` 与 `framing_shock`、`bridge_tie_injection`、`hub_inoculation`、`norm_broadcast`。 | `simulation_results.json` |
+| **微观话语—宏观结构脱节** | **结构化 CSV/JSONL 语料与二分信念网络**：支持逐行结构化语料及 3 套内置 CC0 实证基准语料（`municipal_ai_hearings`、`climate_grid_forum`、`civic_housing_survey`），构建行动者 $\leftrightarrow$ 框架网络。 | `discourse_graph.json`, `discourse_edges.csv` |
+| **IRB 隐私合规与覆盖风险** | **气隙离线 IRB 隐私合规与三级护栏**：非破坏性 SHA-256 PII 脱敏、Dry-Run 预览、防覆盖文件名（`_1`）、仅限本地回环的 Web 服务与 SQLite 溯源审计账本。 | `sanitized_corpus.jsonl`, `~/.agoraiq/provenance.db` |
 
 ---
 
@@ -53,11 +53,11 @@ AgoraIQ 为每次实证研究自动生成单文件、零外部网络依赖的 HT
   <img src="./assets/readme/pipeline.svg" width="100%" alt="AgoraIQ 五阶段科学流水线 - 语料摄入脱敏、双盲质性编码、话语网络编译、双生世界仿真与复现包归档">
 </p>
 
-1. **语料摄入与 PII 隐私脱敏（`pii.py`）**：对姓名、邮箱、电话、身份证号等进行非破坏性脱敏，保留原始文件 SHA-256 哈希与字符精确索引。
-2. **双盲质性编码与信度检验（`codebook.py`）**：`coder_a` 与 `coder_b` 独立双通道标注，自动计算 **Cohen's $\kappa$** 信度报告并输出待裁定分歧列表。
-3. **话语信念网络与实证编译器（`discourse.py`, `models.py`）**：抽取二分背书网络与框架共现网络，计算度中心性并数学编译群体智能体参数（$x_i, c_i, \epsilon_i$）。
-4. **双生世界反事实仿真（`simulator.py`, `deliberation.py`）**：在 4 种社会拓扑中运行有界信任动力学，生成里程碑对话并自动完成仿真后质性重编码。
-5. **科研复现包与交互观测台（`tools.py`, `verifier.py`, `report_html.py`）**：导出达到论文投稿标准的 Markdown 报告与单文件 HTML 观测台，经落盘校验与 SQLite 记录。
+1. **结构化语料摄入与 PII 脱敏（`pii.py`, `datasets.py`）**：解析 `.txt`、`.md`、`.json` 及逐行结构化 `.csv`/`.jsonl` 语料（或内置 CC0 基准集），执行非破坏性脱敏并记录 SHA-256 哈希。
+2. **演绎/归纳双盲质性编码与评估（`codebook.py`, `evaluation.py`）**：使用默认、自定义或归纳生成的编码簿完成双通道字符级标注，并计算 Macro/Micro F1、Cohen's $\kappa$、Krippendorff's $\alpha$ 与原文保真度。
+3. **话语信念网络与实证编译器（`discourse.py`, `models.py`）**：抽取二分背书与共现网络、计算中心性，并数学编译实证 `SocialAgentProfile` 群体。
+4. **可插拔双生世界仿真与消融实验（`dynamics.py`, `simulator.py`, `ablation.py`, `deliberation.py`）**：运行多种社会动力学与多时间步结构干预、里程碑符号-大模型协商，以及多种子因子消融扫描。
+5. **双 Web 界面与科研复现包（`report_html.py`, `web/`, `tools.py`, `verifier.py`）**：导出经落盘校验的 Markdown 报告与四标签页气隙 `explorer.html`，并可通过本地 FastAPI Web 工作台交互分析与导出。
 
 ---
 
@@ -68,39 +68,62 @@ AgoraIQ 为每次实证研究自动生成单文件、零外部网络依赖的 HT
 ```bash
 git clone https://github.com/alexxhchen-nu/AgoraIQ.git
 cd AgoraIQ
+
+# 核心环境 + 开发测试依赖
 pip install -e ".[dev]"
+
+# 核心环境 + 开发测试 + 可选本地 FastAPI Web 工作台
+pip install -e ".[dev,web]"
 ```
 
 ---
 
 ## 快速上手（`agora` 命令行）
 
-AgoraIQ 提供功能完备、带有富文本进度展示的命令行终端：
-
 ```bash
-# 1. 一键运行五阶段端到端 CSS 沙盒演示（自动生成 5 份典型田野案例并产出完整复现包）
+# 1. 一键运行五阶段端到端 CSS 沙盒演示（默认确定性离线）
 agora demo --yes
 
-# 2. 对自定义访谈语料目录执行自然语言研究指令
-agora run "分析人工智能治理与劳动保障访谈中的制度信任与经济焦虑框架" \
-  --dir ./my_fieldwork_corpus \
-  --topology echo_chamber \
-  --seed 42 \
-  --yes
+# 2. 基于内置 CC0 实证语料与自定义动力学/干预策略运行完整研究
+agora run "对比回火极化动力学下跨群体桥接干预的因果效应" \
+  --dir ./housing_study \
+  --dataset civic_housing_survey \
+  --dynamics backfire_polarization \
+  --intervention bridge_tie_injection \
+  --duration-ticks 2 \
+  --rewire-bridges 4 \
+  --ticks 15 --seed 42 --yes --offline
 
-# 3. 独立导出或重新生成双生世界 HTML 交互式观测台
-agora report --dir ./agoraiq_output
+# 3. 使用归纳编码发现或自定义 JSON 编码簿运行质性编码
+agora code --dir ./my_fieldwork_corpus --inductive --offline
+agora code --dir ./my_fieldwork_corpus --codebook ./my_codebook.json --offline
 
-# 4. 仅运行双盲质性编码与 Cohen's kappa 编码员间信度报告
-agora code --dir ./my_fieldwork_corpus --offline
+# 4. 独立运行指定动力学与干预策略的双生世界仿真
+agora simulate --dir ./my_fieldwork_corpus \
+  --topology watts_strogatz \
+  --dynamics deffuant_weisbuch \
+  --intervention hub_inoculation \
+  --ticks 20 --seed 42
 
-# 5. 在指定网络拓扑上运行双生世界多智能体仿真
-agora simulate --dir ./my_fieldwork_corpus --topology watts_strogatz --ticks 20 --seed 42
+# 5. 运行质性编码质量评估（F1、Cohen's kappa、Krippendorff's alpha、原文保真度）
+agora eval --dataset municipal_ai_hearings --dir ./eval_out --offline
 
-# 6. 启动交互式研究向导菜单
+# 6. 运行多种子及实证/非实证对照的因子消融实验
+agora ablate --dataset climate_grid_forum --dir ./ablation_out \
+  --seeds 42,43,44 \
+  --topologies echo_chamber,watts_strogatz \
+  --dynamics hegselmann_krause,deffuant_weisbuch \
+  --interventions framing_shock,bridge_tie_injection \
+  --ticks 15
+
+# 7. 独立导出或重新生成四标签页气隙 HTML 观测台
+agora report --dir ./housing_study
+
+# 8. 启动本地交互式 Web 工作台（默认严格限制 localhost，如需远程绑定须显式传入 --allow-remote）
+agora serve --host 127.0.0.1 --port 8765 --dir .
+
+# 9. 交互式研究向导与 SQLite 溯源执行账本
 agora wizard
-
-# 7. 查看可审计的 SQLite 溯源执行账本
 agora history --limit 10
 ```
 
@@ -108,13 +131,15 @@ agora history --limit 10
 
 ## 标准科研复现包目录结构（`<target_dir>/agoraiq_output/`）
 
-- **`explorer.html`**：交互式单文件双生世界观测台（含 SVG 极化曲线、协商论述流与字符级质性证据高亮）。
-- **`sanitized_corpus.jsonl`**：带原始文件 SHA-256 哈希的非破坏性脱敏语料记录。
+- **`explorer.html`**：四标签页气隙单文件双生世界观测台（极化轨迹、话语网络、IRR 裁定队列、消融与评估矩阵）。
+- **`sanitized_corpus.jsonl`**：带原始文件 SHA-256 哈希的非破坏性脱敏语料记录（支持扁平与结构化逐行格式）。
 - **`qualitative_annotations.jsonl`**：双编码器精确字符偏移标注列表。
 - **`irr_report.json`**：总体与各框架的 Cohen's $\kappa$、一致率与裁定队列。
 - **`discourse_graph.json` & `discourse_edges.csv`**：二分话语网络、共现关系与度中心性数据。
 - **`grounded_agents.json`**：实证编译生成的 `SocialAgentProfile` 群体参数文件。
-- **`simulation_results.json`**：双生世界逐帧观点向量、极化指标与里程碑协商流。
+- **`simulation_results.json`**：双生世界逐帧观点向量、动力学/干预元数据与里程碑协商流。
+- **`evaluation_report.json`**：Macro/Micro F1、Cohen's $\kappa$、Krippendorff's $\alpha$、立场 MAE、原文保真度与 LLM 遥测。
+- **`ablation_results.json`**：多种子实证 vs. 非实证因子消融汇总（均值、标准差与 95% 置信区间）。
 - **`replication_report.md`**：符合学术标准的 Markdown 方法与实证附录报告。
 
 ---
@@ -122,8 +147,8 @@ agora history --limit 10
 ## 测试与质量验证
 
 ```bash
-# 运行完整测试套件与覆盖率统计（目标 >=90%）
-CI=true pytest --cov=src/agoraiq --cov-report=term-missing
+# 运行完整单元与集成测试套件及覆盖率统计
+CI=true pytest --ignore=tests/e2e --cov=src/agoraiq --cov-report=term-missing
 
 # 运行代码规范检查（严格 80 列限制）
 ruff check src tests

@@ -27,3 +27,4 @@ venv/
 ENV/
 agoraiq_output*/
 .agoraiq/
+.agents/

@@ -2,31 +2,25 @@
 
 from __future__ import annotations
 
-import json
-import os
 from collections import Counter
 from typing import Literal
 
 import litellm
 
 from agoraiq.codebook import default_css_codebook, run_dual_pass_coding
+from agoraiq.llm import LLMClient, detect_live_model
 from agoraiq.models import (
     DeliberationSummary,
     DeliberationTurn,
     InterventionSpec,
+    LLMCallTelemetry,
     SocialAgentProfile,
 )
 
 
 def _detect_live_model() -> tuple[bool, str]:
     """Return (True, model_name) if a supported LLM API key is configured."""
-    if os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"):
-        return True, "gemini/gemini-2.5-flash"
-    if os.environ.get("OPENAI_API_KEY"):
-        return True, "openai/gpt-4o-mini"
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return True, "anthropic/claude-3-5-haiku-latest"
-    return False, ""
+    return detect_live_model()
 
 
 def _select_focal_indices(agents: list[SocialAgentProfile]) -> list[int]:
@@ -141,6 +135,8 @@ def _synthesize_llm_utterance(
     anchored_quote: str,
     intervention: InterventionSpec,
     model: str,
+    *,
+    llm_client: LLMClient | None = None,
 ) -> str:
     """Generate a single stance-calibrated utterance via LiteLLM."""
     prompt = (
@@ -152,18 +148,19 @@ def _synthesize_llm_utterance(
         f"Primary frames: {agent.primary_frames}\n"
         f"MUST stay faithful to verbatim fieldwork quote: {anchored_quote}"
     )
-    resp = litellm.completion(
+    client = llm_client or LLMClient(max_retries=1, backoff_seconds=0.0)
+    parsed, _ = client.complete_json(
+        [{"role": "user", "content": prompt}],
         model=model,
-        messages=[{"role": "user", "content": prompt}],
         temperature=0.1,
-        response_format={"type": "json_object"},
+        completion_fn=litellm.completion,
     )
-    content = resp.choices[0].message.content or "{}"
-    parsed = json.loads(content)
-    utt = str(parsed.get("utterance", "")).strip()
-    if not utt:
-        raise ValueError("Empty utterance returned by LLM.")
-    return utt
+    if parsed is None:
+        raise ValueError("LLM deliberation returned no valid JSON object.")
+    raw_utt = parsed.get("utterance")
+    if not isinstance(raw_utt, str) or not raw_utt.strip():
+        raise ValueError("Empty or non-string utterance returned by LLM.")
+    return raw_utt.strip()
 
 
 def _recode_world_turns(turns: list[DeliberationTurn]) -> dict[str, int]:
@@ -195,6 +192,9 @@ def generate_milestone_deliberation(
     ticks: int,
     seed: int = 42,
     force_offline: bool = True,
+    *,
+    llm_client: LLMClient | None = None,
+    telemetry_sink: list[LLMCallTelemetry] | None = None,
 ) -> DeliberationSummary:
     """Build milestone twin-world utterances and post-simulation frame shift."""
     _ = seed  # Reserved for deterministic ordering parity
@@ -207,6 +207,16 @@ def generate_milestone_deliberation(
     focal_indices = _select_focal_indices(agents)
     use_live, model_name = (
         (False, "") if force_offline else _detect_live_model()
+    )
+    active_client = (
+        llm_client or LLMClient(max_retries=1, backoff_seconds=0.0)
+        if use_live
+        else None
+    )
+    history_start = (
+        len(active_client.telemetry_history)
+        if active_client is not None
+        else 0
     )
 
     turns: list[DeliberationTurn] = []
@@ -229,6 +239,11 @@ def generate_milestone_deliberation(
                 )
 
                 if use_live:
+                    pre_count = (
+                        len(active_client.telemetry_history)
+                        if active_client is not None
+                        else 0
+                    )
                     try:
                         utt = _synthesize_llm_utterance(
                             ag,
@@ -239,8 +254,16 @@ def generate_milestone_deliberation(
                             anchor,
                             intervention,
                             model_name,
+                            llm_client=active_client,
                         )
-                    except Exception:
+                    except Exception as exc:
+                        if active_client is not None:
+                            for tel in active_client.telemetry_history[
+                                pre_count:
+                            ]:
+                                tel.used_fallback = True
+                                if tel.error is None:
+                                    tel.error = str(exc)
                         utt = _synthesize_offline_utterance(
                             ag,
                             w_lit,
@@ -275,6 +298,9 @@ def generate_milestone_deliberation(
                         utterance=utt,
                     )
                 )
+
+    if telemetry_sink is not None and active_client is not None:
+        telemetry_sink.extend(active_client.telemetry_history[history_start:])
 
     post_base = [
         t for t in turns if t.world == "baseline" and t.tick > 0

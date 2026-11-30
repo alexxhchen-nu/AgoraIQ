@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
-import json
-import os
 from pathlib import Path
 
 import litellm
 
+from agoraiq.llm import LLMClient, detect_live_model
 from agoraiq.models import (
     ActionType,
     RiskLevel,
     WorkflowPlan,
     WorkflowStep,
 )
+
+_RISK_RANK: dict[RiskLevel, int] = {
+    RiskLevel.READ_ONLY: 0,
+    RiskLevel.WRITE_SAFE: 1,
+    RiskLevel.DESTRUCTIVE: 2,
+}
+
+_MIN_RISK_BY_ACTION: dict[ActionType, RiskLevel] = {
+    ActionType.INGEST_AND_REDACT: RiskLevel.WRITE_SAFE,
+    ActionType.QUALITATIVE_CODING: RiskLevel.WRITE_SAFE,
+    ActionType.BUILD_DISCOURSE_GRAPH: RiskLevel.WRITE_SAFE,
+    ActionType.RUN_SOCIAL_SIMULATION: RiskLevel.WRITE_SAFE,
+    ActionType.EXPORT_REPLICATION_PACKAGE: RiskLevel.WRITE_SAFE,
+}
 
 
 def build_fallback_plan(
@@ -105,22 +118,21 @@ class WorkflowPlanner:
         self,
         model: str = "gemini/gemini-2.5-flash",
         force_offline: bool = False,
+        llm_client: LLMClient | None = None,
     ) -> None:
         """Configure planner model and offline execution preference."""
         self.model = model
         self.force_offline = force_offline
+        self.llm_client = llm_client or LLMClient(
+            default_model=model,
+            max_retries=1,
+            backoff_seconds=0.0,
+        )
 
     def _has_api_key(self) -> bool:
         """Return True if any supported LLM API key is configured."""
-        return any(
-            bool(os.environ.get(k))
-            for k in (
-                "GEMINI_API_KEY",
-                "GOOGLE_API_KEY",
-                "OPENAI_API_KEY",
-                "ANTHROPIC_API_KEY",
-            )
-        )
+        has_key, _ = detect_live_model()
+        return has_key
 
     def create_plan(
         self,
@@ -150,21 +162,29 @@ class WorkflowPlanner:
             "Schema requires keys: goal, target_directory, steps (list of "
             "step_id, title, description, action_type, risk_level, parameters)."
         )
+        data, _ = self.llm_client.complete_json(
+            [{"role": "user", "content": prompt}],
+            model=self.model,
+            temperature=0.0,
+            force_offline=self.force_offline,
+            completion_fn=litellm.completion,
+        )
+        if data is None:
+            return fallback
+
         try:
-            response = litellm.completion(
-                model=self.model,
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.0,
-                response_format={"type": "json_object"},
-            )
-            content = response.choices[0].message.content or "{}"
-            data = json.loads(content)
             plan = WorkflowPlan.model_validate(data)
+            plan.target_directory = target_str
             for step in plan.steps:
-                step.parameters.setdefault("target_dir", target_str)
+                step.parameters["target_dir"] = target_str
                 step.parameters.setdefault("topology", topology)
                 step.parameters.setdefault("seed", seed)
                 step.parameters.setdefault("ticks", ticks)
+                min_risk = _MIN_RISK_BY_ACTION.get(
+                    step.action_type, RiskLevel.WRITE_SAFE
+                )
+                if _RISK_RANK[step.risk_level] < _RISK_RANK[min_risk]:
+                    step.risk_level = min_risk
             return plan
         except Exception:
             return fallback

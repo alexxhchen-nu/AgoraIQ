@@ -199,3 +199,105 @@ def test_deliberation_live_llm_and_fallback(
             force_offline=False,
         )
         assert len(fb_summary.turns) > 0
+
+
+def test_deliberation_live_llm_records_telemetry_sink(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Deliberation wires through LLMClient and populates telemetry_sink."""
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-key")
+    agents = _make_sample_agents()[:2]
+    states = {
+        0: (
+            [a.initial_opinion for a in agents],
+            [a.bounded_confidence for a in agents],
+        ),
+        2: ([0.5, -0.4], [0.65, 0.65]),
+    }
+    intervention = InterventionSpec(
+        name="Civic Assembly",
+        target_tick=2,
+        opinion_shift=0.1,
+        confidence_boost=0.3,
+        target_fraction=1.0,
+        description="Assembly",
+    )
+    mock_choice = MagicMock()
+    mock_choice.message.content = json.dumps(
+        {"utterance": "Transparent oversight strengthens civic trust."}
+    )
+    mock_resp = MagicMock()
+    mock_resp.choices = [mock_choice]
+    mock_resp.usage.prompt_tokens = 40
+    mock_resp.usage.completion_tokens = 12
+
+    telemetry: list = []
+    with patch(
+        "agoraiq.deliberation.litellm.completion", return_value=mock_resp
+    ):
+        summary = generate_milestone_deliberation(
+            agents=agents,
+            baseline_states=states,
+            counterfactual_states=states,
+            intervention=intervention,
+            ticks=2,
+            seed=42,
+            force_offline=False,
+            telemetry_sink=telemetry,
+        )
+    assert len(summary.turns) > 0
+    assert len(telemetry) == len(summary.turns)
+    assert all(t.used_fallback is False for t in telemetry)
+    assert all(t.prompt_tokens == 40 for t in telemetry)
+
+
+@pytest.mark.parametrize(
+    "bad_payload",
+    [
+        '{"utterance": null}',
+        '{"utterance": 123}',
+        '{"utterance": "   "}',
+    ],
+)
+def test_deliberation_null_or_non_string_utterance_falls_back_offline(
+    monkeypatch: pytest.MonkeyPatch,
+    bad_payload: str,
+) -> None:
+    """Null or non-string LLM utterances fall back and never emit 'None'."""
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-key")
+    agents = _make_sample_agents()[:1]
+    states = {
+        0: ([agents[0].initial_opinion], [agents[0].bounded_confidence]),
+        2: ([0.5], [0.65]),
+    }
+    intervention = InterventionSpec(
+        name="Civic Assembly",
+        target_tick=2,
+        opinion_shift=0.1,
+        confidence_boost=0.3,
+        target_fraction=1.0,
+        description="Assembly",
+    )
+    mock_choice = MagicMock()
+    mock_choice.message.content = bad_payload
+    mock_resp = MagicMock()
+    mock_resp.choices = [mock_choice]
+
+    with patch(
+        "agoraiq.deliberation.litellm.completion", return_value=mock_resp
+    ):
+        summary = generate_milestone_deliberation(
+            agents=agents,
+            baseline_states=states,
+            counterfactual_states=states,
+            intervention=intervention,
+            ticks=2,
+            seed=42,
+            force_offline=False,
+        )
+
+    assert len(summary.turns) > 0
+    assert all(t.utterance != "None" for t in summary.turns)
+    assert all(len(t.utterance) > 15 for t in summary.turns)
+
+

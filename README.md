@@ -43,7 +43,19 @@ AgoraIQ `v0.4.0` unifies both zero-CDN, zero-Node-build research surfaces under 
 
 ---
 
-## Why AgoraIQ? (Solving Core CSS Bottlenecks Beyond First-Gen AI Tools)
+## In Plain Words: How Does AgoraIQ Compare with NeurIQ?
+
+If you are explaining AgoraIQ to a non-technical colleague, reviewer, or stakeholder, the simplest analogy is:
+
+> **First-generation AI tools (like NeurIQ)** ask an AI to **improvise a stage play from memory**;  
+> **AgoraIQ (`v0.4.0`)** builds a **transparent social science lab backed by real transcripts and controlled experiments**.
+
+- **Where do the virtual people come from?** Instead of inventing personas from a one-line prompt (which invites stereotypes), AgoraIQ extracts each virtual participant's stance, conviction, openness, and verbatim quotes directly from real interviews or survey transcripts.
+- **Can we trust the AI's labels?** Instead of a single black-box label, AgoraIQ runs two independent coders back-to-back, pinpoints the exact quoted sentence for every tag, scores their agreement, and lets a human researcher adjudicate disagreements right in the browser and re-run the simulation.
+- **How do we know a policy actually worked?** Instead of a one-off chat that changes every time you run it, AgoraIQ runs a **parallel-universe experiment** (Baseline World vs. Treatment World under the exact same random seed) and lets you test policy levers live in a local slider sandbox.
+- **Is sensitive interview data safe?** Original transcripts are never altered, names/emails/phone numbers are redacted into safe copies, and the entire pipeline + interactive web workbench can run **100% offline** with zero cloud uploads.
+
+### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 
 First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.4.0`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:
 

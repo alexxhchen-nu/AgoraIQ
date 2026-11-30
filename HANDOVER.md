@@ -1,43 +1,52 @@
-# AgoraIQ — Project Handoff Document (`v0.4.0` → `v0.4.1`)
+# AgoraIQ — Project Handoff Document (`v0.4.1` → `v0.4.2` / `v0.5.0`)
 
-> **Instructions / 使用说明:** Pull `origin/main` (or paste the block below into your local Antigravity IDE session in `AgoraIQ`) to seamlessly run **Experiment 5 (Offline vs. Live LLM via OAuth / Custom Endpoint)** and cut the **`v0.4.1`** bilingual release.
+- **Last Updated**: `2026-11-30T16:05:34-06:00`
+- **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
+- **Branch / HEAD**: `main` (v0.4.1 released, CI green on Python 3.12 & 3.13 + Playwright Chromium)
+- **Latest Release**: `https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.4.1`
+
+> **Instructions / 使用说明:** Open this `HANDOVER.md` (or attach it to a new agent conversation) to seamlessly pick up AgoraIQ from the latest verified state. Per `AGENTS.md`, every agent MUST refresh this file with a current timestamp before finishing a session.
 
 ---
 
-```markdown
-Please continue our work on **AgoraIQ** (`https://github.com/alexxhchen-nu/AgoraIQ`) from `main` (currently at `v0.4.0` + post-release OAuth/custom-endpoint & benchmark updates).
+## 1. Current Verified State on `origin/main`
 
-**Communication Rule**: Always explain to me in **Chinese (中文)**, and write all code, tests, docstrings, specifications, and technical documentation in **English**.
-
-**Local Toolchain**: I use **`mise`** and **`uv`** in Antigravity IDE. Use `uv venv` / `uv pip install -e ".[dev,web]"` (or `uv run`) instead of plain `pip`.
-
-## 1. Current State Already Live on GitHub (`origin/main`)
-- **`v0.4.0` Released & CI Green (Python 3.12 & 3.13 + Playwright Chromium)**:
+- **Release `v0.4.1` Live & CI Green (`Run 46518002294`)**:
   - Unified zero-build **Warm Editorial Lab** design system (`src/agoraiq/web/static/tokens.css`, `charts.js`) with Light/Dark theme toggle shared identically by air-gapped `explorer.html` (`src/agoraiq/report_html.py`) and the 5-view FastAPI Local Workbench (`agora serve`).
-  - Live Counterfactual Parameter Sandbox (`/api/simulate/preview`), Interactive Discourse Belief Network, and End-to-End IRR Adjudication Loop (SQLite `adjudications` table + `adjudications.json` + immutable `parent_run_id` re-simulation via `POST /api/runs/{run_id}/resimulate`).
-  - Client-facing **OAuth & Custom API Endpoint** support in `src/agoraiq/llm.py`:
-    - Custom OpenAI-compatible endpoints / local OAuth proxies (e.g., CPA, Ollama, LiteLLM Proxy): `AGORAIQ_API_BASE` (or `OPENAI_API_BASE`), optional `AGORAIQ_OAUTH_TOKEN`, optional `AGORAIQ_MODEL`.
-    - Google OAuth / Vertex AI ADC: `GOOGLE_APPLICATION_CREDENTIALS` -> `vertex_ai/gemini-2.5-flash`.
-    - Standard API keys: `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `LITELLM_API_KEY`.
-  - **449+ tests passing** (`95%+` coverage, `ruff` 80-col clean, 8/8 multi-viewport Light/Dark Playwright audit passing).
-- **Docs & Empirical Benchmarks Already Recorded**:
-  - Plain-language "AgoraIQ vs. NeurIQ" comparison added to `README.md` and `README.zh-CN.md`.
-  - 6 runnable benchmark protocols documented in `docs/benchmarks-and-use-cases.md`.
-  - **Experiments 1, 2, 3, and 4** already executed, verified, and recorded in `docs/benchmark-results.md` (Experiment 6 is covered by CI's 449-test suite).
+  - Client-facing **OAuth & Custom API Endpoint** support (`src/agoraiq/llm.py`): `AGORAIQ_API_BASE` / `OPENAI_API_BASE`, optional `AGORAIQ_OAUTH_TOKEN`, `AGORAIQ_MODEL`, Google OAuth ADC (`GOOGLE_APPLICATION_CREDENTIALS`), plus standard API keys.
+  - **All 5 Empirical Benchmarks Verified (`docs/benchmark-results.md`)**:
+    - Experiment 1: 80-run grounded vs. ungrounded ablation (`3.7×–10.6×` variance reduction).
+    - Experiment 2: 6-cell policy deliberation & backfire stress test on `civic_housing_survey`.
+    - Experiment 3: 3-dataset deductive coding accuracy & inductive theme discovery (`100.00%` span grounding).
+    - Experiment 4: Human-in-the-loop IRR adjudication sensitivity (`41.6%–47.8%` $\Delta\text{Pol}$ shift with immutable `parent_run_id` lineage).
+    - Experiment 5: Offline vs. Live LLM parity test on `municipal_ai_hearings` via `openai/google/gemini-3.1-pro-preview` (`Macro F1 = 0.9815`, `Micro F1 = 0.9796`, `Cohen's κ = 0.9712`, `Krippendorff's α = 0.9714`, `100.00%` verbatim span grounding across 51 annotations and 28 zero-fallback calls, `$0.005305` est. cost).
+  - **Runnable Bilingual Quickstart Notebook**: `notebooks/agoraiq_quickstart_colab_kaggle.ipynb` with 1-click **Open In Colab** & **Open In Kaggle** badges and plain-language "policy flight simulator" intro in `README.md` & `README.zh-CN.md`.
+  - **Quality Gate**: `ruff check src tests` clean (0 warnings, 80-col), `95.31%` statement coverage (`>=90%` gate).
 
-## 2. Immediate Next Task: Run Experiment 5 & Cut `v0.4.1` Bilingual Release
-1. **Sync & install locally with `mise` + `uv`**:
-   - Ensure Python 3.12+ via `mise` and install editable package via `uv venv && uv pip install -e ".[dev,web]"`.
-2. **Run Experiment 5 (Offline Baseline vs. Live LLM Parity Test)** on `municipal_ai_hearings`:
-   - Option A (CPA / custom OpenAI-compatible endpoint): set `AGORAIQ_API_BASE`, `AGORAIQ_MODEL`, and optional `AGORAIQ_OAUTH_TOKEN`.
-   - Option B (Google OAuth ADC): `gcloud auth application-default login` + `GOOGLE_APPLICATION_CREDENTIALS`.
-   - Execute:
-     - `uv run agora eval --dataset municipal_ai_hearings --offline --dir ./bench_exp5_offline`
-     - `uv run agora eval --dataset municipal_ai_hearings --live    --dir ./bench_exp5_live`
-   - Inspect `./bench_exp5_live/agoraiq_output/evaluation_report.json` (Macro/Micro F1, Cohen's kappa, Krippendorff's alpha, Span Grounding Fidelity, and `llm_telemetry` tokens/latency/cost/cache hits).
-   - Clean up temporary `./bench_exp5_*` directories after recording verified metrics into `docs/benchmark-results.md` (Section 5).
-3. **Cut `v0.4.1` Release**:
-   - Bump version to `0.4.1` (`pyproject.toml`, `src/agoraiq/__init__.py`, `README.md`, `README.zh-CN.md`, `WORKLOG.md`, and any version assertions in tests).
-   - Verify `ruff check src tests` and `CI=true uv run pytest --cov=src/agoraiq --cov-fail-under=90` pass cleanly.
-   - Commit, push to `origin/main`, confirm GitHub Actions CI is green on Python 3.12 & 3.13, tag `v0.4.1`, and publish a **bilingual (English + 简体中文)** GitHub Release via `gh release create v0.4.1`.
-```
+## 2. Local Toolchain Notes
+
+- Use **`mise`** + **`uv`** (`uv venv --python 3.12`, `uv pip install -e ".[dev,web]"`).
+- On Windows PowerShell 5.1: use `;` instead of `&&`, and set `AGORAIQ_DB_PATH` inside a writable temp directory when running sandboxed CLI commands.
+
+## 3. Planned Next Focus (`v0.4.2` / `v0.5.0` — Dirty-Data Ingestion Resilience)
+
+Current ingestion lives in `src/agoraiq/pii.py` (`_SUPPORTED_SUFFIXES = {".txt", ".md", ".csv", ".json", ".jsonl"}`, `_TEXT_FIELD_CANDIDATES = ("text", "utterance", "content", "body")`).
+
+Plan and implement with TDD:
+1. **HTML & Web-Scraping Noise Sanitization**: strip HTML tags, `<script>`/`<style>` blocks, and boilerplate cleanly while preserving exact character-span grounding against sanitized copies.
+2. **Custom Column Mapping**: add `--text-column` (and optional `--speaker-column`, `--group-column`, `--id-column`) across `pii.py`, `tools.py`, `cli.py`, and `web/api.py` so real-world public CSV/JSONL exports (Regulations.gov, Kaggle surveys, Reddit/Polis dumps) parse per-row without requiring manual column renaming.
+3. **Optional Rich Document Ingestion & Stricter IRB PII Guidance**: evaluate optional `.pdf` / `.docx` extraction (keeping core dependencies lightweight) and opt-in entity/name redaction warnings for strict IRB compliance.
+
+## 4. Key Reference Paths
+
+- Ingestion & PII: `src/agoraiq/pii.py`
+- Benchmarks: `docs/benchmarks-and-use-cases.md`, `docs/benchmark-results.md`
+- Engineering log: `WORKLOG.md`
+- Agent conventions: `AGENTS.md`
+- Bilingual quickstart notebook: `notebooks/agoraiq_quickstart_colab_kaggle.ipynb`
+
+## 5. Suggested Skills for Next Session
+
+- `writing-plans`: draft and approve the TDD implementation plan for dirty-data ingestion before editing code.
+- `test-driven-development`: write failing unit & E2E tests for dirty HTML, custom CSV columns, and edge cases first.
+- `verification-before-completion`: verify `ruff check src tests` and `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` before reporting completion.

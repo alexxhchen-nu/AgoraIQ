@@ -1,0 +1,33 @@
+# AGENTS.md — Repository Conventions for AI Agents
+
+This file defines mandatory operating rules for every coding agent working on **AgoraIQ**.
+
+## 1. Session Start Protocol
+
+1. Read `HANDOVER.md` and the latest entry in `WORKLOG.md` before proposing changes.
+2. Check `git status` and `git log --max-count=5 --oneline` to confirm current branch and HEAD.
+
+## 2. Mandatory Session End & Handoff Protocol
+
+Before finishing any meaningful work session or cutting a release, **always**:
+1. **Update `HANDOVER.md` with an explicit ISO-8601 timestamp** (`Last Updated: YYYY-MM-DDTHH:MM:SS±HH:MM`) reflecting:
+   - Current branch, commit/release version, and CI status.
+   - Completed work (referencing commits/files rather than duplicating full specs).
+   - Clear next-session priorities and suggested skills.
+   - **Zero secrets, API keys, passwords, or PII.**
+2. **Append a concise entry to `WORKLOG.md`** for any milestone, feature, benchmark, or release.
+3. **Verify repository hygiene**: remove any temporary run directories (`bench_*`, scratch SQLite `.db` files) before committing.
+
+## 3. Code, Documentation & Communication Standards
+
+- **Language**: Write all code, tests, docstrings, specs, commit messages, and technical docs in **English** (keep `README.zh-CN.md` synchronized with `README.md`). Communicate with the user in **Simplified Chinese** unless requested otherwise.
+- **Python & Toolchain**: Python `>=3.12`, managed via `mise` + `uv` (`uv pip install -e ".[dev,web]"`).
+- **Quality Gates (required before completion)**:
+  - `ruff check src tests` — 0 warnings (`line-length = 80`).
+  - `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` — all tests passing, `>=90%` statement coverage.
+  - `node --check src/agoraiq/web/static/charts.js` and `app.js` when editing frontend assets.
+- **Safety & IRB Invariants**:
+  - Never mutate or overwrite raw primary fieldwork files in place.
+  - Never introduce external CDN URLs or `innerHTML` into `report_html.py` or `src/agoraiq/web/static/`.
+  - Never commit API keys, OAuth tokens, credentials, or personal data.
+  - Show diffs or commands before pushing to `origin`, tagging, or publishing GitHub Releases.

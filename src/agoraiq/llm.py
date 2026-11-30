@@ -25,11 +25,26 @@ SUPPORTED_API_KEY_ENV_VARS: tuple[str, ...] = (
     "OPENROUTER_API_KEY",
     "DEEPSEEK_API_KEY",
     "LITELLM_API_KEY",
+    "AGORAIQ_API_BASE",
+    "OPENAI_API_BASE",
+    "AGORAIQ_OAUTH_TOKEN",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+)
+
+_STANDARD_API_KEY_VARS: tuple[str, ...] = (
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "OPENROUTER_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "LITELLM_API_KEY",
 )
 
 # Approximate USD rates per 1M tokens (prompt, completion) for cost telemetry.
 _MODEL_TOKEN_RATES_PER_M: dict[str, tuple[float, float]] = {
     "gemini": (0.15, 0.60),
+    "vertex_ai": (0.15, 0.60),
     "openai": (0.15, 0.60),
     "anthropic": (0.80, 4.00),
     "openrouter": (0.20, 0.80),
@@ -48,20 +63,58 @@ def _has_env_key(env_var: str) -> bool:
     return bool(os.environ.get(env_var, "").strip())
 
 
+def resolve_endpoint_kwargs(
+    *,
+    api_base: str | None = None,
+    oauth_token: str | None = None,
+) -> dict[str, Any]:
+    """Build optional LiteLLM kwargs for OAuth tokens or custom endpoints."""
+    effective_base = (
+        api_base
+        or os.environ.get("AGORAIQ_API_BASE", "")
+        or os.environ.get("OPENAI_API_BASE", "")
+    ).strip()
+    effective_token = (
+        oauth_token or os.environ.get("AGORAIQ_OAUTH_TOKEN", "")
+    ).strip()
+
+    kwargs: dict[str, Any] = {}
+    if effective_base:
+        kwargs["api_base"] = effective_base
+    if effective_token:
+        kwargs["api_key"] = effective_token
+    elif effective_base and not any(
+        _has_env_key(var) for var in _STANDARD_API_KEY_VARS
+    ):
+        # Local OAuth gateways (e.g., CPA / pear / Ollama) often require no
+        # static API key, while LiteLLM expects a non-empty api_key string.
+        kwargs["api_key"] = "oauth-proxy"
+    return kwargs
+
+
 def detect_live_model() -> tuple[bool, str]:
-    """Return (True, default_model) if any supported LLM API key is set."""
+    """Return (True, default_model) if any key, OAuth, or endpoint is set."""
+    override = os.environ.get("AGORAIQ_MODEL", "").strip()
     if _has_env_key("GEMINI_API_KEY") or _has_env_key("GOOGLE_API_KEY"):
-        return True, "gemini/gemini-2.5-flash"
+        return True, override or "gemini/gemini-2.5-flash"
     if _has_env_key("OPENAI_API_KEY"):
-        return True, "openai/gpt-4o-mini"
+        return True, override or "openai/gpt-4o-mini"
     if _has_env_key("ANTHROPIC_API_KEY"):
-        return True, "anthropic/claude-3-5-haiku-latest"
+        return True, override or "anthropic/claude-3-5-haiku-latest"
     if _has_env_key("OPENROUTER_API_KEY"):
-        return True, "openrouter/openai/gpt-4o-mini"
+        return True, override or "openrouter/openai/gpt-4o-mini"
     if _has_env_key("DEEPSEEK_API_KEY"):
-        return True, "deepseek/deepseek-chat"
+        return True, override or "deepseek/deepseek-chat"
     if _has_env_key("LITELLM_API_KEY"):
-        return True, "openai/gpt-4o-mini"
+        return True, override or "openai/gpt-4o-mini"
+    if (
+        _has_env_key("AGORAIQ_API_BASE")
+        or _has_env_key("OPENAI_API_BASE")
+        or _has_env_key("AGORAIQ_OAUTH_TOKEN")
+    ):
+        return True, override or "openai/gpt-4o-mini"
+    if _has_env_key("GOOGLE_APPLICATION_CREDENTIALS"):
+        return True, override or "vertex_ai/gemini-2.5-flash"
     return False, ""
 
 
@@ -259,6 +312,8 @@ class LLMClient:
         self,
         *,
         default_model: str | None = None,
+        api_base: str | None = None,
+        oauth_token: str | None = None,
         max_retries: int = 2,
         backoff_seconds: float = 0.0,
         cache_dir: Path | str | None = None,
@@ -271,6 +326,10 @@ class LLMClient:
             raise ValueError("backoff_seconds must be >= 0.0.")
 
         self.default_model = default_model
+        self.api_base = api_base.strip() if isinstance(api_base, str) else None
+        self.oauth_token = (
+            oauth_token.strip() if isinstance(oauth_token, str) else None
+        )
         self.max_retries = max_retries
         self.backoff_seconds = backoff_seconds
         self.cache_dir: Path | None = (
@@ -359,6 +418,15 @@ class LLMClient:
             return None, telemetry
 
         has_key, detected_model = detect_live_model()
+        endpoint_kwargs = resolve_endpoint_kwargs(
+            api_base=self.api_base, oauth_token=self.oauth_token
+        )
+        if not has_key and endpoint_kwargs:
+            has_key = True
+            detected_model = (
+                os.environ.get("AGORAIQ_MODEL", "").strip()
+                or "openai/gpt-4o-mini"
+            )
         if not has_key:
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
             telemetry = self._record_telemetry(
@@ -383,8 +451,15 @@ class LLMClient:
         active_model = model or self.default_model or detected_model
         provider = _infer_provider(active_model)
 
+        base_scope = endpoint_kwargs.get("api_base", "")
         scoped_cache_key = (
-            f"{active_model}::{cache_key}" if cache_key is not None else None
+            f"{base_scope}::{active_model}::{cache_key}"
+            if (cache_key is not None and base_scope)
+            else (
+                f"{active_model}::{cache_key}"
+                if cache_key is not None
+                else None
+            )
         )
         if scoped_cache_key is not None:
             cached_payload = self._read_cache(scoped_cache_key)
@@ -418,6 +493,7 @@ class LLMClient:
                     messages=safe_messages,
                     temperature=temperature,
                     response_format={"type": "json_object"},
+                    **endpoint_kwargs,
                 )
                 raw_content = _extract_message_content(response)
                 parsed = extract_json_object(raw_content)

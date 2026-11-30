@@ -94,11 +94,22 @@ Every protocol below is **100% reproducible offline** out of the box (zero API k
 - **What It Tests**: Reproducibility, $\Delta\text{Polarization}$ & $\Delta\text{Frame Salience}$ parity, token/latency/cost telemetry (`LLMCallTelemetry`), disk/memory caching, and outbound recursive PII redaction.
 - **How to Run**:
   ```bash
-  # Deterministic offline baseline
+  # 1. Deterministic offline baseline
   agora eval --dataset municipal_ai_hearings --offline --dir ./bench_exp5_offline
 
-  # Live LLM run (requires OPENAI_API_KEY / ANTHROPIC_API_KEY / GEMINI_API_KEY)
+  # 2a. Live LLM via standard API key (GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)
   agora eval --dataset municipal_ai_hearings --live --dir ./bench_exp5_live
+
+  # 2b. Live LLM via local OAuth gateway / CPA / pear / custom OpenAI-compatible endpoint
+  export AGORAIQ_API_BASE="http://127.0.0.1:8317/v1"
+  export AGORAIQ_OAUTH_TOKEN="optional-bearer-token"   # optional for no-auth local proxies
+  export AGORAIQ_MODEL="openai/gemini-2.5-flash"       # optional model override
+  agora eval --dataset municipal_ai_hearings --live --dir ./bench_exp5_oauth_proxy
+
+  # 2c. Live LLM via Google OAuth / Application Default Credentials (Vertex AI)
+  gcloud auth application-default login
+  export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/gcloud/application_default_credentials.json"
+  agora eval --dataset municipal_ai_hearings --live --dir ./bench_exp5_google_oauth
   ```
 - **Primary Artifacts**: `evaluation_report.json` (including `llm_telemetry` token, latency, and cache-hit metrics).
 

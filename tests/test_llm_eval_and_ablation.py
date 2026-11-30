@@ -737,3 +737,73 @@ def test_ablation_single_seed_ticks_one_template_study_and_io(
     exps = storage.list_experiments(kind="ablation")
     assert len(exps) == 1
     assert exps[0]["summary"]["total_runs"] == 16
+
+
+def test_detect_live_model_oauth_and_custom_endpoints(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """detect_live_model supports custom endpoints, OAuth tokens, and ADC."""
+    _clear_api_keys(monkeypatch)
+    monkeypatch.delenv("AGORAIQ_MODEL", raising=False)
+    assert detect_live_model() == (False, "")
+
+    # 1. Local OAuth proxy / CPA / custom OpenAI-compatible endpoint
+    monkeypatch.setenv("AGORAIQ_API_BASE", "http://127.0.0.1:8317/v1")
+    assert detect_live_model() == (True, "openai/gpt-4o-mini")
+
+    # Optional model override
+    monkeypatch.setenv("AGORAIQ_MODEL", "openai/gemini-2.5-pro")
+    assert detect_live_model() == (True, "openai/gemini-2.5-pro")
+
+    # 2. Google OAuth / ADC (Vertex AI)
+    _clear_api_keys(monkeypatch)
+    monkeypatch.delenv("AGORAIQ_MODEL", raising=False)
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", "/tmp/adc.json")
+    assert detect_live_model() == (True, "vertex_ai/gemini-2.5-flash")
+
+    # 3. Direct OAuth Bearer token
+    _clear_api_keys(monkeypatch)
+    monkeypatch.setenv("AGORAIQ_OAUTH_TOKEN", "ya29.oauth-bearer-token")
+    assert detect_live_model() == (True, "openai/gpt-4o-mini")
+
+
+def test_llm_client_passes_custom_endpoint_and_oauth_kwargs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """LLMClient forwards api_base and oauth token without fake API keys."""
+    _clear_api_keys(monkeypatch)
+    monkeypatch.delenv("AGORAIQ_MODEL", raising=False)
+
+    captured: list[dict[str, object]] = []
+
+    def fake_completion(**kwargs: object) -> SimpleNamespace:
+        captured.append(kwargs)
+        return _make_response('{"status": "ok"}')
+
+    # Case A: Env-configured local OAuth proxy (CPA / pear) -> placeholder key
+    monkeypatch.setenv("AGORAIQ_API_BASE", "http://127.0.0.1:8317/v1")
+    client = LLMClient()
+    parsed, tel = client.complete_json(
+        [{"role": "user", "content": "ping"}],
+        completion_fn=fake_completion,
+    )
+    assert parsed == {"status": "ok"}
+    assert tel.used_fallback is False
+    assert captured[-1]["api_base"] == "http://127.0.0.1:8317/v1"
+    assert captured[-1]["api_key"] == "oauth-proxy"
+
+    # Case B: Explicit constructor api_base + oauth_token without any env vars
+    _clear_api_keys(monkeypatch)
+    explicit_client = LLMClient(
+        api_base="http://127.0.0.1:9000/v1",
+        oauth_token="ya29.explicit-token",
+    )
+    parsed2, tel2 = explicit_client.complete_json(
+        [{"role": "user", "content": "ping"}],
+        completion_fn=fake_completion,
+    )
+    assert parsed2 == {"status": "ok"}
+    assert tel2.used_fallback is False
+    assert captured[-1]["api_base"] == "http://127.0.0.1:9000/v1"
+    assert captured[-1]["api_key"] == "ya29.explicit-token"
+

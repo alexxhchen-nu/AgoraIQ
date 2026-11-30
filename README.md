@@ -9,6 +9,8 @@
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
   <img src="https://img.shields.io/badge/version-v0.4.1-7b2cbf.svg" alt="AgoraIQ v0.4.1">
   <img src="https://img.shields.io/badge/IRB%20Privacy-zero%20PII%20leak-0ea5e9.svg" alt="IRB Zero PII Leak">
+  <a href="https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
+  <a href="https://kaggle.com/kernels/welcome?src=https://github.com/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://kaggle.com/static/images/open-in-kaggle.svg" alt="Open In Kaggle"></a>
 </p>
 
 <p align="center">

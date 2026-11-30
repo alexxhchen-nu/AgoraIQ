@@ -780,7 +780,7 @@ def test_llm_client_passes_custom_endpoint_and_oauth_kwargs(
         captured.append(kwargs)
         return _make_response('{"status": "ok"}')
 
-    # Case A: Env-configured local OAuth proxy (CPA / pear) -> placeholder key
+    # Case A: Env-configured local OAuth proxy (CPA / custom endpoint)
     monkeypatch.setenv("AGORAIQ_API_BASE", "http://127.0.0.1:8317/v1")
     client = LLMClient()
     parsed, tel = client.complete_json(

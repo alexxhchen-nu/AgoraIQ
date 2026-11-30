@@ -100,6 +100,24 @@ pip install -e ".[dev]"
 pip install -e ".[dev,web]"
 ```
 
+### 认证与模型端点（离线 / API Key / OAuth / 自定义端点）
+
+AgoraIQ **默认 100% 确定性离线运行**，无需任何密钥。需要启用在线 LLM 编码或协商（`--live`）时，可任选以下方式（所有出站请求仍强制自动 PII 脱敏）：
+
+- **方式 A — 自定义 OpenAI 兼容端点 / 本地 OAuth 代理（如 CPA、Ollama、LiteLLM Proxy）**：
+  ```bash
+  export AGORAIQ_API_BASE="http://127.0.0.1:8317/v1"
+  export AGORAIQ_MODEL="openai/gemini-2.5-flash"       # 可选：指定模型名
+  # 如端点需要 Bearer Token，可额外设置：
+  export AGORAIQ_OAUTH_TOKEN="你的-oauth-或-bearer-token"
+  ```
+- **方式 B — Google 账号 OAuth 登录（Vertex AI ADC）**：
+  ```bash
+  gcloud auth application-default login
+  export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/gcloud/application_default_credentials.json"
+  ```
+- **方式 C — 标准厂商 API Key**：任选配置 `GEMINI_API_KEY`、`GOOGLE_API_KEY`、`OPENAI_API_KEY`、`ANTHROPIC_API_KEY`、`OPENROUTER_API_KEY`、`DEEPSEEK_API_KEY` 或 `LITELLM_API_KEY`。
+
 ---
 
 ## 快速上手（`agora` 命令行）

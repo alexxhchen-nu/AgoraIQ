@@ -86,8 +86,8 @@ def resolve_endpoint_kwargs(
     elif effective_base and not any(
         _has_env_key(var) for var in _STANDARD_API_KEY_VARS
     ):
-        # Local OAuth gateways (e.g., CPA / pear / Ollama) often require no
-        # static API key, while LiteLLM expects a non-empty api_key string.
+        # Local OAuth proxies / custom endpoints (e.g., CPA / Ollama) often
+        # require no static API key, while LiteLLM expects a non-empty api_key.
         kwargs["api_key"] = "oauth-proxy"
     return kwargs
 

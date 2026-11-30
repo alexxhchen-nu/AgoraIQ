@@ -100,7 +100,7 @@ Every protocol below is **100% reproducible offline** out of the box (zero API k
   # 2a. Live LLM via standard API key (GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)
   agora eval --dataset municipal_ai_hearings --live --dir ./bench_exp5_live
 
-  # 2b. Live LLM via local OAuth gateway / CPA / pear / custom OpenAI-compatible endpoint
+  # 2b. Live LLM via local OAuth proxy / CPA / custom OpenAI-compatible endpoint
   export AGORAIQ_API_BASE="http://127.0.0.1:8317/v1"
   export AGORAIQ_OAUTH_TOKEN="optional-bearer-token"   # optional for no-auth local proxies
   export AGORAIQ_MODEL="openai/gemini-2.5-flash"       # optional model override

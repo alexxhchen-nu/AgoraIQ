@@ -100,6 +100,24 @@ pip install -e ".[dev]"
 pip install -e ".[dev,web]"
 ```
 
+### Authentication & Model Endpoints (Offline, API Key, OAuth, or Custom Endpoint)
+
+AgoraIQ runs **100% deterministically offline by default** with zero credentials. When you want live LLM coding or deliberation (`--live`), choose any of the following options (all outbound payloads remain automatically PII-redacted):
+
+- **Option A — Custom OpenAI-Compatible Endpoint / Local OAuth Proxy (e.g., CPA, Ollama, LiteLLM Proxy)**:
+  ```bash
+  export AGORAIQ_API_BASE="http://127.0.0.1:8317/v1"
+  export AGORAIQ_MODEL="openai/gemini-2.5-flash"       # optional model override
+  # Optional Bearer token if your endpoint requires auth:
+  export AGORAIQ_OAUTH_TOKEN="your-oauth-or-bearer-token"
+  ```
+- **Option B — Google OAuth / Application Default Credentials (Vertex AI)**:
+  ```bash
+  gcloud auth application-default login
+  export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/gcloud/application_default_credentials.json"
+  ```
+- **Option C — Standard Provider API Keys**: Set any of `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, or `LITELLM_API_KEY`.
+
 ---
 
 ## Quickstart CLI (`agora`)

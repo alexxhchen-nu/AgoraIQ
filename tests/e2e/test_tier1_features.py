@@ -867,7 +867,6 @@ class TestF6UnifiedLLMAdapter:
 
     def test_f6_offline_mode_returns_none_and_telemetry(self) -> None:
         from agoraiq.llm import LLMClient
-
         from agoraiq.models import LLMCallTelemetry
 
         client = LLMClient()

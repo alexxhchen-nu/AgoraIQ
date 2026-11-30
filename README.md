@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/alexxhchen-nu/AgoraIQ/actions/workflows/ci.yml"><img src="https://github.com/alexxhchen-nu/AgoraIQ/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>

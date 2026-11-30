@@ -101,7 +101,18 @@ def _resolve_safe_path(workspace_root: Path, raw_path: str) -> Path:
     if not candidate.is_absolute():
         candidate = root / candidate
     try:
-        resolved = candidate.resolve()
+        resolved = candidate.resolve(strict=True)
+    except FileNotFoundError:
+        try:
+            resolved = candidate.resolve(strict=False)
+        except (OSError, RuntimeError) as exc:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "Path traversal rejected: "
+                    "unresolvable path or symlink loop."
+                ),
+            ) from exc
     except (OSError, RuntimeError) as exc:
         raise HTTPException(
             status_code=403,
@@ -129,7 +140,12 @@ def _assert_no_escaping_symlinks(directory: Path, root: Path) -> None:
         raise HTTPException(status_code=403, detail=msg) from exc
     for entry in entries:
         try:
-            resolved_entry = entry.resolve()
+            resolved_entry = entry.resolve(strict=True)
+        except FileNotFoundError:
+            try:
+                resolved_entry = entry.resolve(strict=False)
+            except (OSError, RuntimeError) as exc:
+                raise HTTPException(status_code=403, detail=msg) from exc
         except (OSError, RuntimeError) as exc:
             raise HTTPException(status_code=403, detail=msg) from exc
         if not resolved_entry.is_relative_to(resolved_root):

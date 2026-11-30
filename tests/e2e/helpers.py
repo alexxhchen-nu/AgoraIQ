@@ -324,10 +324,10 @@ def invoke_agora(
 
 def make_web_client(workspace_root: Path, db_path: Path) -> Any:
     """Lazily instantiate a FastAPI ``TestClient`` for the local workbench."""
-    from agoraiq.web.api import create_app
     from fastapi.testclient import TestClient
 
     from agoraiq.storage import ProvenanceStorage
+    from agoraiq.web.api import create_app
 
     storage = ProvenanceStorage(db_path=db_path)
     app = create_app(storage=storage, workspace_root=workspace_root)

@@ -246,9 +246,8 @@ class TestTier4ResearchWorkflowScenarios:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Scenario 4: Mocked LLMClient cache/retry + eval + deliberation."""
-        from agoraiq.llm import LLMClient
-
         from agoraiq.datasets import get_builtin_dataset
+        from agoraiq.llm import LLMClient
 
         monkeypatch.setenv("OPENAI_API_KEY", "sk-test-scenario4")
         calls = {"n": 0}

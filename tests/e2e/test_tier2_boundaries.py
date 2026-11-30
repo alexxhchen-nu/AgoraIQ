@@ -895,7 +895,6 @@ class TestF7Boundaries:
 
     def test_f7_corrupted_span_reduces_grounding_fidelity(self) -> None:
         import agoraiq.evaluation as eval_mod
-
         from agoraiq.models import CodingAnnotation
 
         records = [

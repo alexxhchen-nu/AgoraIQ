@@ -9,6 +9,7 @@ from typing import Annotated, Any
 import questionary
 import typer
 
+from agoraiq import __version__
 from agoraiq.ablation import run_ablation_study, write_ablation_result
 from agoraiq.codebook import (
     default_css_codebook,
@@ -145,9 +146,29 @@ def _parse_csv_tokens(raw: str) -> list[str]:
     return [tok.strip() for tok in raw.split(",") if tok.strip()]
 
 
+def _version_callback(value: bool) -> None:
+    """Print the installed AgoraIQ version and exit."""
+    if value:
+        typer.echo(f"AgoraIQ {__version__}")
+        raise typer.Exit()
+
+
 @app.callback(invoke_without_command=True)
-def main_callback(ctx: typer.Context) -> None:
+def main_callback(
+    ctx: typer.Context,
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            "-V",
+            callback=_version_callback,
+            is_eager=True,
+            help="Show AgoraIQ version and exit.",
+        ),
+    ] = False,
+) -> None:
     """Show welcome banner when `agora` is invoked with no subcommand."""
+    _ = version
     if ctx.invoked_subcommand is None:
         ui = TerminalUI()
         ui.show_welcome()

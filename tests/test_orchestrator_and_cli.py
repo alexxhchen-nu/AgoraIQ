@@ -509,3 +509,19 @@ def test_cli_v030_flags_eval_ablate_report_and_errors(
     kinds = {e["kind"] for e in storage.list_experiments()}
     assert {"evaluation", "ablation"}.issubset(kinds)
 
+
+def test_cli_version_option_and_package_metadata() -> None:
+    """CLI --version/-V and package metadata report agoraiq.__version__."""
+    import importlib.metadata
+
+    from agoraiq import __version__
+
+    runner = CliRunner()
+    for flag in ("--version", "-V"):
+        res = runner.invoke(app, [flag])
+        assert res.exit_code == 0, res.output
+        assert __version__ in res.stdout
+
+    assert importlib.metadata.version("agoraiq") == __version__
+
+

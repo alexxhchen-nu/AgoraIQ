@@ -55,6 +55,8 @@ If you are explaining AgoraIQ to a non-technical colleague, reviewer, or stakeho
 - **How do we know a policy actually worked?** Instead of a one-off chat that changes every time you run it, AgoraIQ runs a **parallel-universe experiment** (Baseline World vs. Treatment World under the exact same random seed) and lets you test policy levers live in a local slider sandbox.
 - **Is sensitive interview data safe?** Original transcripts are never altered, names/emails/phone numbers are redacted into safe copies, and the entire pipeline + interactive web workbench can run **100% offline** with zero cloud uploads.
 
+> **Want to stress-test AgoraIQ yourself?** See the runnable 6-protocol guide in [Benchmark Protocols & Canonical Use Cases](./docs/benchmarks-and-use-cases.md).
+
 ### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 
 First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.4.0`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:

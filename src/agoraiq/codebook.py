@@ -3,25 +3,28 @@
 from __future__ import annotations
 
 import json
-import os
+import math
 import re
+from collections import Counter
+from pathlib import Path
 from typing import Any
 
 import litellm
 
+from agoraiq.llm import (
+    SUPPORTED_API_KEY_ENV_VARS,
+    LLMClient,
+    detect_live_model,
+)
 from agoraiq.models import (
     Codebook,
     CodeDefinition,
     CodingAnnotation,
     IRRReport,
+    LLMCallTelemetry,
 )
 
-_API_KEY_ENV_VARS = (
-    "GEMINI_API_KEY",
-    "GOOGLE_API_KEY",
-    "OPENAI_API_KEY",
-    "ANTHROPIC_API_KEY",
-)
+_API_KEY_ENV_VARS = SUPPORTED_API_KEY_ENV_VARS
 
 _SENTENCE_SPLIT_RE = re.compile(r"[^.!?\n]+[.!?]?")
 
@@ -61,6 +64,175 @@ _NEGATIVE_CUES = {
     "stagnation",
 }
 _NEGATION_WORDS = {"not", "never", "no", "neither", "without", "hardly"}
+
+_INDUCTIVE_STOPWORDS = frozenset(
+    {
+        "about",
+        "above",
+        "across",
+        "after",
+        "again",
+        "against",
+        "all",
+        "almost",
+        "along",
+        "also",
+        "although",
+        "always",
+        "among",
+        "and",
+        "another",
+        "any",
+        "are",
+        "around",
+        "because",
+        "been",
+        "before",
+        "being",
+        "below",
+        "between",
+        "both",
+        "but",
+        "can",
+        "cannot",
+        "could",
+        "did",
+        "does",
+        "doing",
+        "done",
+        "down",
+        "during",
+        "each",
+        "either",
+        "email",
+        "enough",
+        "even",
+        "ever",
+        "every",
+        "few",
+        "for",
+        "from",
+        "further",
+        "get",
+        "give",
+        "had",
+        "handle",
+        "has",
+        "have",
+        "having",
+        "her",
+        "here",
+        "hers",
+        "him",
+        "his",
+        "how",
+        "however",
+        "into",
+        "its",
+        "itself",
+        "just",
+        "keep",
+        "less",
+        "let",
+        "like",
+        "make",
+        "many",
+        "may",
+        "might",
+        "more",
+        "most",
+        "much",
+        "must",
+        "need",
+        "neither",
+        "never",
+        "new",
+        "next",
+        "nor",
+        "not",
+        "now",
+        "off",
+        "often",
+        "once",
+        "one",
+        "only",
+        "onto",
+        "other",
+        "others",
+        "our",
+        "ours",
+        "out",
+        "over",
+        "own",
+        "per",
+        "phone",
+        "put",
+        "quite",
+        "rather",
+        "redacted",
+        "same",
+        "see",
+        "set",
+        "several",
+        "shall",
+        "she",
+        "should",
+        "since",
+        "some",
+        "still",
+        "such",
+        "take",
+        "than",
+        "that",
+        "the",
+        "their",
+        "theirs",
+        "them",
+        "then",
+        "there",
+        "these",
+        "they",
+        "this",
+        "those",
+        "through",
+        "too",
+        "toward",
+        "towards",
+        "two",
+        "under",
+        "until",
+        "upon",
+        "use",
+        "used",
+        "using",
+        "very",
+        "via",
+        "want",
+        "was",
+        "way",
+        "well",
+        "were",
+        "what",
+        "when",
+        "where",
+        "whether",
+        "which",
+        "while",
+        "who",
+        "whom",
+        "whose",
+        "why",
+        "will",
+        "with",
+        "within",
+        "without",
+        "would",
+        "yet",
+        "you",
+        "your",
+        "yours",
+    }
+)
 
 
 def default_css_codebook() -> Codebook:
@@ -228,13 +400,7 @@ def compute_cohens_kappa(labels_a: list[int], labels_b: list[int]) -> float:
 
 def _has_live_api_key() -> tuple[bool, str]:
     """Check environment for supported LLM provider credentials."""
-    if os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"):
-        return True, "gemini/gemini-2.5-flash"
-    if os.environ.get("OPENAI_API_KEY"):
-        return True, "openai/gpt-4o-mini"
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return True, "anthropic/claude-3-5-haiku-latest"
-    return False, ""
+    return detect_live_model()
 
 
 def _iter_sentence_spans(text: str) -> list[tuple[int, int, str]]:
@@ -283,20 +449,28 @@ def _offline_code_document(
         best_hits = 0
         matched_terms: list[str] = []
 
+        active_keywords = [
+            kw.strip()
+            for kw in code.keywords
+            if isinstance(kw, str) and kw.strip()
+        ]
+        if not active_keywords:
+            continue
+
         for start, end, quote in sentences:
             lower_q = quote.lower()
             if coder_id == "coder_a":
                 # Coder A: exact word-boundary keyword matching
                 hits = [
                     kw
-                    for kw in code.keywords
+                    for kw in active_keywords
                     if re.search(rf"\b{re.escape(kw.lower())}\b", lower_q)
                 ]
             else:
                 # Coder B: stem/prefix + semantic neighborhood heuristic
                 hits = [
                     kw
-                    for kw in code.keywords
+                    for kw in active_keywords
                     if (
                         kw.lower()[:5] in lower_q
                         if len(kw) >= 6
@@ -346,12 +520,25 @@ def _offline_code_document(
     return annotations
 
 
+def _safe_finite_float(value: Any, default: float) -> float:
+    """Return finite float from value, or default for None/bool/NaN/Inf."""
+    if value is None or isinstance(value, bool):
+        return default
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return default
+    return parsed if math.isfinite(parsed) else default
+
+
 def _llm_code_document(
     doc_id: str,
     text: str,
     codebook: Codebook,
     coder_id: str,
     model: str,
+    *,
+    llm_client: LLMClient | None = None,
 ) -> list[CodingAnnotation]:
     """Invoke LiteLLM for deductive coding and verify exact character spans."""
     codes_desc = "\n".join(
@@ -366,27 +553,45 @@ def _llm_code_document(
         "'stance' (-1.0 to 1.0), 'confidence' (0.0 to 1.0), and 'rationale'.\n"
         f"Document ({doc_id}):\n{text}"
     )
-    response = litellm.completion(
+    client = llm_client or LLMClient(max_retries=1, backoff_seconds=0.0)
+    parsed, _ = client.complete_json(
+        [{"role": "user", "content": prompt}],
         model=model,
-        messages=[{"role": "user", "content": prompt}],
         temperature=temperature,
-        response_format={"type": "json_object"},
+        completion_fn=litellm.completion,
     )
-    raw_content = response.choices[0].message.content or "{}"
-    parsed = json.loads(raw_content)
+    if parsed is None:
+        raise ValueError("LLM deductive coding returned no valid JSON object.")
+    raw_annotations = parsed.get("annotations")
+    if not isinstance(raw_annotations, list):
+        return []
+
     valid_codes = {c.code_id for c in codebook.codes}
     verified: list[CodingAnnotation] = []
     seen_codes: set[str] = set()
 
-    for item in parsed.get("annotations", []):
+    for item in raw_annotations:
+        if not isinstance(item, dict):
+            continue
         code_id = str(item.get("code_id", ""))
-        quote = str(item.get("quote", "")).strip()
+        raw_quote = item.get("quote")
+        quote = raw_quote.strip() if isinstance(raw_quote, str) else ""
         if code_id not in valid_codes or not quote or code_id in seen_codes:
             continue
         idx = text.find(quote)
         if idx < 0:
             continue
         seen_codes.add(code_id)
+        stance_val = max(
+            -1.0, min(1.0, _safe_finite_float(item.get("stance"), 0.0))
+        )
+        conf_val = max(
+            0.0, min(1.0, _safe_finite_float(item.get("confidence"), 0.75))
+        )
+        raw_rationale = item.get("rationale")
+        rationale = (
+            str(raw_rationale).strip() if raw_rationale is not None else ""
+        ) or "LLM grounded annotation."
         verified.append(
             CodingAnnotation(
                 doc_id=doc_id,
@@ -395,13 +600,9 @@ def _llm_code_document(
                 quote=text[idx : idx + len(quote)],
                 start_char=idx,
                 end_char=idx + len(quote),
-                stance=max(-1.0, min(1.0, float(item.get("stance", 0.0)))),
-                confidence=max(
-                    0.0, min(1.0, float(item.get("confidence", 0.75)))
-                ),
-                rationale=str(
-                    item.get("rationale", "LLM grounded annotation.")
-                ),
+                stance=stance_val,
+                confidence=conf_val,
+                rationale=rationale,
             )
         )
     return verified
@@ -411,11 +612,26 @@ def run_dual_pass_coding(
     corpus_records: list[dict[str, Any]],
     codebook: Codebook | None = None,
     force_offline: bool = False,
+    *,
+    model: str | None = None,
+    llm_client: LLMClient | None = None,
+    telemetry_sink: list[LLMCallTelemetry] | None = None,
 ) -> tuple[list[CodingAnnotation], IRRReport]:
     """Execute independent Coder A and Coder B passes and compute IRR."""
     active_codebook = codebook or default_css_codebook()
-    use_live, model_name = (
+    use_live, detected_model = (
         (False, "") if force_offline else _has_live_api_key()
+    )
+    model_name = model or detected_model
+    active_client = (
+        llm_client or LLMClient(max_retries=1, backoff_seconds=0.0)
+        if use_live
+        else None
+    )
+    history_start = (
+        len(active_client.telemetry_history)
+        if active_client is not None
+        else 0
     )
 
     all_annotations: list[CodingAnnotation] = []
@@ -427,17 +643,50 @@ def run_dual_pass_coding(
         text = str(record["sanitized_text"])
 
         if use_live:
+            tel_a_start = (
+                len(active_client.telemetry_history)
+                if active_client is not None
+                else 0
+            )
             try:
                 anns_a = _llm_code_document(
-                    doc_id, text, active_codebook, "coder_a", model_name
+                    doc_id,
+                    text,
+                    active_codebook,
+                    "coder_a",
+                    model_name,
+                    llm_client=active_client,
                 )
-                anns_b = _llm_code_document(
-                    doc_id, text, active_codebook, "coder_b", model_name
-                )
-            except Exception:
+            except Exception as exc:
+                if active_client is not None:
+                    for item in active_client.telemetry_history[tel_a_start:]:
+                        item.used_fallback = True
+                        if item.error is None:
+                            item.error = f"{type(exc).__name__}: {exc}"
                 anns_a = _offline_code_document(
                     doc_id, text, active_codebook, "coder_a"
                 )
+
+            tel_b_start = (
+                len(active_client.telemetry_history)
+                if active_client is not None
+                else 0
+            )
+            try:
+                anns_b = _llm_code_document(
+                    doc_id,
+                    text,
+                    active_codebook,
+                    "coder_b",
+                    model_name,
+                    llm_client=active_client,
+                )
+            except Exception as exc:
+                if active_client is not None:
+                    for item in active_client.telemetry_history[tel_b_start:]:
+                        item.used_fallback = True
+                        if item.error is None:
+                            item.error = f"{type(exc).__name__}: {exc}"
                 anns_b = _offline_code_document(
                     doc_id, text, active_codebook, "coder_b"
                 )
@@ -461,6 +710,9 @@ def run_dual_pass_coding(
             presence_b[(doc_id, code.code_id)] = (
                 1 if code.code_id in coded_b else 0
             )
+
+    if telemetry_sink is not None and active_client is not None:
+        telemetry_sink.extend(active_client.telemetry_history[history_start:])
 
     doc_ids = [str(r["doc_id"]) for r in corpus_records]
     overall_a: list[int] = []
@@ -494,3 +746,408 @@ def run_dual_pass_coding(
         adjudication_needed=sorted(adjudication_needed),
     )
     return all_annotations, irr_report
+
+
+def load_codebook(path: Path | str) -> Codebook:
+    """Load and validate a custom JSON qualitative codebook from disk."""
+    cb_path = Path(path).expanduser()
+    if not cb_path.exists():
+        msg = f"Codebook file not found: {cb_path}"
+        raise FileNotFoundError(msg)
+    if cb_path.is_dir():
+        msg = f"Codebook path is a directory, not a JSON file: {cb_path}"
+        raise ValueError(msg)
+
+    raw_text = cb_path.read_text(encoding="utf-8")
+    try:
+        payload = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        msg = f"Invalid JSON in codebook file '{cb_path}': {exc}"
+        raise ValueError(msg) from exc
+
+    if not isinstance(payload, dict):
+        msg = (
+            "Codebook JSON must be an object with 'name', 'domain', and "
+            "'codes'."
+        )
+        raise ValueError(msg)
+
+    return Codebook.model_validate(payload)
+
+
+def _to_snake_case(raw: str, fallback: str = "theme") -> str:
+    """Normalize an identifier string into valid lowercase snake_case."""
+    cleaned = re.sub(r"[^a-z0-9]+", "_", raw.lower()).strip("_")
+    if not cleaned:
+        return fallback
+    if cleaned[0].isdigit():
+        return f"{fallback}_{cleaned}"
+    return cleaned
+
+
+def _dedupe_code_id(base_id: str, used: set[str]) -> str:
+    """Ensure a unique snake_case code_id by appending _2, _3, ... if needed."""
+    if base_id not in used:
+        used.add(base_id)
+        return base_id
+    idx = 2
+    while f"{base_id}_{idx}" in used:
+        idx += 1
+    unique_id = f"{base_id}_{idx}"
+    used.add(unique_id)
+    return unique_id
+
+
+def _cosine_similarity(
+    vec_a: dict[int, float], vec_b: dict[int, float]
+) -> float:
+    """Compute cosine similarity between two sparse document-weight vectors."""
+    if not vec_a or not vec_b:
+        return 0.0
+    shared = set(vec_a) & set(vec_b)
+    if not shared:
+        return 0.0
+    dot = sum(vec_a[d] * vec_b[d] for d in shared)
+    norm_a = math.sqrt(sum(v * v for v in vec_a.values()))
+    norm_b = math.sqrt(sum(v * v for v in vec_b.values()))
+    if norm_a <= 1e-12 or norm_b <= 1e-12:
+        return 0.0
+    return max(0.0, min(1.0, dot / (norm_a * norm_b)))
+
+
+def _estimate_cluster_polarity(
+    texts: list[str], keywords: list[str]
+) -> float:
+    """Estimate bounded [-1, 1] polarity from sentences mentioning keywords."""
+    kw_patterns = [
+        re.compile(rf"\b{re.escape(kw.lower())}\b") for kw in keywords
+    ]
+    pos = 0
+    neg = 0
+    for text in texts:
+        for _, _, sentence in _iter_sentence_spans(text):
+            lower_s = sentence.lower()
+            if not any(pat.search(lower_s) for pat in kw_patterns):
+                continue
+            tokens = re.findall(r"[a-z]+", lower_s)
+            pos += sum(1 for tok in tokens if tok in _POSITIVE_CUES)
+            neg += sum(1 for tok in tokens if tok in _NEGATIVE_CUES)
+    raw = (pos - neg) / max(1, pos + neg + 2)
+    return round(max(-1.0, min(1.0, raw)), 4)
+
+
+_REDACTED_PLACEHOLDER_RE = re.compile(r"\[REDACTED_[A-Z_]+\]")
+
+
+def _discover_inductive_offline(
+    texts: list[str], *, max_codes: int = 6
+) -> Codebook:
+    """Deterministically discover emergent themes via TF-IDF & co-occurrence."""
+    cleaned_texts = [
+        _REDACTED_PLACEHOLDER_RE.sub(" ", text) for text in texts
+    ]
+    doc_tokens: list[list[str]] = []
+    for text in cleaned_texts:
+        filtered = [
+            tok
+            for tok in re.findall(r"[a-z]{3,}", text.lower())
+            if tok not in _INDUCTIVE_STOPWORDS
+        ]
+        doc_tokens.append(filtered)
+
+    if not any(doc_tokens):
+        doc_tokens = [
+            re.findall(r"[a-z]{2,}", text.lower()) for text in cleaned_texts
+        ]
+    if not any(doc_tokens):
+        msg = "Corpus contains no lexical tokens for inductive discovery."
+        raise ValueError(msg)
+
+    n_docs = len(doc_tokens)
+    df: Counter[str] = Counter()
+    for tokens in doc_tokens:
+        for term in set(tokens):
+            df[term] += 1
+
+    min_preferred = max(3, max_codes)
+    preferred_vocab = [
+        term
+        for term, freq in df.items()
+        if freq >= 2 and (freq / n_docs) <= 0.85
+    ]
+    if n_docs >= 4 and len(preferred_vocab) >= min_preferred:
+        vocab = preferred_vocab
+    else:
+        vocab = list(df.keys())
+
+    idf = {
+        term: math.log((n_docs + 1) / (df[term] + 1)) + 1.0
+        for term in vocab
+    }
+
+    tfidf_vecs: dict[str, dict[int, float]] = {term: {} for term in vocab}
+    for doc_idx, tokens in enumerate(doc_tokens):
+        if not tokens:
+            continue
+        counts = Counter(tokens)
+        doc_len = len(tokens)
+        for term, count in counts.items():
+            if term in tfidf_vecs:
+                tfidf_vecs[term][doc_idx] = (count / doc_len) * idf[term]
+
+    term_scores = {
+        term: sum(vec.values()) for term, vec in tfidf_vecs.items()
+    }
+    ranked_vocab = sorted(vocab, key=lambda t: (-term_scores[t], t))
+    top_v = min(len(ranked_vocab), max(18, max_codes * 7))
+    candidates = ranked_vocab[:top_v]
+
+    if max_codes < 3:
+        target_k = min(max_codes, len(candidates))
+    elif len(candidates) >= 3:
+        target_k = min(
+            max_codes, max(3, len(candidates) // 3), len(candidates)
+        )
+    else:
+        target_k = len(candidates)
+
+    top_score = max(term_scores[candidates[0]], 1e-12)
+    score_norm = {t: term_scores[t] / top_score for t in candidates}
+
+    seeds: list[str] = [candidates[0]]
+    while len(seeds) < target_k:
+        best_term = max(
+            (t for t in candidates if t not in seeds),
+            key=lambda t: (
+                score_norm[t]
+                * (
+                    1.0
+                    - max(
+                        _cosine_similarity(tfidf_vecs[t], tfidf_vecs[s])
+                        for s in seeds
+                    )
+                ),
+                -candidates.index(t),
+            ),
+        )
+        seeds.append(best_term)
+
+    clusters: list[list[str]] = [[seed] for seed in seeds]
+    seed_set = set(seeds)
+    for term in candidates:
+        if term in seed_set:
+            continue
+        best_idx = 0
+        best_sim = -1.0
+        for idx, seed in enumerate(seeds):
+            sim = _cosine_similarity(tfidf_vecs[term], tfidf_vecs[seed])
+            if sim > best_sim:
+                best_sim = sim
+                best_idx = idx
+        if best_sim > 0.0:
+            clusters[best_idx].append(term)
+        else:
+            smallest_idx = min(
+                range(len(clusters)), key=lambda i: (len(clusters[i]), i)
+            )
+            if len(clusters[smallest_idx]) < 3:
+                clusters[smallest_idx].append(term)
+
+    used_ids: set[str] = set()
+    code_defs: list[CodeDefinition] = []
+    for cluster in clusters:
+        seed = cluster[0]
+        members = sorted(
+            cluster[1:],
+            key=lambda t: (
+                -_cosine_similarity(tfidf_vecs[t], tfidf_vecs[seed]),
+                -term_scores[t],
+                t,
+            ),
+        )
+        keywords = list(dict.fromkeys([seed] + members[:5]))
+        if len(keywords) >= 2:
+            raw_id = f"{keywords[0]}_{keywords[1]}"
+            label = f"{keywords[0].title()} & {keywords[1].title()}"
+        else:
+            raw_id = f"theme_{keywords[0]}"
+            label = f"{keywords[0].title()} Theme"
+
+        code_id = _dedupe_code_id(_to_snake_case(raw_id), used_ids)
+        polarity = _estimate_cluster_polarity(texts, keywords)
+        terms_csv = ", ".join(keywords)
+        code_defs.append(
+            CodeDefinition(
+                code_id=code_id,
+                label=label,
+                description=(
+                    "Inductively discovered empirical theme anchored by "
+                    f"terms: {terms_csv}."
+                ),
+                keywords=keywords,
+                polarity_weight=polarity,
+            )
+        )
+
+    return Codebook(
+        name="Inductively Discovered Codebook",
+        domain="Grounded-Theory Emergent Discourse Themes",
+        codes=code_defs,
+    )
+
+
+def _discover_inductive_llm(
+    texts: list[str],
+    *,
+    max_codes: int,
+    model: str,
+    llm_client: LLMClient | None = None,
+) -> Codebook:
+    """Discover emergent themes via LiteLLM over sanitized excerpts."""
+    min_codes = min(3, max_codes)
+    excerpts = "\n".join(
+        f"[{idx}] {text[:400]}"
+        for idx, text in enumerate(texts[:24], start=1)
+    )
+    prompt = (
+        "You are an expert grounded-theory Computational Social Science "
+        "researcher. Discover between "
+        f"{min_codes} and {max_codes} distinct emergent thematic codes from "
+        "the following sanitized corpus excerpts.\n"
+        "Return JSON with keys: 'name' (str), 'domain' (str), and 'codes' "
+        "(list of objects with 'code_id' in snake_case, 'label', "
+        "'description', 'keywords' as non-empty list of lowercase terms, and "
+        "'polarity_weight' in [-1.0, 1.0]).\n\n"
+        f"Excerpts:\n{excerpts}"
+    )
+    client = llm_client or LLMClient(max_retries=1, backoff_seconds=0.0)
+    parsed, _ = client.complete_json(
+        [{"role": "user", "content": prompt}],
+        model=model,
+        temperature=0.2,
+        completion_fn=litellm.completion,
+    )
+    if not isinstance(parsed, dict):
+        raise ValueError("LLM inductive response must be a JSON object.")
+
+    raw_codes = parsed.get("codes", [])
+    if not isinstance(raw_codes, list):
+        raise ValueError("LLM inductive 'codes' field must be a list.")
+
+    used_ids: set[str] = set()
+    cleaned_codes: list[dict[str, Any]] = []
+    for item in raw_codes:
+        if not isinstance(item, dict):
+            continue
+        raw_keywords = item.get("keywords", [])
+        if not isinstance(raw_keywords, list):
+            continue
+        keywords = list(
+            dict.fromkeys(
+                str(kw).strip().lower()
+                for kw in raw_keywords
+                if kw is not None
+                and isinstance(kw, (str, int, float))
+                and not isinstance(kw, bool)
+                and str(kw).strip()
+            )
+        )
+        if not keywords:
+            continue
+        raw_id = str(item.get("code_id") or keywords[0])
+        code_id = _dedupe_code_id(_to_snake_case(raw_id), used_ids)
+        raw_label = item.get("label")
+        cleaned_label = (
+            (str(raw_label).strip() if raw_label is not None else "")
+            or code_id.replace("_", " ").title()
+        )
+        raw_desc = item.get("description")
+        cleaned_desc = (
+            (str(raw_desc).strip() if raw_desc is not None else "")
+            or cleaned_label
+        )
+        try:
+            raw_pol = float(item.get("polarity_weight", 0.0))
+        except (TypeError, ValueError):
+            raw_pol = 0.0
+        if not math.isfinite(raw_pol):
+            raw_pol = 0.0
+        polarity = round(max(-1.0, min(1.0, raw_pol)), 4)
+        cleaned_codes.append(
+            {
+                "code_id": code_id,
+                "label": cleaned_label,
+                "description": cleaned_desc,
+                "keywords": keywords,
+                "polarity_weight": polarity,
+            }
+        )
+        if len(cleaned_codes) >= max_codes:
+            break
+
+    if not cleaned_codes:
+        raise ValueError("LLM inductive discovery returned zero valid codes.")
+
+    raw_name = parsed.get("name")
+    cleaned_name = (
+        str(raw_name).strip() if raw_name is not None else ""
+    ) or "Inductively Discovered Codebook"
+    raw_domain = parsed.get("domain")
+    cleaned_domain = (
+        str(raw_domain).strip() if raw_domain is not None else ""
+    ) or "Grounded-Theory Emergent Discourse Themes"
+
+    return Codebook.model_validate(
+        {
+            "name": cleaned_name,
+            "domain": cleaned_domain,
+            "codes": cleaned_codes,
+        }
+    )
+
+
+def discover_inductive_codebook(
+    corpus_records: list[dict[str, Any]],
+    *,
+    max_codes: int = 6,
+    force_offline: bool = False,
+    model: str | None = None,
+    llm_client: LLMClient | None = None,
+) -> Codebook:
+    """Discover an emergent qualitative codebook from sanitized corpus records.
+
+    Uses deterministic TF-IDF and co-occurrence clustering offline, or invokes
+    LiteLLM when ``force_offline=False`` and a supported API key is configured
+    (falling back cleanly to offline discovery on any error).
+    """
+    if max_codes < 1:
+        raise ValueError("max_codes must be at least 1.")
+
+    texts: list[str] = []
+    for rec in corpus_records:
+        if "sanitized_text" in rec:
+            raw_text = rec["sanitized_text"]
+        else:
+            raw_text = rec.get("text")
+        cleaned = str(raw_text or "").strip()
+        if cleaned:
+            texts.append(cleaned)
+    if not texts:
+        raise ValueError("Cannot discover codebook from an empty corpus.")
+
+    use_live, detected_model = (
+        (False, "") if force_offline else _has_live_api_key()
+    )
+    if use_live:
+        active_model = model or detected_model
+        try:
+            return _discover_inductive_llm(
+                texts,
+                max_codes=max_codes,
+                model=active_model,
+                llm_client=llm_client,
+            )
+        except Exception:
+            pass
+
+    return _discover_inductive_offline(texts, max_codes=max_codes)

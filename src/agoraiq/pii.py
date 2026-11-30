@@ -2,19 +2,27 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
+import json
 import re
 from pathlib import Path
 from typing import Any
 
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-_ID_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
+_ID_RE = re.compile(r"(?<![A-Za-z0-9])\d{3}-\d{2}-\d{4}(?![A-Za-z0-9])")
 _PHONE_RE = re.compile(
-    r"(?<!\w)(?:\+?1[-.\s]?)?(?:\(\d{3}\)|\d{3})[-.\s]\d{3}[-.\s]\d{4}\b"
+    r"(?<!\w)(?:\+?1[-.\s]?)?(?:\(\d{3}\)[-.\s]?|\d{3}[-.\s])\d{3}[-.\s]\d{4}\b"
 )
 _HANDLE_RE = re.compile(r"(?<![A-Za-z0-9._%+-])@[A-Za-z0-9_]{3,30}\b")
 
 _SUPPORTED_SUFFIXES = {".txt", ".md", ".csv", ".json", ".jsonl"}
+_TEXT_FIELD_CANDIDATES = ("text", "utterance", "content", "body")
+_DOC_ID_CANDIDATES = ("doc_id", "id")
+_OPTIONAL_FIELDS = frozenset(
+    {"speaker", "group", "timestamp", "gold_codes", "metadata"}
+)
 
 
 def redact_pii_text(text: str) -> tuple[str, dict[str, int]]:
@@ -30,8 +38,424 @@ def redact_pii_text(text: str) -> tuple[str, dict[str, int]]:
     return sanitized, counts
 
 
-def ingest_and_redact_corpus(target_dir: Path | str) -> dict[str, Any]:
+def _merge_counts(
+    target: dict[str, int], addition: dict[str, int]
+) -> None:
+    """Accumulate per-category PII redaction counts in place."""
+    for key, value in addition.items():
+        target[key] += value
+
+
+def _redact_metadata_value(
+    value: Any, counts: dict[str, int]
+) -> Any:
+    """Recursively redact PII from string keys and values inside metadata."""
+    if isinstance(value, str):
+        sanitized, sub_counts = redact_pii_text(value)
+        _merge_counts(counts, sub_counts)
+        return sanitized
+    if isinstance(value, dict):
+        redacted_dict: dict[Any, Any] = {}
+        for k, v in value.items():
+            if isinstance(k, str):
+                redacted_key, key_counts = redact_pii_text(k)
+                _merge_counts(counts, key_counts)
+            else:
+                redacted_key = k
+            redacted_dict[redacted_key] = _redact_metadata_value(v, counts)
+        return redacted_dict
+    if isinstance(value, list):
+        return [_redact_metadata_value(item, counts) for item in value]
+    return value
+
+
+def _parse_gold_codes(value: Any) -> list[str]:
+    """Normalize gold_codes from list, JSON array string, or delimited text."""
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [
+            str(item).strip()
+            for item in value
+            if item is not None and str(item).strip()
+        ]
+    if isinstance(value, str):
+        stripped = value.strip()
+        if not stripped:
+            return []
+        if stripped.startswith("["):
+            try:
+                parsed = json.loads(stripped)
+            except json.JSONDecodeError:
+                parsed = None
+            if isinstance(parsed, list):
+                return [
+                    str(item).strip()
+                    for item in parsed
+                    if item is not None and str(item).strip()
+                ]
+        parts = re.split(r"[;,]", stripped)
+        return [part.strip() for part in parts if part.strip()]
+    scalar = str(value).strip()
+    return [scalar] if scalar else []
+
+
+def _ensure_unique_doc_id(candidate: str, seen: set[str]) -> str:
+    """Guarantee a globally unique doc_id across an ingestion batch."""
+    if candidate not in seen:
+        seen.add(candidate)
+        return candidate
+    suffix = 2
+    while f"{candidate}_{suffix}" in seen:
+        suffix += 1
+    unique_id = f"{candidate}_{suffix}"
+    seen.add(unique_id)
+    return unique_id
+
+
+def _clean_optional_str(value: Any) -> str | None:
+    """Return trimmed non-empty string or None."""
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    return cleaned if cleaned else None
+
+
+def _redact_optional_str(
+    value: str | None, counts: dict[str, int]
+) -> str | None:
+    """Redact PII from an optional string field and merge counts."""
+    if value is None:
+        return None
+    sanitized, sub_counts = redact_pii_text(value)
+    _merge_counts(counts, sub_counts)
+    return sanitized
+
+
+def _build_structured_record(
+    *,
+    raw_row_text: str,
+    candidate_doc_id: str,
+    filename: str,
+    sha256_hex: str,
+    speaker: str | None,
+    group: str | None,
+    timestamp: str | None,
+    gold_codes: list[str],
+    metadata: dict[str, Any],
+    seen_doc_ids: set[str],
+) -> tuple[dict[str, Any], dict[str, int]]:
+    """Redact a structured row and construct the canonical record dict."""
+    sanitized_text, row_counts = redact_pii_text(raw_row_text)
+    sanitized_speaker = _redact_optional_str(speaker, row_counts)
+    sanitized_group = _redact_optional_str(group, row_counts)
+    sanitized_timestamp = _redact_optional_str(timestamp, row_counts)
+
+    sanitized_candidate_id, id_counts = redact_pii_text(candidate_doc_id)
+    _merge_counts(row_counts, id_counts)
+
+    sanitized_metadata = _redact_metadata_value(metadata, row_counts)
+    sanitized_gold_codes: list[str] = []
+    for code in gold_codes:
+        clean_code, code_counts = redact_pii_text(code)
+        _merge_counts(row_counts, code_counts)
+        sanitized_gold_codes.append(clean_code)
+    doc_id = _ensure_unique_doc_id(sanitized_candidate_id, seen_doc_ids)
+
+    record: dict[str, Any] = {
+        "doc_id": doc_id,
+        "filename": filename,
+        "sha256": sha256_hex,
+        "char_length": len(sanitized_text),
+        "redaction_counts": row_counts,
+        "sanitized_text": sanitized_text,
+        "speaker": sanitized_speaker,
+        "group": sanitized_group,
+        "timestamp": sanitized_timestamp,
+        "metadata": sanitized_metadata,
+        "gold_codes": sanitized_gold_codes,
+    }
+    return record, row_counts
+
+
+def _ingest_structured_csv(
+    file_path: Path,
+    raw_text: str,
+    sha256_hex: str,
+    seen_doc_ids: set[str],
+) -> tuple[list[dict[str, Any]], dict[str, int]] | None:
+    """Parse a CSV file into per-row records, or return None to fall back."""
+    cleaned_text = raw_text.lstrip("\ufeff")
+    reader = csv.DictReader(io.StringIO(cleaned_text))
+    try:
+        fieldnames = reader.fieldnames
+    except csv.Error:
+        return None
+    if not fieldnames:
+        return None
+
+    norm_to_orig: dict[str, str] = {}
+    for field in fieldnames:
+        if field is None:
+            continue
+        norm = field.strip().lower()
+        if norm and norm not in norm_to_orig:
+            norm_to_orig[norm] = field
+
+    text_col: str | None = None
+    for candidate in _TEXT_FIELD_CANDIDATES:
+        if candidate in norm_to_orig:
+            text_col = norm_to_orig[candidate]
+            break
+    if text_col is None:
+        return None
+
+    doc_id_col: str | None = None
+    for candidate in _DOC_ID_CANDIDATES:
+        if candidate in norm_to_orig:
+            doc_id_col = norm_to_orig[candidate]
+            break
+
+    reserved_orig = {text_col}
+    if doc_id_col is not None:
+        reserved_orig.add(doc_id_col)
+    for opt in _OPTIONAL_FIELDS:
+        if opt in norm_to_orig:
+            reserved_orig.add(norm_to_orig[opt])
+
+    rows_out: list[dict[str, Any]] = []
+    file_counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
+    local_seen = set(seen_doc_ids)
+
+    try:
+        for row_idx, row in enumerate(reader, start=1):
+            raw_row_text = str(row.get(text_col) or "")
+            if not raw_row_text.strip():
+                continue
+
+            raw_doc_id = (
+                _clean_optional_str(row.get(doc_id_col))
+                if doc_id_col is not None
+                else None
+            )
+            candidate_doc_id = raw_doc_id or f"{file_path.stem}_row{row_idx}"
+
+            speaker = _clean_optional_str(
+                row.get(norm_to_orig["speaker"])
+                if "speaker" in norm_to_orig
+                else None
+            )
+            group = _clean_optional_str(
+                row.get(norm_to_orig["group"])
+                if "group" in norm_to_orig
+                else None
+            )
+            timestamp = _clean_optional_str(
+                row.get(norm_to_orig["timestamp"])
+                if "timestamp" in norm_to_orig
+                else None
+            )
+            gold_codes = _parse_gold_codes(
+                row.get(norm_to_orig["gold_codes"])
+                if "gold_codes" in norm_to_orig
+                else None
+            )
+
+            metadata: dict[str, Any] = {}
+            if "metadata" in norm_to_orig:
+                raw_meta = _clean_optional_str(
+                    row.get(norm_to_orig["metadata"])
+                )
+                if raw_meta is not None:
+                    parsed_meta: Any = None
+                    if raw_meta.startswith("{"):
+                        try:
+                            parsed_meta = json.loads(raw_meta)
+                        except json.JSONDecodeError:
+                            parsed_meta = None
+                    if isinstance(parsed_meta, dict):
+                        metadata.update(parsed_meta)
+                    else:
+                        metadata["metadata"] = raw_meta
+
+            for orig_key, val in row.items():
+                if orig_key is None or orig_key in reserved_orig:
+                    continue
+                key_name = orig_key.strip()
+                if key_name and val is not None and str(val).strip() != "":
+                    metadata[key_name] = val
+
+            record, row_counts = _build_structured_record(
+                raw_row_text=raw_row_text,
+                candidate_doc_id=candidate_doc_id,
+                filename=file_path.name,
+                sha256_hex=sha256_hex,
+                speaker=speaker,
+                group=group,
+                timestamp=timestamp,
+                gold_codes=gold_codes,
+                metadata=metadata,
+                seen_doc_ids=local_seen,
+            )
+            rows_out.append(record)
+            _merge_counts(file_counts, row_counts)
+    except csv.Error:
+        return None
+
+    if not rows_out:
+        return None
+
+    seen_doc_ids.update(local_seen)
+    return rows_out, file_counts
+
+
+def _ingest_structured_jsonl(
+    file_path: Path,
+    raw_text: str,
+    sha256_hex: str,
+    seen_doc_ids: set[str],
+) -> tuple[list[dict[str, Any]], dict[str, int]] | None:
+    """Parse a JSONL file into per-row records, or return None to fall back."""
+    lines = [
+        line
+        for line in raw_text.lstrip("\ufeff").split("\n")
+        if line.strip()
+    ]
+    if not lines:
+        return None
+
+    parsed_rows: list[dict[str, Any]] = []
+    for line in lines:
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(obj, dict):
+            return None
+        parsed_rows.append(obj)
+
+    has_text_field = False
+    for obj in parsed_rows:
+        norm_keys = {str(k).strip().lower() for k in obj}
+        if any(cand in norm_keys for cand in _TEXT_FIELD_CANDIDATES):
+            has_text_field = True
+            break
+    if not has_text_field:
+        return None
+
+    rows_out: list[dict[str, Any]] = []
+    file_counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
+    local_seen = set(seen_doc_ids)
+
+    for row_idx, obj in enumerate(parsed_rows, start=1):
+        norm_to_orig: dict[str, str] = {}
+        for k in obj:
+            norm = str(k).strip().lower()
+            if norm and norm not in norm_to_orig:
+                norm_to_orig[norm] = k
+
+        text_key: str | None = None
+        for cand in _TEXT_FIELD_CANDIDATES:
+            if cand in norm_to_orig:
+                text_key = norm_to_orig[cand]
+                break
+        if text_key is None:
+            continue
+
+        raw_val = obj.get(text_key)
+        raw_row_text = "" if raw_val is None else str(raw_val)
+        if not raw_row_text.strip():
+            continue
+
+        doc_id_key: str | None = None
+        for cand in _DOC_ID_CANDIDATES:
+            if cand in norm_to_orig:
+                doc_id_key = norm_to_orig[cand]
+                break
+        raw_doc_id = (
+            _clean_optional_str(obj.get(doc_id_key))
+            if doc_id_key is not None
+            else None
+        )
+        candidate_doc_id = raw_doc_id or f"{file_path.stem}_row{row_idx}"
+
+        speaker = _clean_optional_str(
+            obj.get(norm_to_orig["speaker"])
+            if "speaker" in norm_to_orig
+            else None
+        )
+        group = _clean_optional_str(
+            obj.get(norm_to_orig["group"])
+            if "group" in norm_to_orig
+            else None
+        )
+        timestamp = _clean_optional_str(
+            obj.get(norm_to_orig["timestamp"])
+            if "timestamp" in norm_to_orig
+            else None
+        )
+        gold_codes = _parse_gold_codes(
+            obj.get(norm_to_orig["gold_codes"])
+            if "gold_codes" in norm_to_orig
+            else None
+        )
+
+        reserved_orig = {text_key}
+        if doc_id_key is not None:
+            reserved_orig.add(doc_id_key)
+        for opt in _OPTIONAL_FIELDS:
+            if opt in norm_to_orig:
+                reserved_orig.add(norm_to_orig[opt])
+
+        metadata: dict[str, Any] = {}
+        if "metadata" in norm_to_orig:
+            meta_val = obj.get(norm_to_orig["metadata"])
+            if isinstance(meta_val, dict):
+                metadata.update(meta_val)
+            elif meta_val is not None:
+                metadata["metadata"] = meta_val
+
+        for orig_key, val in obj.items():
+            if orig_key in reserved_orig:
+                continue
+            key_name = str(orig_key).strip()
+            if key_name:
+                metadata[key_name] = val
+
+        record, row_counts = _build_structured_record(
+            raw_row_text=raw_row_text,
+            candidate_doc_id=candidate_doc_id,
+            filename=file_path.name,
+            sha256_hex=sha256_hex,
+            speaker=speaker,
+            group=group,
+            timestamp=timestamp,
+            gold_codes=gold_codes,
+            metadata=metadata,
+            seen_doc_ids=local_seen,
+        )
+        rows_out.append(record)
+        _merge_counts(file_counts, row_counts)
+
+    if not rows_out:
+        return None
+
+    seen_doc_ids.update(local_seen)
+    return rows_out, file_counts
+
+
+def ingest_and_redact_corpus(
+    target_dir: Path | str,
+    structured: bool = True,
+) -> dict[str, Any]:
     """Read supported fieldwork files and return sanitized copies with hashes.
+
+    When ``structured=True`` (default), ``.csv`` and ``.jsonl`` files with a
+    recognized text column/field (``text``, ``utterance``, ``content``, or
+    ``body``) are expanded into per-row records with optional ``speaker``,
+    ``group``, ``timestamp``, ``metadata``, and ``gold_codes`` fields. Files
+    lacking recognized structure (or ``.txt``/``.md``/``.json``) fall back to
+    flat single-document ingestion.
 
     Primary raw files on disk are strictly read-only and never modified.
     """
@@ -56,17 +480,40 @@ def ingest_and_redact_corpus(target_dir: Path | str) -> dict[str, Any]:
 
     records: list[dict[str, Any]] = []
     aggregate_counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
+    seen_doc_ids: set[str] = set()
 
     for file_path in candidate_files:
         raw_bytes = file_path.read_bytes()
         sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
         raw_text = raw_bytes.decode("utf-8", errors="replace")
+        suffix = file_path.suffix.lower()
+
+        structured_result: (
+            tuple[list[dict[str, Any]], dict[str, int]] | None
+        ) = None
+        if structured and suffix == ".csv":
+            structured_result = _ingest_structured_csv(
+                file_path, raw_text, sha256_hex, seen_doc_ids
+            )
+        elif structured and suffix == ".jsonl":
+            structured_result = _ingest_structured_jsonl(
+                file_path, raw_text, sha256_hex, seen_doc_ids
+            )
+
+        if structured_result is not None:
+            file_records, file_counts = structured_result
+            records.extend(file_records)
+            _merge_counts(aggregate_counts, file_counts)
+            continue
+
         sanitized_text, counts = redact_pii_text(raw_text)
-        for key, value in counts.items():
-            aggregate_counts[key] += value
+        sanitized_stem, stem_counts = redact_pii_text(file_path.stem)
+        _merge_counts(counts, stem_counts)
+        _merge_counts(aggregate_counts, counts)
+        doc_id = _ensure_unique_doc_id(sanitized_stem, seen_doc_ids)
         records.append(
             {
-                "doc_id": file_path.stem,
+                "doc_id": doc_id,
                 "filename": file_path.name,
                 "sha256": sha256_hex,
                 "char_length": len(sanitized_text),

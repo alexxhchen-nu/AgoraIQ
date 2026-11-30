@@ -47,6 +47,24 @@ class NetworkTopology(StrEnum):
     ECHO_CHAMBER = "echo_chamber"
 
 
+class DynamicsModel(StrEnum):
+    """Pluggable opinion dynamics update models for social simulation."""
+
+    HEGSELMANN_KRAUSE = "hegselmann_krause"
+    DEFFUANT_WEISBUCH = "deffuant_weisbuch"
+    FRIEDKIN_JOHNSEN = "friedkin_johnsen"
+    BACKFIRE_POLARIZATION = "backfire_polarization"
+
+
+class InterventionStrategy(StrEnum):
+    """Counterfactual intervention strategies applied to social networks."""
+
+    FRAMING_SHOCK = "framing_shock"
+    BRIDGE_TIE_INJECTION = "bridge_tie_injection"
+    HUB_INOCULATION = "hub_inoculation"
+    NORM_BROADCAST = "norm_broadcast"
+
+
 class WorkflowStep(BaseModel):
     """A single auditable step in an AgoraIQ workflow plan."""
 
@@ -84,6 +102,16 @@ class CodeDefinition(BaseModel):
     description: str = Field(min_length=1)
     keywords: list[str] = Field(default_factory=list)
     polarity_weight: float = Field(ge=-1.0, le=1.0, default=0.0)
+
+    @field_validator("keywords")
+    @classmethod
+    def filter_blank_keywords(cls, value: list[str]) -> list[str]:
+        """Strip whitespace and drop empty keywords to avoid false matches."""
+        return [
+            kw.strip()
+            for kw in value
+            if isinstance(kw, str) and kw.strip()
+        ]
 
 
 class Codebook(BaseModel):
@@ -152,7 +180,7 @@ class DiscourseNode(BaseModel):
     node_id: str = Field(min_length=1)
     node_type: Literal["actor", "frame"]
     label: str = Field(min_length=1)
-    weight: float = Field(ge=0.0)
+    weight: float = Field(ge=0.0, allow_inf_nan=False)
     mean_stance: float = Field(ge=-1.0, le=1.0)
     degree_centrality: float = Field(ge=0.0, le=1.0)
 
@@ -163,7 +191,7 @@ class DiscourseEdge(BaseModel):
     source: str = Field(min_length=1)
     target: str = Field(min_length=1)
     edge_type: Literal["endorsement", "co_occurrence"]
-    weight: float = Field(ge=0.0)
+    weight: float = Field(ge=0.0, allow_inf_nan=False)
     stance: float = Field(ge=-1.0, le=1.0)
 
 
@@ -196,6 +224,9 @@ class InterventionSpec(BaseModel):
     confidence_boost: float = Field(ge=0.0, le=0.5, default=0.2)
     target_fraction: float = Field(ge=0.0, le=1.0, default=0.5)
     description: str = Field(min_length=1)
+    strategy: InterventionStrategy = InterventionStrategy.FRAMING_SHOCK
+    duration_ticks: int = Field(default=1, ge=1)
+    rewire_bridges: int = Field(default=3, ge=0)
 
 
 class SimulationTickMetrics(BaseModel):
@@ -203,7 +234,7 @@ class SimulationTickMetrics(BaseModel):
 
     tick: int = Field(ge=0)
     mean_opinion: float = Field(ge=-1.0, le=1.0)
-    opinion_std: float = Field(ge=0.0)
+    opinion_std: float = Field(ge=0.0, allow_inf_nan=False)
     polarization_index: float = Field(ge=0.0, le=1.0)
     consensus_clusters: int = Field(ge=1)
     active_edges: int = Field(ge=0)
@@ -244,10 +275,11 @@ class SimulationComparisonResult(BaseModel):
     intervention: InterventionSpec
     baseline_trajectory: list[SimulationTickMetrics]
     counterfactual_trajectory: list[SimulationTickMetrics]
-    delta_polarization: float
-    delta_mean_opinion: float
+    delta_polarization: float = Field(allow_inf_nan=False)
+    delta_mean_opinion: float = Field(allow_inf_nan=False)
     summary: str = Field(min_length=1)
     deliberation: DeliberationSummary | None = None
+    dynamics_model: DynamicsModel = DynamicsModel.HEGSELMANN_KRAUSE
 
 
 class VerificationResult(BaseModel):
@@ -267,8 +299,8 @@ class WorkflowRunRecord(BaseModel):
     topology: str
     seed: int
     status: StepStatus
-    cohens_kappa: float | None = None
-    delta_polarization: float | None = None
+    cohens_kappa: float | None = Field(default=None, allow_inf_nan=False)
+    delta_polarization: float | None = Field(default=None, allow_inf_nan=False)
     created_at: str = Field(
         default_factory=lambda: datetime.now(UTC).isoformat()
     )
@@ -290,5 +322,92 @@ class StepExecutionRecord(BaseModel):
     verification_message: str = ""
     output_summary: str = ""
     executed_at: str = Field(
+        default_factory=lambda: datetime.now(UTC).isoformat()
+    )
+
+
+class DatasetSummary(BaseModel):
+    """Metadata summary for a built-in empirical CSS benchmark corpus."""
+
+    dataset_id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    domain: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    license: str = Field(default="CC0-1.0", min_length=1)
+    document_count: int = Field(ge=1)
+    has_gold_codes: bool = True
+    groups: list[str] = Field(default_factory=list)
+    code_ids: list[str] = Field(default_factory=list)
+
+
+class LLMCallTelemetry(BaseModel):
+    """Telemetry record for a single LLM invocation or fallback."""
+
+    provider: str = Field(min_length=1)
+    model: str = Field(min_length=1)
+    latency_ms: float = Field(ge=0.0, allow_inf_nan=False)
+    prompt_tokens: int = Field(ge=0, default=0)
+    completion_tokens: int = Field(ge=0, default=0)
+    estimated_cost_usd: float = Field(
+        ge=0.0, default=0.0, allow_inf_nan=False
+    )
+    used_fallback: bool = False
+    cached: bool = False
+    error: str | None = None
+
+
+class EvaluationReport(BaseModel):
+    """Quantitative coding and deliberation evaluation summary."""
+
+    dataset_id: str | None = None
+    mode: str = Field(min_length=1)
+    macro_f1: float = Field(ge=0.0, le=1.0)
+    micro_f1: float = Field(ge=0.0, le=1.0)
+    cohens_kappa: float = Field(ge=-1.0, le=1.0)
+    krippendorffs_alpha: float = Field(ge=-1.0, le=1.0)
+    stance_mae: float | None = Field(
+        default=None, ge=0.0, allow_inf_nan=False
+    )
+    span_grounding_fidelity: float = Field(ge=0.0, le=1.0)
+    per_code_f1: dict[str, float] = Field(default_factory=dict)
+    telemetry: list[LLMCallTelemetry] = Field(default_factory=list)
+    num_docs: int = Field(ge=0)
+    num_annotations: int = Field(ge=0)
+
+
+class AblationExperimentSpec(BaseModel):
+    """Factorial ablation experiment specification."""
+
+    seeds: list[int] = Field(min_length=1)
+    topologies: list[NetworkTopology] = Field(min_length=1)
+    dynamics_models: list[DynamicsModel] = Field(min_length=1)
+    intervention_strategies: list[InterventionStrategy] = Field(min_length=1)
+    include_ungrounded_baseline: bool = True
+    ticks: int = Field(default=15, ge=1)
+
+
+class AblationCellSummary(BaseModel):
+    """Aggregated multi-seed metrics for a single ablation condition."""
+
+    condition_id: str = Field(min_length=1)
+    grounded: bool
+    topology: NetworkTopology
+    dynamics_model: DynamicsModel
+    intervention_strategy: InterventionStrategy
+    num_seeds: int = Field(ge=1)
+    mean_delta_polarization: float = Field(allow_inf_nan=False)
+    std_delta_polarization: float = Field(ge=0.0, allow_inf_nan=False)
+    ci95_delta_polarization: float = Field(ge=0.0, allow_inf_nan=False)
+    mean_final_counterfactual_polarization: float = Field(ge=0.0, le=1.0)
+    mean_final_baseline_polarization: float = Field(ge=0.0, le=1.0)
+
+
+class AblationResult(BaseModel):
+    """Complete factorial ablation experiment output."""
+
+    spec: AblationExperimentSpec
+    cells: list[AblationCellSummary] = Field(default_factory=list)
+    total_runs: int = Field(ge=0)
+    generated_at: str = Field(
         default_factory=lambda: datetime.now(UTC).isoformat()
     )

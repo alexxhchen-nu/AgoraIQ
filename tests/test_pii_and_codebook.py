@@ -215,3 +215,342 @@ def test_run_dual_pass_coding_live_llm_and_fallback(
         )
         assert len(anns_fb) >= 1
         assert -1.0 <= irr_fb.cohens_kappa <= 1.0
+
+
+def test_structured_csv_ingestion_redacts_pii_and_preserves_metadata(
+    tmp_path: Path,
+) -> None:
+    """Structured CSV expands rows, redacts PII in text/speaker/metadata."""
+    csv_path = tmp_path / "hearings.csv"
+    raw_csv = (
+        "\ufeffdoc_id,Utterance,speaker,group,timestamp,gold_codes,"
+        "metadata,district\n"
+        'row_a,"Public oversight and transparent audits build trust. '
+        'Contact alice@city.gov or 415-555-0199.",@speaker_alice,'
+        'city_council,2025-03-01T10:00:00Z,"INST_TRUST; CIVIC_DELIBERATION",'
+        '\'{"note": "reach bob@city.gov"}\',District 2\n'
+        'row_a,"Workers fear automation layoffs and wage loss.",'
+        'Steward Lee,labor_union,2025-03-01T10:05:00Z,'
+        '"[""ECON_PRECARITY""]",plain_meta,District 4\n'
+        ',   ,Nobody,none,2025-03-01T10:10:00Z,,,\n'
+        ',"Citizen assemblies strengthen democratic dialogue.",'
+        'Resident Kim,resident,2025-03-01T10:15:00Z,'
+        '"CIVIC_DELIBERATION, COLLECTIVE_EQUITY",,District 1\n'
+    )
+    # Use valid JSON in metadata column for first row
+    raw_csv = raw_csv.replace(
+        '\'{"note": "reach bob@city.gov"}\'',
+        '"{""note"": ""reach bob@city.gov""}"',
+    )
+    csv_path.write_text(raw_csv, encoding="utf-8")
+
+    # Subdirectory agoraiq_output/ must be ignored by scanner
+    out_sub = tmp_path / "agoraiq_output"
+    out_sub.mkdir()
+    (out_sub / "ignored.jsonl").write_text(
+        json.dumps({"text": "should be ignored"}) + "\n", encoding="utf-8"
+    )
+
+    result = ingest_and_redact_corpus(tmp_path, structured=True)
+    assert result["document_count"] == 3
+    assert result["total_redactions"] >= 4
+    records = result["records"]
+
+    # First row: PII redacted across sanitized_text, speaker, and metadata
+    r0 = records[0]
+    assert r0["doc_id"] == "row_a"
+    assert "[REDACTED_EMAIL]" in r0["sanitized_text"]
+    assert "[REDACTED_PHONE]" in r0["sanitized_text"]
+    assert r0["speaker"] == "[REDACTED_HANDLE]"
+    assert r0["group"] == "city_council"
+    assert r0["timestamp"] == "2025-03-01T10:00:00Z"
+    assert r0["gold_codes"] == ["INST_TRUST", "CIVIC_DELIBERATION"]
+    assert r0["metadata"]["note"] == "reach [REDACTED_EMAIL]"
+    assert r0["metadata"]["district"] == "District 2"
+
+    # Second row: duplicate doc_id deduplicated to row_a_2
+    r1 = records[1]
+    assert r1["doc_id"] == "row_a_2"
+    assert r1["gold_codes"] == ["ECON_PRECARITY"]
+    assert r1["metadata"]["metadata"] == "plain_meta"
+
+    # Fourth CSV line (blank row 3 skipped) gets <stem>_row4 fallback ID
+    r2 = records[2]
+    assert r2["doc_id"] == "hearings_row4"
+    assert r2["gold_codes"] == ["CIVIC_DELIBERATION", "COLLECTIVE_EQUITY"]
+
+    # All rows share source file sha256 and raw file is untouched
+    assert r0["sha256"] == r1["sha256"] == r2["sha256"]
+    assert csv_path.read_text(encoding="utf-8") == raw_csv
+
+
+def test_structured_jsonl_ingestion_and_dual_pass_coding_integration(
+    tmp_path: Path,
+) -> None:
+    """Structured JSONL expands rows and flows cleanly into dual-pass coding."""
+    jsonl_path = tmp_path / "forum.jsonl"
+    rows = [
+        {
+            "id": "j_01",
+            "content": (
+                "Transparent governance and independent audits build "
+                "institutional trust. Contact dev@example.org."
+            ),
+            "speaker": "Commissioner @grid_chair",
+            "group": "local_official",
+            "timestamp": "2025-04-01T09:00:00Z",
+            "gold_codes": ["INST_TRUST"],
+            "metadata": {"tags": ["ssn 123-45-6789"]},
+            "region": "North",
+        },
+        {
+            "body": (
+                "Utility monopolies use corporate lobby capture to push "
+                "unchecked mandates."
+            ),
+            "speaker": "Resident A",
+            "group": "ratepayer",
+            "gold_codes": ["ELITE_SKEPTICISM"],
+        },
+        {
+            "content": "   ",
+        },
+    ]
+    jsonl_path.write_text(
+        "\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8"
+    )
+
+    result = ingest_and_redact_corpus(tmp_path, structured=True)
+    assert result["document_count"] == 2
+    recs = result["records"]
+    assert recs[0]["doc_id"] == "j_01"
+    assert recs[1]["doc_id"] == "forum_row2"
+    assert "[REDACTED_EMAIL]" in recs[0]["sanitized_text"]
+    assert "[REDACTED_HANDLE]" in recs[0]["speaker"]
+    assert recs[0]["metadata"]["tags"] == ["ssn [REDACTED_ID]"]
+    assert recs[0]["metadata"]["region"] == "North"
+
+    anns, irr = run_dual_pass_coding(recs, force_offline=True)
+    assert len(anns) >= 2
+    assert -1.0 <= irr.cohens_kappa <= 1.0
+    text_by_id = {r["doc_id"]: r["sanitized_text"] for r in recs}
+    for ann in anns:
+        span = text_by_id[ann.doc_id][ann.start_char : ann.end_char]
+        assert span == ann.quote
+
+
+def test_structured_ingestion_fallbacks_to_flat_mode(tmp_path: Path) -> None:
+    """Flat fallback triggers on structured=False, missing text, bad JSON."""
+    # 1. structured=False on valid JSONL
+    valid_dir = tmp_path / "valid_jsonl"
+    valid_dir.mkdir()
+    (valid_dir / "data.jsonl").write_text(
+        json.dumps({"text": "Line one"}) + "\n"
+        + json.dumps({"text": "Line two"}) + "\n",
+        encoding="utf-8",
+    )
+    flat_res = ingest_and_redact_corpus(valid_dir, structured=False)
+    assert flat_res["document_count"] == 1
+    assert set(flat_res["records"][0].keys()) == {
+        "doc_id",
+        "filename",
+        "sha256",
+        "char_length",
+        "redaction_counts",
+        "sanitized_text",
+    }
+
+    # 2. CSV without recognized text column + malformed JSONL + JSONL w/o text
+    fallback_dir = tmp_path / "fallbacks"
+    fallback_dir.mkdir()
+    (fallback_dir / "no_text.csv").write_text(
+        "col_a,col_b\n1,2\n", encoding="utf-8"
+    )
+    (fallback_dir / "bad.jsonl").write_text(
+        "{not valid json}\n", encoding="utf-8"
+    )
+    (fallback_dir / "no_text_key.jsonl").write_text(
+        json.dumps({"foo": "bar"}) + "\n", encoding="utf-8"
+    )
+    (fallback_dir / "plain.json").write_text(
+        json.dumps({"hello": "world"}), encoding="utf-8"
+    )
+
+    fb_res = ingest_and_redact_corpus(fallback_dir, structured=True)
+    assert fb_res["document_count"] == 4
+    for rec in fb_res["records"]:
+        assert "speaker" not in rec
+        assert "gold_codes" not in rec
+
+
+def test_structured_ingestion_redacts_all_fields_and_metadata_keys(
+    tmp_path: Path,
+) -> None:
+    """PII in doc_id, group, timestamp, and metadata keys is redacted."""
+    jsonl_path = tmp_path / "pii_everywhere.jsonl"
+    row = {
+        "doc_id": "user_alice@example.com",
+        "text": "Normal utterance.",
+        "speaker": "Speaker @spk_handle",
+        "group": "Team contact@civic.org (@civic_team)",
+        "timestamp": "2026-01-01 555-123-4567",
+        "metadata": {
+            "owner@domain.com": "val",
+            "nested": {"@key_handle": "123-45-6789"},
+        },
+    }
+    jsonl_path.write_text(
+        json.dumps(row) + "\n" + json.dumps(row) + "\n", encoding="utf-8"
+    )
+
+    res = ingest_and_redact_corpus(tmp_path, structured=True)
+    assert res["document_count"] == 2
+    r0, r1 = res["records"]
+
+    assert r0["doc_id"] == "[REDACTED_EMAIL]"
+    assert r1["doc_id"] == "[REDACTED_EMAIL]_2"
+    assert r0["speaker"] == "Speaker [REDACTED_HANDLE]"
+    assert r0["group"] == "Team [REDACTED_EMAIL] ([REDACTED_HANDLE])"
+    assert r0["timestamp"] == "2026-01-01 [REDACTED_PHONE]"
+    assert r0["metadata"] == {
+        "[REDACTED_EMAIL]": "val",
+        "nested": {"[REDACTED_HANDLE]": "[REDACTED_ID]"},
+    }
+
+    # Ensure zero raw PII leaked anywhere in serialized record
+    serialized = json.dumps(r0)
+    for raw_pii in (
+        "alice@example.com",
+        "@spk_handle",
+        "contact@civic.org",
+        "@civic_team",
+        "555-123-4567",
+        "owner@domain.com",
+        "@key_handle",
+        "123-45-6789",
+    ):
+        assert raw_pii not in serialized
+
+    assert r0["redaction_counts"] == {
+        "email": 3,
+        "id": 1,
+        "phone": 1,
+        "handle": 3,
+    }
+    assert res["total_redactions"] == 16
+
+
+def test_parse_gold_codes_skips_none_and_json_null(tmp_path: Path) -> None:
+    """None / JSON null entries in gold_codes are skipped, not 'None'."""
+    (tmp_path / "a.jsonl").write_text(
+        json.dumps(
+            {
+                "id": "1",
+                "text": "hello",
+                "gold_codes": ["FRAME_X", None, "  ", "FRAME_Y"],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "b.csv").write_text(
+        'id,text,gold_codes\n2,"world","[null, ""A"", ""  ""]"\n',
+        encoding="utf-8",
+    )
+
+    res = ingest_and_redact_corpus(tmp_path, structured=True)
+    by_id = {r["doc_id"]: r["gold_codes"] for r in res["records"]}
+    assert by_id["1"] == ["FRAME_X", "FRAME_Y"]
+    assert by_id["2"] == ["A"]
+
+
+def test_oversized_and_malformed_csv_falls_back_to_flat_redaction(
+    tmp_path: Path,
+) -> None:
+    """Oversized/unclosed-quote CSVs fall back cleanly without csv.Error."""
+    oversized_csv = tmp_path / "unclosed_quote.csv"
+    raw_oversized = (
+        'doc_id,text\nd1,"'
+        + ("A" * 140_000)
+        + " secret@example.com id_123-45-6789\n"
+    )
+    oversized_csv.write_text(raw_oversized, encoding="utf-8")
+
+    oversized_header_csv = tmp_path / "oversized_header.csv"
+    oversized_header_csv.write_text(
+        ("H" * 140_000) + ",text\nd1,Contact ops@civic.org\n",
+        encoding="utf-8",
+    )
+
+    res = ingest_and_redact_corpus(tmp_path, structured=True)
+    assert res["document_count"] == 2
+    by_name = {r["filename"]: r for r in res["records"]}
+
+    rec_big = by_name["unclosed_quote.csv"]
+    assert "speaker" not in rec_big
+    assert "secret@example.com" not in rec_big["sanitized_text"]
+    assert "123-45-6789" not in rec_big["sanitized_text"]
+    assert "[REDACTED_EMAIL]" in rec_big["sanitized_text"]
+    assert "id_[REDACTED_ID]" in rec_big["sanitized_text"]
+    assert rec_big["redaction_counts"]["email"] == 1
+    assert rec_big["redaction_counts"]["id"] == 1
+    assert oversized_csv.read_text(encoding="utf-8") == raw_oversized
+
+    rec_hdr = by_name["oversized_header.csv"]
+    assert "speaker" not in rec_hdr
+    assert "ops@civic.org" not in rec_hdr["sanitized_text"]
+    assert "[REDACTED_EMAIL]" in rec_hdr["sanitized_text"]
+
+
+def test_underscore_delimited_ssn_redaction_and_alphanumeric_boundaries(
+    tmp_path: Path,
+) -> None:
+    """Underscore-delimited SSNs are redacted; longer tokens are preserved."""
+    sanitized, counts = redact_pii_text(
+        "id_123-45-6789 and 123-45-6789_suffix and AB123-45-67890"
+    )
+    assert sanitized == (
+        "id_[REDACTED_ID] and [REDACTED_ID]_suffix and AB123-45-67890"
+    )
+    assert counts["id"] == 2
+
+    (tmp_path / "ids.csv").write_text(
+        "doc_id,text,speaker,metadata\n"
+        'id_123-45-6789,"Ref AB123-45-67890.",'
+        'spk_987-65-4321,"{""tag"": ""meta_111-22-3333_v1""}"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "ids.jsonl").write_text(
+        json.dumps(
+            {
+                "doc_id": "j_987-65-4321",
+                "text": "Token AB123-45-67890 stays intact.",
+                "speaker": "user_555-66-7777",
+                "metadata": {"ref_222-33-4444": "val_333-44-5555_end"},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    res = ingest_and_redact_corpus(tmp_path, structured=True)
+    assert res["document_count"] == 2
+    by_file = {r["filename"]: r for r in res["records"]}
+
+    csv_rec = by_file["ids.csv"]
+    assert csv_rec["doc_id"] == "id_[REDACTED_ID]"
+    assert csv_rec["speaker"] == "spk_[REDACTED_ID]"
+    assert csv_rec["metadata"] == {"tag": "meta_[REDACTED_ID]_v1"}
+    assert "AB123-45-67890" in csv_rec["sanitized_text"]
+    assert csv_rec["redaction_counts"]["id"] == 3
+
+    jsonl_rec = by_file["ids.jsonl"]
+    assert jsonl_rec["doc_id"] == "j_[REDACTED_ID]"
+    assert jsonl_rec["speaker"] == "user_[REDACTED_ID]"
+    assert jsonl_rec["metadata"] == {
+        "ref_[REDACTED_ID]": "val_[REDACTED_ID]_end"
+    }
+    assert "AB123-45-67890" in jsonl_rec["sanitized_text"]
+    assert jsonl_rec["redaction_counts"]["id"] == 4
+
+

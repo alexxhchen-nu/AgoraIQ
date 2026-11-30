@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import uuid
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel
 
 from agoraiq.models import (
     ActionType,
@@ -17,10 +23,22 @@ from agoraiq.models import (
     WorkflowRunRecord,
 )
 
+_VALID_EXPERIMENT_KINDS = frozenset({"evaluation", "ablation"})
+
 
 def _default_db_path() -> Path:
     """Return the default SQLite provenance database path."""
     return Path.home() / ".agoraiq" / "provenance.db"
+
+
+def _safe_json_loads(raw: str | None) -> Any:
+    """Parse JSON string returning None if empty or corrupted."""
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return None
 
 
 class ProvenanceStorage:
@@ -42,9 +60,16 @@ class ProvenanceStorage:
         conn.row_factory = sqlite3.Row
         return conn
 
+    @contextmanager
+    def _session(self) -> Iterator[sqlite3.Connection]:
+        """Yield a transactional SQLite connection and guarantee closure."""
+        with closing(self._connect()) as conn:
+            with conn:
+                yield conn
+
     def _init_schema(self) -> None:
         """Create provenance tables and indices if absent."""
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS workflow_runs (
@@ -79,6 +104,17 @@ class ProvenanceStorage:
 
                 CREATE INDEX IF NOT EXISTS idx_steps_run_id
                     ON step_executions(run_id, step_id);
+
+                CREATE TABLE IF NOT EXISTS experiment_runs (
+                    experiment_id TEXT PRIMARY KEY,
+                    kind TEXT NOT NULL,
+                    target_directory TEXT NOT NULL,
+                    summary_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_experiments_kind_created
+                    ON experiment_runs(kind, created_at DESC);
                 """
             )
 
@@ -101,7 +137,7 @@ class ProvenanceStorage:
             created_at=now,
             updated_at=now,
         )
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.execute(
                 """
                 INSERT INTO workflow_runs (
@@ -125,7 +161,7 @@ class ProvenanceStorage:
     def update_run_status(self, run_id: str, status: StepStatus) -> None:
         """Update the lifecycle status and timestamp of a workflow run."""
         now = datetime.now(UTC).isoformat()
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.execute(
                 """
                 UPDATE workflow_runs
@@ -137,7 +173,7 @@ class ProvenanceStorage:
 
     def record_step(self, step_record: StepExecutionRecord) -> None:
         """Persist a single step execution and verification record."""
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.execute(
                 """
                 INSERT INTO step_executions (
@@ -163,7 +199,7 @@ class ProvenanceStorage:
     def save_irr_report(self, run_id: str, report: IRRReport) -> None:
         """Attach Cohen's kappa and serialized IRR report JSON to a run."""
         now = datetime.now(UTC).isoformat()
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.execute(
                 """
                 UPDATE workflow_runs
@@ -183,7 +219,7 @@ class ProvenanceStorage:
     ) -> None:
         """Attach delta_polarization and serialized simulation JSON to a run."""
         now = datetime.now(UTC).isoformat()
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.execute(
                 """
                 UPDATE workflow_runs
@@ -200,7 +236,7 @@ class ProvenanceStorage:
 
     def get_run(self, run_id: str) -> WorkflowRunRecord | None:
         """Fetch a single workflow run record by ID, or None if missing."""
-        with self._connect() as conn:
+        with self._session() as conn:
             row = conn.execute(
                 "SELECT * FROM workflow_runs WHERE run_id = ?",
                 (run_id,),
@@ -211,20 +247,21 @@ class ProvenanceStorage:
 
     def list_runs(self, limit: int = 20) -> list[WorkflowRunRecord]:
         """List recent workflow runs ordered newest first."""
-        with self._connect() as conn:
+        safe_limit = max(1, int(limit))
+        with self._session() as conn:
             rows = conn.execute(
                 """
                 SELECT * FROM workflow_runs
                 ORDER BY created_at DESC
                 LIMIT ?
                 """,
-                (limit,),
+                (safe_limit,),
             ).fetchall()
         return [self._row_to_run(row) for row in rows]
 
     def get_steps_for_run(self, run_id: str) -> list[StepExecutionRecord]:
         """Return ordered step execution records for a run."""
-        with self._connect() as conn:
+        with self._session() as conn:
             rows = conn.execute(
                 """
                 SELECT * FROM step_executions
@@ -246,6 +283,118 @@ class ProvenanceStorage:
                 output_summary=row["output_summary"],
                 executed_at=row["executed_at"],
             )
+            for row in rows
+        ]
+
+    def get_run_artifacts(self, run_id: str) -> dict[str, Any]:
+        """Return run metadata alongside parsed IRR, simulation, and steps."""
+        with self._session() as conn:
+            row = conn.execute(
+                "SELECT * FROM workflow_runs WHERE run_id = ?",
+                (run_id,),
+            ).fetchone()
+        if row is None:
+            return {}
+        irr_raw = row["irr_json"]
+        sim_raw = row["simulation_json"]
+        steps = [
+            step.model_dump(mode="json")
+            for step in self.get_steps_for_run(run_id)
+        ]
+        return {
+            "run_id": row["run_id"],
+            "goal": row["goal"],
+            "target_directory": row["target_directory"],
+            "topology": row["topology"],
+            "seed": row["seed"],
+            "status": row["status"],
+            "cohens_kappa": row["cohens_kappa"],
+            "delta_polarization": row["delta_polarization"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+            "irr": _safe_json_loads(irr_raw),
+            "simulation": _safe_json_loads(sim_raw),
+            "steps": steps,
+        }
+
+    def record_experiment(
+        self,
+        kind: str,
+        target_directory: str,
+        summary: dict[str, Any] | BaseModel,
+        experiment_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Persist an evaluation or ablation experiment summary record."""
+        if kind not in _VALID_EXPERIMENT_KINDS:
+            valid = ", ".join(sorted(_VALID_EXPERIMENT_KINDS))
+            msg = f"Invalid experiment kind '{kind}'. Must be one of: {valid}"
+            raise ValueError(msg)
+
+        exp_id = experiment_id or uuid.uuid4().hex[:12]
+        created_at = datetime.now(UTC).isoformat()
+        if isinstance(summary, BaseModel):
+            summary_json = summary.model_dump_json()
+        else:
+            summary_json = json.dumps(summary)
+        parsed_summary = json.loads(summary_json)
+
+        with self._session() as conn:
+            conn.execute(
+                """
+                INSERT INTO experiment_runs (
+                    experiment_id, kind, target_directory,
+                    summary_json, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (exp_id, kind, target_directory, summary_json, created_at),
+            )
+        return {
+            "experiment_id": exp_id,
+            "kind": kind,
+            "target_directory": target_directory,
+            "summary": parsed_summary,
+            "created_at": created_at,
+        }
+
+    def list_experiments(
+        self, kind: str | None = None, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        """List recent evaluation or ablation experiments, newest first."""
+        if kind is not None and kind not in _VALID_EXPERIMENT_KINDS:
+            valid = ", ".join(sorted(_VALID_EXPERIMENT_KINDS))
+            msg = f"Invalid experiment kind '{kind}'. Must be one of: {valid}"
+            raise ValueError(msg)
+
+        safe_limit = max(1, int(limit))
+        with self._session() as conn:
+            if kind is not None:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM experiment_runs
+                    WHERE kind = ?
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                    """,
+                    (kind, safe_limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM experiment_runs
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                    """,
+                    (safe_limit,),
+                ).fetchall()
+
+        return [
+            {
+                "experiment_id": row["experiment_id"],
+                "kind": row["kind"],
+                "target_directory": row["target_directory"],
+                "summary": _safe_json_loads(row["summary_json"]),
+                "created_at": row["created_at"],
+            }
             for row in rows
         ]
 

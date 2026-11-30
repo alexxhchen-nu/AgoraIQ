@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from agoraiq.models import (
+    AdjudicationDecision,
     DynamicsModel,
     InterventionStrategy,
     NetworkTopology,
@@ -44,7 +45,7 @@ class IngestDatasetResponse(BaseModel):
 class InterventionPayload(BaseModel):
     """Optional nested intervention parameters for simulation/run APIs."""
 
-    name: str | None = None
+    name: str | None = Field(default=None, min_length=1)
     strategy: InterventionStrategy = InterventionStrategy.FRAMING_SHOCK
     target_tick: int | None = Field(default=None, ge=1)
     opinion_shift: float | None = Field(default=None, ge=-1.0, le=1.0)
@@ -52,7 +53,19 @@ class InterventionPayload(BaseModel):
     target_fraction: float | None = Field(default=None, ge=0.0, le=1.0)
     duration_ticks: int = Field(default=1, ge=1)
     rewire_bridges: int = Field(default=3, ge=0)
-    description: str | None = None
+    description: str | None = Field(default=None, min_length=1)
+
+    @field_validator("name", "description", mode="before")
+    @classmethod
+    def _reject_blank_optional_text(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                raise ValueError("Field must not be empty or whitespace.")
+            return stripped
+        return value
 
 
 class RunRequest(BaseModel):
@@ -88,6 +101,7 @@ class SimulatePreviewRequest(BaseModel):
     intervention: InterventionPayload | None = None
     duration_ticks: int = Field(default=1, ge=1)
     rewire_bridges: int = Field(default=3, ge=0)
+    shock_tick: int | None = Field(default=None, ge=1)
     ticks: int = Field(default=15, ge=1)
     seed: int = 42
     offline: bool = True
@@ -160,3 +174,42 @@ class CompareRunsSummary(BaseModel):
     mode: str = "runs"
     runs: list[dict[str, Any]]
     delta_polarization_spread: float | None = None
+
+
+class AdjudicationBatchRequest(BaseModel):
+    """Request payload for POST /api/runs/{run_id}/adjudications."""
+
+    adjudications: list[AdjudicationDecision] = Field(default_factory=list)
+
+
+class AdjudicationBatchResponse(BaseModel):
+    """Response payload for GET/POST /api/runs/{run_id}/adjudications."""
+
+    run_id: str
+    adjudications: list[AdjudicationDecision] = Field(default_factory=list)
+    adjudications_path: str | None = None
+
+
+class ResimulateRequest(BaseModel):
+    """Request payload for POST /api/runs/{run_id}/resimulate."""
+
+    dynamics_model: DynamicsModel | None = None
+    intervention_strategy: InterventionStrategy | None = None
+    intervention: InterventionPayload | None = None
+    topology: NetworkTopology | None = None
+    ticks: int | None = Field(default=None, ge=1)
+    seed: int | None = None
+    duration_ticks: int | None = Field(default=None, ge=1)
+    rewire_bridges: int | None = Field(default=None, ge=0)
+    shock_tick: int | None = Field(default=None, ge=1)
+    offline: bool = True
+
+
+class ResimulateResponse(BaseModel):
+    """Response payload for POST /api/runs/{run_id}/resimulate."""
+
+    parent_run_id: str
+    new_run_id: str
+    applied_adjudications: int = Field(ge=0)
+    simulation: dict[str, Any]
+    report_path: str | None = None

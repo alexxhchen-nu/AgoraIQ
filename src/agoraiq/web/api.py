@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import html
 import io
+import json
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ from rich.console import Console
 from agoraiq import __version__
 from agoraiq.ablation import run_ablation_study
 from agoraiq.codebook import (
+    apply_adjudications,
     default_css_codebook,
     discover_inductive_codebook,
     load_codebook,
@@ -32,14 +34,18 @@ from agoraiq.datasets import (
     list_builtin_datasets,
     materialize_dataset,
 )
+from agoraiq.discourse import build_discourse_graph
 from agoraiq.evaluation import evaluate_coding
 from agoraiq.llm import detect_live_model
 from agoraiq.models import (
     AblationExperimentSpec,
+    AdjudicationDecision,
+    CodingAnnotation,
     DiscourseGraph,
     DynamicsModel,
     InterventionStrategy,
     IRRReport,
+    NetworkTopology,
     SimulationComparisonResult,
     StepStatus,
 )
@@ -50,24 +56,32 @@ from agoraiq.simulator import compile_grounded_agents, run_social_simulation
 from agoraiq.storage import ProvenanceStorage
 from agoraiq.tools import (
     ParameterizedWorkflowPlanner,
+    _escape_jsonl_line,
     _latest_matching_artifact,
+    _render_replication_markdown,
     build_intervention_from_params,
+    resolve_collision_safe_path,
 )
 from agoraiq.ui import TerminalUI
 from agoraiq.web.schemas import (
     AblationRequest,
+    AdjudicationBatchRequest,
+    AdjudicationBatchResponse,
     CompareBranchSpec,
     CompareRequest,
     EvalRequest,
     HealthResponse,
     IngestDatasetRequest,
     IngestDatasetResponse,
+    ResimulateRequest,
+    ResimulateResponse,
     RunRequest,
     SimulatePreviewRequest,
 )
 
 _DEFAULT_DATASET = "municipal_ai_hearings"
 _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_NO_STORE_HEADERS = {"Cache-Control": "no-store"}
 
 
 def _safe_csv_cell(val: Any) -> str:
@@ -88,6 +102,22 @@ def _read_static_asset(filename: str) -> str:
     except Exception:
         fallback = Path(__file__).resolve().parent / "static" / filename
         return fallback.read_text(encoding="utf-8")
+
+
+def _static_asset_response(filename: str, media_type: str) -> Response:
+    """Return a static SPA asset with Cache-Control: no-store."""
+    try:
+        content = _read_static_asset(filename)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Static asset not found: {filename}",
+        ) from exc
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers=_NO_STORE_HEADERS,
+    )
 
 
 def _resolve_no_loop(path: Path, detail: str) -> Path:
@@ -166,15 +196,42 @@ def _load_corpus_records(
 
 
 def _extract_intervention_params(
-    req: RunRequest | SimulatePreviewRequest | CompareBranchSpec,
+    req: (
+        RunRequest
+        | SimulatePreviewRequest
+        | CompareBranchSpec
+        | ResimulateRequest
+    ),
 ) -> dict[str, Any]:
     """Extract intervention parameter dict compatible with tools.py helper."""
+    duration = req.duration_ticks if req.duration_ticks is not None else 1
+    bridges = req.rewire_bridges if req.rewire_bridges is not None else 3
+    shock_tick = getattr(req, "shock_tick", None)
     params: dict[str, Any] = {
-        "duration_ticks": req.duration_ticks,
-        "rewire_bridges": req.rewire_bridges,
+        "duration_ticks": duration,
+        "rewire_bridges": bridges,
     }
     if req.intervention is not None:
-        params["intervention"] = req.intervention.model_dump(exclude_none=True)
+        dumped = req.intervention.model_dump(
+            mode="json", exclude_none=True, exclude_unset=True
+        )
+        if "strategy" not in dumped:
+            dumped["strategy"] = req.intervention.strategy.value
+        if "duration_ticks" not in dumped and req.duration_ticks is not None:
+            dumped["duration_ticks"] = req.duration_ticks
+        if "rewire_bridges" not in dumped and req.rewire_bridges is not None:
+            dumped["rewire_bridges"] = req.rewire_bridges
+        if "target_tick" not in dumped and shock_tick is not None:
+            dumped["target_tick"] = shock_tick
+        params["intervention"] = dumped
+    elif shock_tick is not None:
+        strat = req.intervention_strategy or InterventionStrategy.FRAMING_SHOCK
+        params["intervention"] = {
+            "strategy": strat.value,
+            "target_tick": shock_tick,
+            "duration_ticks": duration,
+            "rewire_bridges": bridges,
+        }
     elif req.intervention_strategy is not None:
         params["intervention_strategy"] = req.intervention_strategy.value
     return params
@@ -259,32 +316,27 @@ def _read_workspace_artifact(
     target_dir: str | None,
     filename: str,
     workspace_root: Path | None,
+    *,
+    raise_on_decode_error: bool = True,
 ) -> str | None:
     """Safely read an artifact under target_dir/agoraiq_output inside root."""
     if not target_dir:
         return None
-    out_dir = Path(str(target_dir)) / "agoraiq_output"
     if workspace_root is not None:
-        if out_dir.is_symlink():
-            out_link_resolved = _resolve_no_loop(
-                out_dir, "Export output directory could not be resolved."
-            )
-            if not out_link_resolved.is_relative_to(workspace_root):
-                raise HTTPException(
-                    status_code=403,
-                    detail="Export output directory escapes workspace root.",
-                )
-        out_dir_resolved = _resolve_no_loop(
-            out_dir, "Export output directory could not be resolved."
+        out_dir = _validate_run_output_dir(
+            target_dir, workspace_root, require_in_workspace=False
         )
-        if not out_dir_resolved.is_relative_to(workspace_root):
+        if out_dir is None:
             return None
+    else:
+        out_dir = Path(str(target_dir)) / "agoraiq_output"
     if not out_dir.is_dir():
         return None
 
     candidate = _latest_matching_artifact(out_dir, filename)
     if not (candidate.exists() or candidate.is_symlink()):
         return None
+    target_file: Path
     if workspace_root is not None:
         resolved = _resolve_no_loop(
             candidate, "Export artifact path could not be resolved safely."
@@ -296,10 +348,142 @@ def _read_workspace_artifact(
             )
         if not resolved.is_file():
             return None
-        return resolved.read_text(encoding="utf-8")
-    if candidate.is_file():
-        return candidate.read_text(encoding="utf-8")
-    return None
+        target_file = resolved
+    elif candidate.is_file():
+        target_file = candidate
+    else:
+        return None
+    try:
+        return target_file.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        if raise_on_decode_error:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Artifact '{filename}' contains invalid UTF-8.",
+            ) from exc
+        return None
+
+
+def _validate_run_output_dir(
+    target_dir: str | None,
+    workspace_root: Path,
+    *,
+    require_in_workspace: bool = False,
+) -> Path | None:
+    """Validate target_dir/agoraiq_output stays inside workspace_root."""
+    if not target_dir:
+        if require_in_workspace:
+            raise HTTPException(
+                status_code=400, detail="Run has no target_directory."
+            )
+        return None
+    target_path = Path(str(target_dir))
+    if target_path.is_symlink():
+        target_link = _resolve_no_loop(
+            target_path, "Run target directory could not be resolved."
+        )
+        if not target_link.is_relative_to(workspace_root):
+            raise HTTPException(
+                status_code=403,
+                detail="Run target directory escapes workspace root.",
+            )
+    target_resolved = _resolve_no_loop(
+        target_path, "Run target directory could not be resolved."
+    )
+    if not target_resolved.is_relative_to(workspace_root):
+        if require_in_workspace:
+            raise HTTPException(
+                status_code=403,
+                detail="Run target directory escapes workspace root.",
+            )
+        return None
+
+    out_dir = target_resolved / "agoraiq_output"
+    if out_dir.is_symlink():
+        out_link = _resolve_no_loop(
+            out_dir, "Run output directory could not be resolved."
+        )
+        if not out_link.is_relative_to(workspace_root):
+            raise HTTPException(
+                status_code=403,
+                detail="Run output directory escapes workspace root.",
+            )
+    out_resolved = _resolve_no_loop(
+        out_dir, "Run output directory could not be resolved."
+    )
+    if not out_resolved.is_relative_to(workspace_root):
+        raise HTTPException(
+            status_code=403,
+            detail="Run output directory escapes workspace root.",
+        )
+    return out_resolved
+
+
+def _validate_adjudications_file(out_dir: Path, workspace_root: Path) -> Path:
+    """Validate adjudications.json path inside out_dir against escapes."""
+    if out_dir.exists() and not out_dir.is_dir():
+        raise HTTPException(
+            status_code=403, detail="Run output path is not a directory."
+        )
+    dest = out_dir / "adjudications.json"
+    if dest.is_symlink():
+        dest_resolved = _resolve_no_loop(
+            dest, "Adjudications artifact path could not be resolved."
+        )
+        if not dest_resolved.is_relative_to(workspace_root):
+            raise HTTPException(
+                status_code=403,
+                detail="Adjudications artifact escapes workspace root.",
+            )
+    if dest.exists() and dest.is_dir():
+        raise HTTPException(
+            status_code=400,
+            detail="Adjudications artifact path is a directory.",
+        )
+    return dest
+
+
+def _load_workspace_jsonl(
+    target_dir: str | None,
+    filename: str,
+    workspace_root: Path,
+) -> list[dict[str, Any]]:
+    """Safely load a JSONL artifact inside workspace_root, else []."""
+    raw = _read_workspace_artifact(
+        target_dir, filename, workspace_root, raise_on_decode_error=False
+    )
+    if raw is None:
+        return []
+    records: list[dict[str, Any]] = []
+    for line in raw.split("\n"):
+        cleaned = line.strip()
+        if not cleaned:
+            continue
+        try:
+            item = json.loads(cleaned)
+        except (json.JSONDecodeError, ValueError, TypeError):
+            return []
+        if isinstance(item, dict):
+            records.append(item)
+    return records
+
+
+def _load_workspace_json(
+    target_dir: str | None,
+    filename: str,
+    workspace_root: Path,
+    default: Any,
+) -> Any:
+    """Safely load a JSON artifact inside workspace_root, else default."""
+    raw = _read_workspace_artifact(
+        target_dir, filename, workspace_root, raise_on_decode_error=False
+    )
+    if raw is None:
+        return default
+    try:
+        return json.loads(raw)
+    except (json.JSONDecodeError, ValueError, TypeError):
+        return default
 
 
 def _build_html_export(
@@ -310,6 +494,7 @@ def _build_html_export(
         artifacts.get("target_directory"),
         "explorer.html",
         workspace_root,
+        raise_on_decode_error=False,
     )
     if disk_html is not None:
         return disk_html
@@ -356,20 +541,29 @@ def create_app(
 
     @app.get("/", response_class=HTMLResponse)
     def root_spa() -> HTMLResponse:
-        return HTMLResponse(content=_read_static_asset("index.html"))
+        return HTMLResponse(
+            content=_read_static_asset("index.html"),
+            headers=_NO_STORE_HEADERS,
+        )
+
+    @app.get("/static/tokens.css")
+    def static_tokens() -> Response:
+        return _static_asset_response("tokens.css", "text/css; charset=utf-8")
+
+    @app.get("/static/charts.js")
+    def static_charts() -> Response:
+        return _static_asset_response(
+            "charts.js", "application/javascript; charset=utf-8"
+        )
 
     @app.get("/static/styles.css")
     def static_styles() -> Response:
-        return Response(
-            content=_read_static_asset("styles.css"),
-            media_type="text/css; charset=utf-8",
-        )
+        return _static_asset_response("styles.css", "text/css; charset=utf-8")
 
     @app.get("/static/app.js")
     def static_script() -> Response:
-        return Response(
-            content=_read_static_asset("app.js"),
-            media_type="application/javascript; charset=utf-8",
+        return _static_asset_response(
+            "app.js", "application/javascript; charset=utf-8"
         )
 
     @app.get("/api/health", response_model=HealthResponse)
@@ -457,7 +651,431 @@ def create_app(
             raise HTTPException(
                 status_code=404, detail=f"Run not found: {run_id}"
             )
+        target_dir = artifacts.get("target_directory")
+        artifacts.setdefault("parent_run_id", None)
+        artifacts["corpus"] = _load_workspace_jsonl(
+            target_dir, "sanitized_corpus.jsonl", root
+        )
+        artifacts["annotations"] = _load_workspace_jsonl(
+            target_dir, "qualitative_annotations.jsonl", root
+        )
+        graph_data = _load_workspace_json(
+            target_dir, "discourse_graph.json", root, default=None
+        )
+        artifacts["graph"] = (
+            graph_data if isinstance(graph_data, dict) else None
+        )
+        agents_data = _load_workspace_json(
+            target_dir, "grounded_agents.json", root, default=[]
+        )
+        artifacts["agents"] = (
+            agents_data if isinstance(agents_data, list) else []
+        )
+        artifacts["adjudications"] = storage.list_adjudications(run_id)
         return artifacts
+
+    @app.get(
+        "/api/runs/{run_id}/adjudications",
+        response_model=AdjudicationBatchResponse,
+    )
+    def api_get_adjudications(run_id: str) -> AdjudicationBatchResponse:
+        run = storage.get_run(run_id)
+        if run is None:
+            raise HTTPException(
+                status_code=404, detail=f"Run not found: {run_id}"
+            )
+        out_dir = _validate_run_output_dir(
+            run.target_directory, root, require_in_workspace=False
+        )
+        adj_path: str | None = None
+        if out_dir is not None:
+            dest = _validate_adjudications_file(out_dir, root)
+            if dest.is_file():
+                adj_path = str(dest)
+        rows = storage.list_adjudications(run_id)
+        return AdjudicationBatchResponse(
+            run_id=run_id,
+            adjudications=[
+                AdjudicationDecision.model_validate(row) for row in rows
+            ],
+            adjudications_path=adj_path,
+        )
+
+    @app.post(
+        "/api/runs/{run_id}/adjudications",
+        response_model=AdjudicationBatchResponse,
+    )
+    def api_save_adjudications(
+        run_id: str, req: AdjudicationBatchRequest
+    ) -> AdjudicationBatchResponse:
+        run = storage.get_run(run_id)
+        if run is None:
+            raise HTTPException(
+                status_code=404, detail=f"Run not found: {run_id}"
+            )
+        out_dir = _validate_run_output_dir(
+            run.target_directory, root, require_in_workspace=False
+        )
+        dest: Path | None = None
+        if out_dir is not None:
+            dest = _validate_adjudications_file(out_dir, root)
+
+        persisted = storage.upsert_adjudications(run_id, req.adjudications)
+        clean_models = [
+            AdjudicationDecision.model_validate(row) for row in persisted
+        ]
+        adj_path: str | None = None
+        if dest is not None and out_dir is not None:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "run_id": run_id,
+                "adjudications": [
+                    item.model_dump(mode="json") for item in clean_models
+                ],
+            }
+            dest.write_text(
+                json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            adj_path = str(dest)
+        return AdjudicationBatchResponse(
+            run_id=run_id,
+            adjudications=clean_models,
+            adjudications_path=adj_path,
+        )
+
+    @app.post(
+        "/api/runs/{run_id}/resimulate",
+        response_model=ResimulateResponse,
+    )
+    def api_resimulate_run(
+        run_id: str, req: ResimulateRequest
+    ) -> ResimulateResponse:
+        parent_art = storage.get_run_artifacts(run_id)
+        if not parent_art:
+            raise HTTPException(
+                status_code=404, detail=f"Run not found: {run_id}"
+            )
+        parent_target = parent_art.get("target_directory")
+        _validate_run_output_dir(
+            parent_target, root, require_in_workspace=True
+        )
+        corpus_raw = _read_workspace_artifact(
+            parent_target, "sanitized_corpus.jsonl", root
+        )
+        ann_raw = _read_workspace_artifact(
+            parent_target, "qualitative_annotations.jsonl", root
+        )
+        if corpus_raw is None or ann_raw is None:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Parent run is missing sanitized corpus or "
+                    "qualitative annotations."
+                ),
+            )
+        try:
+            corpus_records = [
+                json.loads(line.strip())
+                for line in corpus_raw.split("\n")
+                if line.strip()
+            ]
+            raw_anns = [
+                json.loads(line.strip())
+                for line in ann_raw.split("\n")
+                if line.strip()
+            ]
+            annotations = [
+                CodingAnnotation.model_validate(item) for item in raw_anns
+            ]
+        except (json.JSONDecodeError, ValueError, TypeError) as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to parse parent run artifacts: {exc}",
+            ) from exc
+
+        if not corpus_records:
+            raise HTTPException(
+                status_code=400,
+                detail="Parent run sanitized corpus is empty.",
+            )
+        for idx, rec in enumerate(corpus_records):
+            if (
+                not isinstance(rec, dict)
+                or not isinstance(rec.get("doc_id"), str)
+                or not rec["doc_id"].strip()
+            ):
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        f"Invalid corpus record at line {idx + 1}: "
+                        "expected JSON object with non-empty 'doc_id'."
+                    ),
+                )
+
+        adjudications = storage.list_adjudications(run_id)
+        adjudicated_anns = apply_adjudications(annotations, adjudications)
+
+        parent_sim = (
+            parent_art.get("simulation")
+            if isinstance(parent_art.get("simulation"), dict)
+            else {}
+        )
+        topology = req.topology or NetworkTopology(
+            parent_art.get("topology", NetworkTopology.ECHO_CHAMBER.value)
+        )
+        seed = (
+            req.seed
+            if req.seed is not None
+            else int(parent_art.get("seed", 42))
+        )
+        ticks = (
+            req.ticks
+            if req.ticks is not None
+            else int(parent_sim.get("ticks", 15))
+        )
+        dynamics_model = req.dynamics_model or DynamicsModel(
+            parent_sim.get(
+                "dynamics_model", DynamicsModel.HEGSELMANN_KRAUSE.value
+            )
+        )
+
+        has_interv_override = any(
+            v is not None
+            for v in (
+                req.intervention,
+                req.intervention_strategy,
+                req.duration_ticks,
+                req.rewire_bridges,
+                req.shock_tick,
+            )
+        )
+        parent_interv = parent_sim.get("intervention")
+        if has_interv_override and isinstance(parent_interv, dict):
+            merged: dict[str, Any] = dict(parent_interv)
+            if req.intervention is not None:
+                dumped = req.intervention.model_dump(
+                    mode="json", exclude_none=True, exclude_unset=True
+                )
+                if (
+                    "strategy" in dumped
+                    and "name" not in dumped
+                    and dumped["strategy"] != merged.get("strategy")
+                ):
+                    merged.pop("name", None)
+                merged.update(dumped)
+                if (
+                    "duration_ticks" not in dumped
+                    and req.duration_ticks is not None
+                ):
+                    merged["duration_ticks"] = req.duration_ticks
+                if (
+                    "rewire_bridges" not in dumped
+                    and req.rewire_bridges is not None
+                ):
+                    merged["rewire_bridges"] = req.rewire_bridges
+                if "target_tick" not in dumped and req.shock_tick is not None:
+                    merged["target_tick"] = req.shock_tick
+            else:
+                if req.intervention_strategy is not None:
+                    if req.intervention_strategy.value != merged.get(
+                        "strategy"
+                    ):
+                        merged.pop("name", None)
+                    merged["strategy"] = req.intervention_strategy.value
+                if req.duration_ticks is not None:
+                    merged["duration_ticks"] = req.duration_ticks
+                if req.rewire_bridges is not None:
+                    merged["rewire_bridges"] = req.rewire_bridges
+                if req.shock_tick is not None:
+                    merged["target_tick"] = req.shock_tick
+            intervention = build_intervention_from_params(
+                {"intervention": merged}, ticks
+            )
+        elif has_interv_override:
+            intervention = build_intervention_from_params(
+                _extract_intervention_params(req), ticks
+            )
+        elif isinstance(parent_interv, dict):
+            intervention = build_intervention_from_params(
+                {"intervention": parent_interv}, ticks
+            )
+        else:
+            intervention = None
+
+        graph = build_discourse_graph(adjudicated_anns)
+        agents = compile_grounded_agents(
+            corpus_records, adjudicated_anns, seed=seed
+        )
+        sim_result = run_social_simulation(
+            agents=agents,
+            topology=topology,
+            ticks=ticks,
+            seed=seed,
+            intervention=intervention,
+            force_offline=req.offline,
+            dynamics_model=dynamics_model,
+        )
+
+        new_run_id = uuid4().hex[:12]
+        child_dir = resolve_collision_safe_path(
+            root / "web_runs" / f"resim_{new_run_id}"
+        )
+        child_out = child_dir / "agoraiq_output"
+        child_out.mkdir(parents=True, exist_ok=True)
+
+        parent_irr = parent_art.get("irr")
+        try:
+            irr = (
+                IRRReport.model_validate(parent_irr)
+                if isinstance(parent_irr, dict)
+                else IRRReport(
+                    total_documents=len(corpus_records),
+                    total_codes=0,
+                    percent_agreement=1.0,
+                    cohens_kappa=1.0,
+                    per_code_kappa={},
+                    adjudication_needed=[],
+                )
+            )
+        except Exception:
+            irr = IRRReport(
+                total_documents=len(corpus_records),
+                total_codes=0,
+                percent_agreement=1.0,
+                cohens_kappa=1.0,
+                per_code_kappa={},
+                adjudication_needed=[],
+            )
+
+        corpus_dest = resolve_collision_safe_path(
+            child_out / "sanitized_corpus.jsonl"
+        )
+        corpus_lines = [
+            _escape_jsonl_line(json.dumps(rec, ensure_ascii=False))
+            for rec in corpus_records
+        ]
+        corpus_dest.write_text(
+            "\n".join(corpus_lines) + "\n", encoding="utf-8"
+        )
+
+        ann_dest = resolve_collision_safe_path(
+            child_out / "qualitative_annotations.jsonl"
+        )
+        ann_lines = [
+            _escape_jsonl_line(a.model_dump_json()) for a in adjudicated_anns
+        ]
+        ann_dest.write_text(
+            ("\n".join(ann_lines) + "\n") if ann_lines else "",
+            encoding="utf-8",
+        )
+
+        adj_dest = resolve_collision_safe_path(child_out / "adjudications.json")
+        adj_dest.write_text(
+            json.dumps(
+                {
+                    "run_id": new_run_id,
+                    "parent_run_id": run_id,
+                    "adjudications": adjudications,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        irr_dest = resolve_collision_safe_path(child_out / "irr_report.json")
+        irr_dest.write_text(
+            irr.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+
+        graph_dest = resolve_collision_safe_path(
+            child_out / "discourse_graph.json"
+        )
+        graph_dest.write_text(
+            graph.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+
+        edges_dest = resolve_collision_safe_path(
+            child_out / "discourse_edges.csv"
+        )
+        with edges_dest.open("w", encoding="utf-8", newline="") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(
+                ["source", "target", "edge_type", "weight", "stance"]
+            )
+            for edge in graph.edges:
+                writer.writerow(
+                    [
+                        _safe_csv_cell(edge.source),
+                        _safe_csv_cell(edge.target),
+                        _safe_csv_cell(edge.edge_type),
+                        edge.weight,
+                        edge.stance,
+                    ]
+                )
+
+        agents_dest = resolve_collision_safe_path(
+            child_out / "grounded_agents.json"
+        )
+        agents_dest.write_text(
+            json.dumps(
+                [a.model_dump(mode="json") for a in agents],
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        sim_dest = resolve_collision_safe_path(
+            child_out / "simulation_results.json"
+        )
+        sim_dest.write_text(
+            sim_result.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+
+        report_dest = resolve_collision_safe_path(
+            child_out / "replication_report.md"
+        )
+        report_dest.write_text(
+            _render_replication_markdown(irr, graph, agents, sim_result),
+            encoding="utf-8",
+        )
+
+        html_dest = resolve_collision_safe_path(child_out / "explorer.html")
+        html_dest.write_text(
+            render_observatory_html(
+                corpus_records=corpus_records,
+                annotations=adjudicated_anns,
+                irr=irr,
+                graph=graph,
+                agents=agents,
+                sim=sim_result,
+            ),
+            encoding="utf-8",
+        )
+
+        storage.create_run(
+            goal=f"{parent_art['goal']} [adjudicated re-sim]",
+            target_directory=str(child_dir),
+            topology=topology.value,
+            seed=seed,
+            parent_run_id=run_id,
+            run_id=new_run_id,
+        )
+        storage.save_irr_report(new_run_id, irr)
+        storage.save_simulation_result(new_run_id, sim_result)
+        storage.update_run_status(new_run_id, StepStatus.COMPLETED)
+
+        return ResimulateResponse(
+            parent_run_id=run_id,
+            new_run_id=new_run_id,
+            applied_adjudications=len(adjudications),
+            simulation=sim_result.model_dump(mode="json"),
+            report_path=str(report_dest),
+        )
 
     @app.post("/api/runs")
     def api_create_run(req: RunRequest) -> dict[str, Any]:
@@ -733,6 +1351,7 @@ def create_app(
             artifacts.get("target_directory"),
             "replication_report.md",
             root,
+            raise_on_decode_error=False,
         )
         if disk_md is not None:
             return PlainTextResponse(

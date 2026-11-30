@@ -17,6 +17,7 @@ from agoraiq.llm import (
     detect_live_model,
 )
 from agoraiq.models import (
+    AdjudicationDecision,
     Codebook,
     CodeDefinition,
     CodingAnnotation,
@@ -1151,3 +1152,76 @@ def discover_inductive_codebook(
             pass
 
     return _discover_inductive_offline(texts, max_codes=max_codes)
+
+
+def apply_adjudications(
+    annotations: list[CodingAnnotation],
+    adjudications: list[AdjudicationDecision | dict[str, Any]],
+) -> list[CodingAnnotation]:
+    """Deterministically apply researcher adjudications without mutating inputs.
+
+    Supports ``accept_coder_a``, ``accept_coder_b``, ``accept_both``,
+    ``reject``, and ``custom`` (with optional ``resolved_stance``).
+    Unadjudicated ``(doc_id, code_id)`` pairs are preserved verbatim.
+    """
+    if not adjudications:
+        return [ann.model_copy() for ann in annotations]
+
+    decision_map: dict[tuple[str, str], AdjudicationDecision] = {}
+    for item in adjudications:
+        adj = AdjudicationDecision.model_validate(item)
+        decision_map[(adj.doc_id, adj.code_id)] = adj
+
+    groups: dict[tuple[str, str], list[CodingAnnotation]] = {}
+    for ann in annotations:
+        groups.setdefault((ann.doc_id, ann.code_id), []).append(ann)
+
+    resolved: list[CodingAnnotation] = []
+    for key, group in groups.items():
+        if key not in decision_map:
+            resolved.extend(a.model_copy() for a in group)
+            continue
+
+        adj = decision_map[key]
+        coder_a = [a for a in group if a.coder_id == "coder_a"]
+        coder_b = [a for a in group if a.coder_id == "coder_b"]
+
+        if adj.decision == "accept_coder_a":
+            resolved.extend(a.model_copy() for a in coder_a)
+        elif adj.decision == "accept_coder_b":
+            resolved.extend(a.model_copy() for a in coder_b)
+        elif adj.decision == "accept_both":
+            resolved.extend(a.model_copy() for a in group)
+        elif adj.decision == "reject":
+            continue
+        elif adj.decision == "custom":
+            base = (
+                coder_a[0]
+                if coder_a
+                else (coder_b[0] if coder_b else group[0])
+            )
+            if adj.resolved_stance is not None:
+                stance = round(
+                    max(-1.0, min(1.0, float(adj.resolved_stance))), 4
+                )
+            else:
+                mean_stance = sum(a.stance for a in group) / len(group)
+                stance = round(max(-1.0, min(1.0, mean_stance)), 4)
+            note_clean = adj.note.strip()
+            rationale = (
+                f"Adjudicated ({note_clean}) | {base.rationale}"
+                if note_clean
+                else f"Adjudicated custom resolution | {base.rationale}"
+            )
+            resolved.append(
+                base.model_copy(
+                    update={
+                        "coder_id": "adjudicated",
+                        "stance": stance,
+                        "confidence": 1.0,
+                        "rationale": rationale,
+                    }
+                )
+            )
+
+    return resolved

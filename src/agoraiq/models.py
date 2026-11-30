@@ -9,6 +9,11 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
+def _utc_now_iso() -> str:
+    """Return the current UTC timestamp in ISO-8601 format."""
+    return datetime.now(UTC).isoformat()
+
+
 class RiskLevel(StrEnum):
     """Safety tier governing confirmation and execution guardrails."""
 
@@ -174,6 +179,34 @@ class IRRReport(BaseModel):
     adjudication_needed: list[str] = Field(default_factory=list)
 
 
+class AdjudicationDecision(BaseModel):
+    """Researcher adjudication resolving Coder A vs. Coder B coding."""
+
+    doc_id: str = Field(min_length=1)
+    code_id: str = Field(min_length=1)
+    decision: Literal[
+        "accept_coder_a",
+        "accept_coder_b",
+        "accept_both",
+        "reject",
+        "custom",
+    ]
+    resolved_stance: float | None = Field(
+        default=None, ge=-1.0, le=1.0, allow_inf_nan=False
+    )
+    note: str = ""
+    updated_at: str = Field(default_factory=_utc_now_iso)
+
+    @field_validator("doc_id", "code_id")
+    @classmethod
+    def reject_blank_identifiers(cls, value: str) -> str:
+        """Strip and reject whitespace-only document or code IDs."""
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Identifier must not be empty or blank.")
+        return cleaned
+
+
 class DiscourseNode(BaseModel):
     """Actor or discourse frame node in the extracted belief network."""
 
@@ -301,12 +334,9 @@ class WorkflowRunRecord(BaseModel):
     status: StepStatus
     cohens_kappa: float | None = Field(default=None, allow_inf_nan=False)
     delta_polarization: float | None = Field(default=None, allow_inf_nan=False)
-    created_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
-    updated_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    parent_run_id: str | None = None
+    created_at: str = Field(default_factory=_utc_now_iso)
+    updated_at: str = Field(default_factory=_utc_now_iso)
 
 
 class StepExecutionRecord(BaseModel):

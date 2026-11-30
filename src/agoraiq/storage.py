@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from agoraiq.models import (
     ActionType,
+    AdjudicationDecision,
     IRRReport,
     RiskLevel,
     SimulationComparisonResult,
@@ -83,6 +84,7 @@ class ProvenanceStorage:
                     delta_polarization REAL,
                     irr_json TEXT,
                     simulation_json TEXT,
+                    parent_run_id TEXT,
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
@@ -115,8 +117,33 @@ class ProvenanceStorage:
 
                 CREATE INDEX IF NOT EXISTS idx_experiments_kind_created
                     ON experiment_runs(kind, created_at DESC);
+
+                CREATE TABLE IF NOT EXISTS adjudications (
+                    run_id TEXT NOT NULL,
+                    doc_id TEXT NOT NULL,
+                    code_id TEXT NOT NULL,
+                    decision TEXT NOT NULL,
+                    resolved_stance REAL,
+                    note TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (run_id, doc_id, code_id),
+                    FOREIGN KEY (run_id) REFERENCES workflow_runs(run_id)
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_adjudications_run_id
+                    ON adjudications(run_id, doc_id, code_id);
                 """
             )
+            existing_cols = {
+                row["name"]
+                for row in conn.execute(
+                    "PRAGMA table_info(workflow_runs)"
+                ).fetchall()
+            }
+            if "parent_run_id" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE workflow_runs ADD COLUMN parent_run_id TEXT"
+                )
 
     def create_run(
         self,
@@ -124,16 +151,19 @@ class ProvenanceStorage:
         target_directory: str,
         topology: str = "echo_chamber",
         seed: int = 42,
+        parent_run_id: str | None = None,
+        run_id: str | None = None,
     ) -> WorkflowRunRecord:
         """Insert and return a new RUNNING workflow provenance record."""
         now = datetime.now(UTC).isoformat()
         record = WorkflowRunRecord(
-            run_id=uuid.uuid4().hex[:12],
+            run_id=run_id or uuid.uuid4().hex[:12],
             goal=goal,
             target_directory=target_directory,
             topology=topology,
             seed=seed,
             status=StepStatus.RUNNING,
+            parent_run_id=parent_run_id,
             created_at=now,
             updated_at=now,
         )
@@ -142,8 +172,8 @@ class ProvenanceStorage:
                 """
                 INSERT INTO workflow_runs (
                     run_id, goal, target_directory, topology, seed,
-                    status, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    status, parent_run_id, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     record.run_id,
@@ -152,6 +182,7 @@ class ProvenanceStorage:
                     record.topology,
                     record.seed,
                     record.status.value,
+                    record.parent_run_id,
                     record.created_at,
                     record.updated_at,
                 ),
@@ -301,6 +332,9 @@ class ProvenanceStorage:
             step.model_dump(mode="json")
             for step in self.get_steps_for_run(run_id)
         ]
+        parent_run_id = (
+            row["parent_run_id"] if "parent_run_id" in row.keys() else None
+        )
         return {
             "run_id": row["run_id"],
             "goal": row["goal"],
@@ -310,12 +344,73 @@ class ProvenanceStorage:
             "status": row["status"],
             "cohens_kappa": row["cohens_kappa"],
             "delta_polarization": row["delta_polarization"],
+            "parent_run_id": parent_run_id,
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
             "irr": _safe_json_loads(irr_raw),
             "simulation": _safe_json_loads(sim_raw),
             "steps": steps,
         }
+
+    def upsert_adjudications(
+        self,
+        run_id: str,
+        items: list[AdjudicationDecision | dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Persist or update researcher adjudications for a workflow run."""
+        validated = [
+            AdjudicationDecision.model_validate(item) for item in items
+        ]
+        with self._session() as conn:
+            for item in validated:
+                conn.execute(
+                    """
+                    INSERT INTO adjudications (
+                        run_id, doc_id, code_id, decision,
+                        resolved_stance, note, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(run_id, doc_id, code_id) DO UPDATE SET
+                        decision = excluded.decision,
+                        resolved_stance = excluded.resolved_stance,
+                        note = excluded.note,
+                        updated_at = excluded.updated_at
+                    """,
+                    (
+                        run_id,
+                        item.doc_id,
+                        item.code_id,
+                        item.decision,
+                        item.resolved_stance,
+                        item.note,
+                        item.updated_at,
+                    ),
+                )
+        return self.list_adjudications(run_id)
+
+    def list_adjudications(self, run_id: str) -> list[dict[str, Any]]:
+        """List persisted adjudication decisions for a run in stable order."""
+        with self._session() as conn:
+            rows = conn.execute(
+                """
+                SELECT doc_id, code_id, decision,
+                       resolved_stance, note, updated_at
+                FROM adjudications
+                WHERE run_id = ?
+                ORDER BY doc_id ASC, code_id ASC
+                """,
+                (run_id,),
+            ).fetchall()
+        return [
+            {
+                "doc_id": row["doc_id"],
+                "code_id": row["code_id"],
+                "decision": row["decision"],
+                "resolved_stance": row["resolved_stance"],
+                "note": row["note"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+        ]
 
     def record_experiment(
         self,
@@ -401,6 +496,9 @@ class ProvenanceStorage:
     @staticmethod
     def _row_to_run(row: sqlite3.Row) -> WorkflowRunRecord:
         """Convert a SQLite row into a WorkflowRunRecord."""
+        parent_run_id = (
+            row["parent_run_id"] if "parent_run_id" in row.keys() else None
+        )
         return WorkflowRunRecord(
             run_id=row["run_id"],
             goal=row["goal"],
@@ -410,6 +508,7 @@ class ProvenanceStorage:
             status=StepStatus(row["status"]),
             cohens_kappa=row["cohens_kappa"],
             delta_polarization=row["delta_polarization"],
+            parent_run_id=parent_run_id,
             created_at=row["created_at"],
             updated_at=row["updated_at"],
         )

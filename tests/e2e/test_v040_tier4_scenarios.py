@@ -662,13 +662,13 @@ class TestV040ResearchScenarios:
         pyproject_data = tomllib.loads(
             pyproject_path.read_text(encoding="utf-8")
         )
-        assert pyproject_data["project"]["version"] == "0.4.0"
-        assert agoraiq.__version__ == "0.4.0"
+        assert pyproject_data["project"]["version"] == "0.4.1"
+        assert agoraiq.__version__ == "0.4.1"
 
         client = web_client_factory()
         health = client.get("/api/health")
         assert health.status_code == 200
-        assert health.json()["version"] == "0.4.0"
+        assert health.json()["version"] == "0.4.1"
 
         index_html = client.get("/").text
-        assert "0.4.0" in index_html
+        assert "0.4.1" in index_html

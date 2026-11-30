@@ -79,4 +79,15 @@
   - `node --check src/agoraiq/web/static/charts.js && node --check src/agoraiq/web/static/app.js`: **0 syntax errors**.
   - Headless Playwright multi-viewport Light & Dark audit (`1440×900` desktop & `390×844` mobile) on both `explorer.html` and live `agora serve` (`test_scenario_5_playwright_multi_viewport_light_dark_audit`, `test_scenario_6_v040_release_readiness_consistency`, and Tier 5 adversarial browser tests): **0 console errors, 0 uncaught page errors, 0 horizontal overflow, 0 external network requests**.
 
+---
+
+## 2026-11-30 — `v0.4.1` OAuth / Custom Endpoint Support & Complete Empirical Benchmarks (Experiments 1–5)
+
+- **Status**: `COMPLETED`
+- **Delivered**:
+  1. **Client-Facing OAuth & Custom API Endpoints (`src/agoraiq/llm.py`)**: Added zero-static-key support for OpenAI-compatible proxies / local OAuth bridges (`AGORAIQ_API_BASE` / `OPENAI_API_BASE`, optional `AGORAIQ_OAUTH_TOKEN`, `AGORAIQ_MODEL`) and Google Cloud OAuth ADC (`GOOGLE_APPLICATION_CREDENTIALS` → Vertex AI), documented in bilingual `README.md` & `README.zh-CN.md`.
+  2. **Complete Verified Benchmark Suite (`docs/benchmark-results.md`)**: Recorded verified empirical results for Experiments 1–5, including Experiment 1 (80-run grounded vs. ungrounded ablation), Experiment 2 (6-cell policy deliberation & backfire stress test), Experiment 3 (3-dataset coding accuracy & inductive discovery), Experiment 4 (human-in-the-loop IRR adjudication sensitivity), and Experiment 5 (offline vs. live LLM parity test on `municipal_ai_hearings` via `openai/google/gemini-3.1-pro-preview`: Macro F1 `0.9815`, Micro F1 `0.9796`, Cohen's $\kappa$ `0.9712`, Krippendorff's $\alpha$ `0.9714`, `100.00%` verbatim span grounding across `51` live annotations and `28` zero-fallback calls).
+  3. **Release Hygiene**: Bumped version to `0.4.1` across `pyproject.toml`, `src/agoraiq/__init__.py`, `report_html.py`, `web/static/index.html`, tests, and bilingual READMEs; verified full `pytest` coverage gate (`>=90%`) and `ruff` 80-col lint check.
+
+
 

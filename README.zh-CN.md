@@ -7,7 +7,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
-  <img src="https://img.shields.io/badge/version-v0.4.0-7b2cbf.svg" alt="AgoraIQ v0.4.0">
+  <img src="https://img.shields.io/badge/version-v0.4.1-7b2cbf.svg" alt="AgoraIQ v0.4.1">
   <img src="https://img.shields.io/badge/IRB%20隐私合规-零泄露-0ea5e9.svg" alt="IRB Zero PII Leak">
 </p>
 
@@ -19,7 +19,7 @@
 
 ## 🔭 双研究界面：统一气隙观测站（`explorer.html`）与五视图本地研究工作台（`agora serve`）
 
-AgoraIQ `v0.4.0` 以零外部 CDN、零 Node 构建的方式，通过共享的 **Warm Editorial Lab 设计系统（`tokens.css`）**、持久化 **亮/暗色主题切换** 及纯原生 JS **SVG 可视化引擎（`charts.js`）** 统一两套交互式研究界面：
+AgoraIQ `v0.4.1` 以零外部 CDN、零 Node 构建的方式，通过共享的 **Warm Editorial Lab 设计系统（`tokens.css`）**、持久化 **亮/暗色主题切换** 及纯原生 JS **SVG 可视化引擎（`charts.js`）** 统一两套交互式研究界面：
 
 1. **界面 A — 气隙离线单文件观测站（`agoraiq_output/explorer.html`）**：完整内联 `tokens.css` 与 `charts.js` 的单文件 HTML 复现产物，内置 4 个交互标签页：
    - **双生世界观测台**：支持悬停十字准星与提示框、播放/暂停与可拖动时间步滑块、冲击窗口阴影、动力学/干预徽章、双生世界对照协商卡片及 $\Delta\text{Frame Salience}$ 框架偏移条形图。
@@ -48,7 +48,7 @@ AgoraIQ `v0.4.0` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
 如果要向完全不懂代码的同事、评审专家或合作方介绍 AgoraIQ，最直白的比喻是：
 
 > **第一代 AI 工具（如 NeurIQ）** 像是在请 AI **“凭印象演一场即兴舞台剧”**；  
-> **AgoraIQ（`v0.4.0`）** 则像是在建一座 **“有真凭实据、能反复做对照实验的社会科学实验室”**。
+> **AgoraIQ（`v0.4.1`）** 则像是在建一座 **“有真凭实据、能反复做对照实验的社会科学实验室”**。
 
 - **虚拟受访者从哪来？** 不允许 AI 靠一句话提示词凭空编人设（避免刻板印象），而是直接从真实访谈记录或问卷中提炼每个人的立场强弱、顽固程度与原话档案。
 - **AI 打的标签靠不靠谱？** 不是黑盒单次打标，而是由两位独立“质检员”背靠背标注、精确锁定原文证据句并计算一致率；出现分歧时，研究者可在网页里对照高亮原文亲自拍板并一键重演。
@@ -59,7 +59,7 @@ AgoraIQ `v0.4.0` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
 
 ### 核心方法论：解决第一代 AI 工具无法克服的 CSS 瓶颈
 
-第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ `v0.4.0`** 以数学与严密质性方法为基石，打通田野实证语料与多智能体社会仿真的鸿沟：
+第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ `v0.4.1`** 以数学与严密质性方法为基石，打通田野实证语料与多智能体社会仿真的鸿沟：
 
 | 第一代 AI 工具瓶颈 | AgoraIQ 实证解决方法论 | 产出科研物料 |
 | :--- | :--- | :--- |

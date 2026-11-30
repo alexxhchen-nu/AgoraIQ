@@ -1425,7 +1425,7 @@ class TestF10LocalWebWorkbench:
         health = client.get("/api/health")
         assert health.status_code == 200
         body = health.json()
-        assert body.get("version") == "0.4.0" or "0.4.0" in str(body)
+        assert body.get("version") == "0.4.1" or "0.4.1" in str(body)
 
         spa = client.get("/")
         assert spa.status_code == 200
@@ -1577,12 +1577,12 @@ class TestF11IntegrationAndStorage:
     def test_f11_version_is_0_3_0_in_package_and_pyproject(self) -> None:
         import agoraiq
 
-        assert agoraiq.__version__ == "0.4.0"
+        assert agoraiq.__version__ == "0.4.1"
         repo_root = Path(__file__).resolve().parents[2]
         pyproject = tomllib.loads(
             (repo_root / "pyproject.toml").read_text(encoding="utf-8")
         )
-        assert pyproject["project"]["version"] == "0.4.0"
+        assert pyproject["project"]["version"] == "0.4.1"
 
     def test_f11_storage_get_run_artifacts_and_experiment_runs(
         self, workspace_dir: Path, db_path: Path

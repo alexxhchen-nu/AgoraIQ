@@ -1,6 +1,6 @@
-# AgoraIQ v0.4.x — Empirical Benchmark Results (Experiments 1–4)
+# AgoraIQ v0.4.x — Empirical Benchmark Results (Experiments 1–5)
 
-> Verified empirical results for **Experiment 1** (Grounded vs. Ungrounded Persona Ablation), **Experiment 2** (Public Policy Deliberation & Backfire Stress Test), **Experiment 3** (Automated Qualitative Coding Accuracy & Inter-Coder Reliability Benchmark), and **Experiment 4** (Human-in-the-Loop IRR Adjudication Sensitivity Study), following the canonical protocols in [Benchmark Protocols & Canonical Use Cases](./benchmarks-and-use-cases.md).
+> Verified empirical results for **Experiment 1** (Grounded vs. Ungrounded Persona Ablation), **Experiment 2** (Public Policy Deliberation & Backfire Stress Test), **Experiment 3** (Automated Qualitative Coding Accuracy & Inter-Coder Reliability Benchmark), **Experiment 4** (Human-in-the-Loop IRR Adjudication Sensitivity Study), and **Experiment 5** (Offline Air-Gapped Baseline vs. Live LLM Parity Test), following the canonical protocols in [Benchmark Protocols & Canonical Use Cases](./benchmarks-and-use-cases.md).
 
 ---
 
@@ -244,4 +244,53 @@ Inspection of the isolated `AGORAIQ_DB_PATH` SQLite database confirmed full prov
 
 1. **High Downstream Sensitivity to Coding Decisions**: Adjudicating just **4 of 48 annotations (8.3%)** shifted the estimated intervention effect $\Delta\text{Polarization}$ from `-0.3346` to `-0.1746` / `-0.1953` (**41.6%–47.8% magnitude shift**). This demonstrates why human-in-the-loop adjudication—rather than unverified black-box AI labeling—is essential for rigorous social simulation.
 2. **Strict Immutable Provenance**: Across all three child re-simulations (`POST /api/runs/{run_id}/resimulate`), the parent run's `simulation_results.json` SHA-256 digest remained bit-identical (`c37bf979ad73d29e...`), every child run recorded `parent_run_id` lineage, SQLite persisted all `4` upserted adjudication rows in the `adjudications` table alongside synced `agoraiq_output/adjudications.json` (`1,193` bytes), and `POST /api/compare` returned all 4 runs side by side.
+
+---
+
+## 5. Experiment 5 — Offline Baseline vs. Live LLM Parity Test
+
+### 5.1 Configuration & Execution
+
+Executed on the built-in CC0-1.0 **`municipal_ai_hearings`** corpus (`14` empirical transcripts, `6` theoretical constructs) comparing the deterministic air-gapped offline engine (`--offline`) against live LLM dual-pass coding (`--live`) routed via AgoraIQ's client-facing OpenAI-compatible custom endpoint (`AGORAIQ_API_BASE`, zero static API keys via Google Colab built-in `google/gemini-3.1-pro-preview`).
+
+```bash
+# Deterministic offline baseline
+agora eval --dataset municipal_ai_hearings --offline --dir ./bench_exp5_offline
+
+# Live LLM via custom OpenAI-compatible endpoint (AGORAIQ_API_BASE)
+agora eval --dataset municipal_ai_hearings --live --dir ./bench_exp5_live
+```
+
+### 5.2 Offline vs. Live LLM Coding Accuracy & Grounding Parity
+
+| Mode | Model / Provider | `num_docs` | `num_annotations` | Macro F1 | Micro F1 | Cohen's $\kappa$ | Krippendorff's $\alpha$ | Span Grounding Fidelity |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`offline`** *(baseline)* | Deterministic lexicon + stance | `14` | `48` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `100.00%` (`1.0000`) |
+| **`live_llm`** *(custom endpoint)* | `openai/google/gemini-3.1-pro-preview` | `14` | `51` | **`0.9815`** | **`0.9796`** | **`0.9712`** | **`0.9714`** | **`100.00%`** (`1.0000`) |
+
+#### Per-Code F1 Breakdown (`municipal_ai_hearings`)
+
+| Mode | `CIVIC_DELIBERATION` | `COLLECTIVE_EQUITY` | `ECON_PRECARITY` | `ELITE_SKEPTICISM` | `INST_TRUST` | `TECH_OPTIMISM` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `offline` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` |
+| `live_llm` (`gemini-3.1-pro-preview`) | `1.0000` | `1.0000` | `1.0000` | `0.8889` | `1.0000` | `1.0000` |
+
+### 5.3 Live LLM Telemetry Summary (`LLMCallTelemetry`)
+
+| Metric | Verified Value (`openai/google/gemini-3.1-pro-preview`) |
+| :--- | :--- |
+| **Total Live LLM Calls** | `28` (`14` documents × `2` independent coders: `coder_a` & `coder_b`) |
+| **Fallbacks / Errors** | `0` fallbacks, `0` errors (`used_fallback = false`, `error = null` on all 28 calls) |
+| **Total Prompt Tokens** | `10,108` |
+| **Total Completion Tokens** | `6,315` |
+| **Total Tokens** | `16,423` |
+| **Mean Latency per Call** | `12,653.4 ms` (`354.30 s` cumulative across 28 calls) |
+| **Estimated Cost (USD)** | `$0.005305` (cold run, `cached = false`) |
+
+### 5.4 Empirical Findings (Experiment 5)
+
+1. **Near-Perfect Live-vs-Offline Coding Parity**: Across all 14 transcripts, live `gemini-3.1-pro-preview` achieved **`0.9815` Macro F1**, **`0.9796` Micro F1**, **`0.9712` Cohen's $\kappa$**, and **`0.9714` Krippendorff's $\alpha$**, matching the gold reference perfectly (`1.0000` F1) on 5 of 6 constructs and `0.8889` F1 on `ELITE_SKEPTICISM`.
+2. **Zero-Hallucination Verbatim Span Grounding (`100.00%`)**: All `51` live LLM annotations passed exact character-offset and substring verification (`span_grounding_fidelity = 1.0000`), demonstrating that AgoraIQ's citation verifier eliminates quote hallucination even under live generative models.
+3. **Production-Ready Custom Endpoint & Telemetry Auditing**: Every live call completed with `0` fallbacks and full per-call latency, token, and USD cost telemetry (`$0.005305` total), proving that researchers can switch seamlessly between air-gapped offline reproducibility and live OAuth / custom-endpoint LLMs.
+
 

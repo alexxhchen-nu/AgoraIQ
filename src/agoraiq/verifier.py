@@ -2,20 +2,123 @@
 
 from __future__ import annotations
 
+import html
 import json
+import re
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
 from agoraiq.models import (
+    AblationResult,
     ActionType,
     CodingAnnotation,
     DiscourseGraph,
+    EvaluationReport,
     IRRReport,
     SimulationComparisonResult,
     SocialAgentProfile,
     VerificationResult,
     WorkflowStep,
 )
+
+_EXTERNAL_URL_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r'src\s*=\s*["\']?\s*(?:https?:)?//', re.IGNORECASE),
+    re.compile(r'srcset\s*=\s*["\'][^"\']*(?:https?:)?//', re.IGNORECASE),
+    re.compile(r'srcset\s*=\s*(?:https?:)?//', re.IGNORECASE),
+    re.compile(r'href\s*=\s*["\']?\s*(?:https?:)?//', re.IGNORECASE),
+    re.compile(r'url\(\s*["\']?\s*(?:https?:)?//', re.IGNORECASE),
+    re.compile(r'@import\s+["\']?\s*(?:https?:)?//', re.IGNORECASE),
+)
+
+
+class _InertJsonScriptStripper(HTMLParser):
+    """Strip character data only inside inert application/json script tags."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.parts: list[str] = []
+        self._skip_script_data = False
+
+    def _append_decoded_url_attrs(
+        self, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        for k, v in attrs:
+            if k is None or v is None:
+                continue
+            key = k.lower()
+            if key in {"src", "href", "srcset"}:
+                decoded = html.unescape(v).replace('"', " ")
+                self.parts.append(f' {key}="{decoded}"')
+            elif key == "style":
+                self.parts.append(f" {html.unescape(v)}")
+
+    def handle_starttag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        raw_tag = self.get_starttag_text()
+        self.parts.append(raw_tag if raw_tag is not None else f"<{tag}>")
+        self._append_decoded_url_attrs(attrs)
+        if tag.lower() == "script":
+            attr_map: dict[str, str] = {}
+            for k, v in attrs:
+                if k is None:
+                    continue
+                key = k.lower()
+                if key not in attr_map:
+                    attr_map[key] = html.unescape(v or "")
+            is_json = (
+                attr_map.get("type", "").strip().lower() == "application/json"
+            )
+            has_src = "src" in attr_map
+            self._skip_script_data = is_json and not has_src
+
+    def handle_startendtag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        raw_tag = self.get_starttag_text()
+        self.parts.append(raw_tag if raw_tag is not None else f"<{tag}/>")
+        self._append_decoded_url_attrs(attrs)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "script":
+            self._skip_script_data = False
+        self.parts.append(f"</{tag}>")
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip_script_data:
+            self.parts.append(data)
+
+    def handle_comment(self, data: str) -> None:
+        self.parts.append(f"<!--{data}-->")
+
+    def handle_decl(self, decl: str) -> None:
+        self.parts.append(f"<!{decl}>")
+
+    def handle_pi(self, data: str) -> None:
+        self.parts.append(f"<?{data}>")
+
+    def handle_entityref(self, name: str) -> None:
+        if not self._skip_script_data:
+            self.parts.append(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        if not self._skip_script_data:
+            self.parts.append(f"&#{name};")
+
+
+def _has_external_urls(html_text: str) -> bool:
+    """Return True if HTML contains any external CDN or network URL refs.
+
+    Uses ``HTMLParser`` to strip only the inner body of inert
+    ``type="application/json"`` script blocks without a ``src`` attribute,
+    while preserving opening tags and all executable script/DOM/CSS content.
+    """
+    stripper = _InertJsonScriptStripper()
+    stripper.feed(html_text)
+    stripper.close()
+    scrubbed = "".join(stripper.parts)
+    return any(pat.search(scrubbed) for pat in _EXTERNAL_URL_PATTERNS)
 
 
 def _check_non_empty_file(path_str: str) -> tuple[bool, Path, str]:
@@ -41,11 +144,15 @@ def verify_step_execution(
         if not ok:
             return VerificationResult(verified=False, message=err)
         checked.append(str(c_path))
-        lines = [
-            ln
-            for ln in c_path.read_text(encoding="utf-8").splitlines()
-            if ln.strip()
-        ]
+        try:
+            corpus_text = c_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            return VerificationResult(
+                verified=False,
+                message=f"Unreadable sanitized corpus artifact: {exc}",
+                checked_paths=checked,
+            )
+        lines = [ln for ln in corpus_text.split("\n") if ln.strip()]
         if not lines:
             return VerificationResult(
                 verified=False,
@@ -53,8 +160,19 @@ def verify_step_execution(
                 checked_paths=checked,
             )
         for ln in lines:
-            obj = json.loads(ln)
-            if "sha256" not in obj or "sanitized_text" not in obj:
+            try:
+                obj = json.loads(ln)
+            except (json.JSONDecodeError, ValueError, TypeError) as exc:
+                return VerificationResult(
+                    verified=False,
+                    message=f"Malformed sanitized corpus JSONL: {exc}",
+                    checked_paths=checked,
+                )
+            if (
+                not isinstance(obj, dict)
+                or "sha256" not in obj
+                or "sanitized_text" not in obj
+            ):
                 return VerificationResult(
                     verified=False,
                     message="Sanitized record missing sha256 or text.",
@@ -80,7 +198,7 @@ def verify_step_execution(
             checked.append(str(p_obj))
 
         a_path = Path(a_str)
-        if not a_path.exists():
+        if not a_path.exists() or not a_path.is_file():
             return VerificationResult(
                 verified=False,
                 message=f"Missing annotations file: {a_path}",
@@ -88,9 +206,23 @@ def verify_step_execution(
             )
         checked.append(str(a_path))
 
-        irr = IRRReport.model_validate_json(
-            Path(i_str).read_text(encoding="utf-8")
-        )
+        try:
+            irr = IRRReport.model_validate_json(
+                Path(i_str).read_text(encoding="utf-8")
+            )
+        except (
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            ValueError,
+            KeyError,
+            TypeError,
+        ) as exc:
+            return VerificationResult(
+                verified=False,
+                message=f"Malformed IRR report artifact: {exc}",
+                checked_paths=checked,
+            )
         if not (-1.0 <= irr.cohens_kappa <= 1.0):
             return VerificationResult(
                 verified=False,
@@ -99,19 +231,66 @@ def verify_step_execution(
             )
 
         docs_by_id: dict[str, str] = {}
-        for ln in Path(c_str).read_text(encoding="utf-8").splitlines():
-            if ln.strip():
-                rec = json.loads(ln)
-                docs_by_id[str(rec["doc_id"])] = str(rec["sanitized_text"])
+        try:
+            for ln in Path(c_str).read_text(encoding="utf-8").split("\n"):
+                if ln.strip():
+                    rec = json.loads(ln)
+                    docs_by_id[str(rec["doc_id"])] = str(rec["sanitized_text"])
+        except (
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            ValueError,
+            KeyError,
+            TypeError,
+        ) as exc:
+            return VerificationResult(
+                verified=False,
+                message=f"Malformed sanitized corpus artifact: {exc}",
+                checked_paths=checked,
+            )
 
-        ann_lines = [
-            ln
-            for ln in a_path.read_text(encoding="utf-8").splitlines()
-            if ln.strip()
-        ]
+        try:
+            ann_text = a_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            return VerificationResult(
+                verified=False,
+                message=f"Unreadable annotations artifact: {exc}",
+                checked_paths=checked,
+            )
+        ann_lines = [ln for ln in ann_text.split("\n") if ln.strip()]
         for ln in ann_lines:
-            ann = CodingAnnotation.model_validate_json(ln)
-            src_text = docs_by_id.get(ann.doc_id, "")
+            try:
+                ann = CodingAnnotation.model_validate_json(ln)
+            except (
+                json.JSONDecodeError,
+                ValueError,
+                KeyError,
+                TypeError,
+            ) as exc:
+                return VerificationResult(
+                    verified=False,
+                    message=f"Malformed qualitative annotation: {exc}",
+                    checked_paths=checked,
+                )
+            if ann.doc_id not in docs_by_id:
+                return VerificationResult(
+                    verified=False,
+                    message=(
+                        f"Annotation references unknown doc_id: {ann.doc_id}"
+                    ),
+                    checked_paths=checked,
+                )
+            src_text = docs_by_id[ann.doc_id]
+            if not (0 <= ann.start_char < ann.end_char <= len(src_text)):
+                return VerificationResult(
+                    verified=False,
+                    message=(
+                        f"Verbatim quote span [{ann.start_char}:{ann.end_char}]"
+                        f" out of bounds for {ann.doc_id} (len={len(src_text)})"
+                    ),
+                    checked_paths=checked,
+                )
             actual_slice = src_text[ann.start_char : ann.end_char]
             if actual_slice != ann.quote:
                 return VerificationResult(
@@ -142,13 +321,29 @@ def verify_step_execution(
                 return VerificationResult(verified=False, message=err)
             checked.append(str(p_obj))
 
-        graph = DiscourseGraph.model_validate_json(
-            Path(g_str).read_text(encoding="utf-8")
-        )
-        agents = [
-            SocialAgentProfile.model_validate(item)
-            for item in json.loads(Path(ag_str).read_text(encoding="utf-8"))
-        ]
+        try:
+            graph = DiscourseGraph.model_validate_json(
+                Path(g_str).read_text(encoding="utf-8")
+            )
+            raw_agents = json.loads(Path(ag_str).read_text(encoding="utf-8"))
+            if not isinstance(raw_agents, list):
+                raise ValueError("Grounded agents JSON must be a list.")
+            agents = [
+                SocialAgentProfile.model_validate(item) for item in raw_agents
+            ]
+        except (
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            ValueError,
+            KeyError,
+            TypeError,
+        ) as exc:
+            return VerificationResult(
+                verified=False,
+                message=f"Malformed discourse or agents artifact: {exc}",
+                checked_paths=checked,
+            )
         if not agents:
             return VerificationResult(
                 verified=False,
@@ -171,9 +366,23 @@ def verify_step_execution(
             return VerificationResult(verified=False, message=err)
         checked.append(str(s_path))
 
-        sim = SimulationComparisonResult.model_validate_json(
-            s_path.read_text(encoding="utf-8")
-        )
+        try:
+            sim = SimulationComparisonResult.model_validate_json(
+                s_path.read_text(encoding="utf-8")
+            )
+        except (
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            ValueError,
+            KeyError,
+            TypeError,
+        ) as exc:
+            return VerificationResult(
+                verified=False,
+                message=f"Malformed simulation artifact: {exc}",
+                checked_paths=checked,
+            )
         if len(sim.baseline_trajectory) != sim.ticks + 1 or len(
             sim.counterfactual_trajectory
         ) != sim.ticks + 1:
@@ -186,7 +395,8 @@ def verify_step_execution(
             verified=True,
             message=(
                 f"[✓] Verified twin-world trajectories "
-                f"(ΔPol={sim.delta_polarization:+.4f})"
+                f"({sim.dynamics_model.value}, "
+                f"ΔPol={sim.delta_polarization:+.4f})"
             ),
             checked_paths=checked,
         )
@@ -197,7 +407,14 @@ def verify_step_execution(
     if not ok:
         return VerificationResult(verified=False, message=err)
     checked.append(str(r_path))
-    content = r_path.read_text(encoding="utf-8")
+    try:
+        content = r_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        return VerificationResult(
+            verified=False,
+            message=f"Unreadable replication report artifact: {exc}",
+            checked_paths=checked,
+        )
     if "Cohen's Kappa" not in content or "Simulation" not in content:
         return VerificationResult(
             verified=False,
@@ -213,11 +430,28 @@ def verify_step_execution(
                 verified=False, message=err_e, checked_paths=checked
             )
         checked.append(str(e_path))
-        html_txt = e_path.read_text(encoding="utf-8")
-        if "<!DOCTYPE html>" not in html_txt:
+        try:
+            html_txt = e_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            return VerificationResult(
+                verified=False,
+                message=f"Unreadable observatory HTML artifact: {exc}",
+                checked_paths=checked,
+            )
+        if "<!DOCTYPE html>" not in html_txt and (
+            "<!doctype html>" not in html_txt
+        ):
             return VerificationResult(
                 verified=False,
                 message="Observatory HTML missing DOCTYPE header.",
+                checked_paths=checked,
+            )
+        if _has_external_urls(html_txt):
+            return VerificationResult(
+                verified=False,
+                message=(
+                    "Observatory HTML violates air-gapped zero-CDN invariant."
+                ),
                 checked_paths=checked,
             )
         return VerificationResult(
@@ -232,5 +466,85 @@ def verify_step_execution(
     return VerificationResult(
         verified=True,
         message=f"[✓] Verified replication report ({r_path.name})",
+        checked_paths=checked,
+    )
+
+
+def verify_evaluation_report(path: Path | str) -> VerificationResult:
+    """Independently verify a persisted evaluation_report.json artifact."""
+    ok, report_path, err = _check_non_empty_file(str(path))
+    if not ok:
+        return VerificationResult(verified=False, message=err)
+    checked = [str(report_path)]
+    try:
+        report = EvaluationReport.model_validate_json(
+            report_path.read_text(encoding="utf-8")
+        )
+    except Exception as exc:
+        return VerificationResult(
+            verified=False,
+            message=f"Invalid EvaluationReport JSON: {exc}",
+            checked_paths=checked,
+        )
+    if not (
+        0.0 <= report.macro_f1 <= 1.0
+        and 0.0 <= report.micro_f1 <= 1.0
+        and 0.0 <= report.span_grounding_fidelity <= 1.0
+        and -1.0 <= report.cohens_kappa <= 1.0
+        and -1.0 <= report.krippendorffs_alpha <= 1.0
+    ):
+        return VerificationResult(
+            verified=False,
+            message="EvaluationReport contains out-of-bounds metric values.",
+            checked_paths=checked,
+        )
+    return VerificationResult(
+        verified=True,
+        message=(
+            f"[✓] Verified evaluation report ({report_path.name}: "
+            f"Macro F1={report.macro_f1:.3f}, κ={report.cohens_kappa:.3f})"
+        ),
+        checked_paths=checked,
+    )
+
+
+def verify_ablation_result(path: Path | str) -> VerificationResult:
+    """Independently verify a persisted ablation_results.json artifact."""
+    ok, ablation_path, err = _check_non_empty_file(str(path))
+    if not ok:
+        return VerificationResult(verified=False, message=err)
+    checked = [str(ablation_path)]
+    try:
+        result = AblationResult.model_validate_json(
+            ablation_path.read_text(encoding="utf-8")
+        )
+    except Exception as exc:
+        return VerificationResult(
+            verified=False,
+            message=f"Invalid AblationResult JSON: {exc}",
+            checked_paths=checked,
+        )
+    if not result.cells:
+        return VerificationResult(
+            verified=False,
+            message="AblationResult contains zero experimental cells.",
+            checked_paths=checked,
+        )
+    expected_runs = len(result.cells) * len(result.spec.seeds)
+    if result.total_runs != expected_runs:
+        return VerificationResult(
+            verified=False,
+            message=(
+                f"AblationResult total_runs ({result.total_runs}) != "
+                f"cells * seeds ({expected_runs})."
+            ),
+            checked_paths=checked,
+        )
+    return VerificationResult(
+        verified=True,
+        message=(
+            f"[✓] Verified ablation results ({ablation_path.name}: "
+            f"{len(result.cells)} cells, {result.total_runs} runs)"
+        ),
         checked_paths=checked,
     )

@@ -32,6 +32,7 @@ class WorkflowOrchestrator:
         self.storage = storage or ProvenanceStorage()
         self.planner = planner or WorkflowPlanner()
         self.ui = ui or TerminalUI()
+        self.last_run_id: str | None = None
 
     @staticmethod
     def _should_confirm_step(step: WorkflowStep, auto_approve: bool) -> bool:
@@ -70,6 +71,7 @@ class WorkflowOrchestrator:
             topology=topology,
             seed=seed,
         )
+        self.last_run_id = run_record.run_id
         self.ui.show_plan(plan)
 
         for step in plan.steps:

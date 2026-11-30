@@ -4,13 +4,25 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import questionary
 import typer
 
+from agoraiq.ablation import run_ablation_study, write_ablation_result
+from agoraiq.codebook import (
+    default_css_codebook,
+    discover_inductive_codebook,
+    load_codebook,
+    run_dual_pass_coding,
+)
+from agoraiq.datasets import get_builtin_dataset, materialize_dataset
+from agoraiq.evaluation import evaluate_coding, write_evaluation_report
 from agoraiq.models import (
+    AblationExperimentSpec,
     ActionType,
+    DynamicsModel,
+    InterventionStrategy,
     IRRReport,
     NetworkTopology,
     RiskLevel,
@@ -19,11 +31,16 @@ from agoraiq.models import (
     WorkflowStep,
 )
 from agoraiq.orchestrator import WorkflowOrchestrator
+from agoraiq.pii import ingest_and_redact_corpus
 from agoraiq.planner import WorkflowPlanner
 from agoraiq.storage import ProvenanceStorage
-from agoraiq.tools import execute_step_action
+from agoraiq.tools import ParameterizedWorkflowPlanner, execute_step_action
 from agoraiq.ui import TerminalUI
-from agoraiq.verifier import verify_step_execution
+from agoraiq.verifier import (
+    verify_ablation_result,
+    verify_evaluation_report,
+    verify_step_execution,
+)
 
 app = typer.Typer(
     name="agora",
@@ -33,6 +50,8 @@ app = typer.Typer(
     ),
     add_completion=False,
 )
+
+_LOCALHOST_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
 
 _DEMO_DOCUMENTS: dict[str, str] = {
     "01_ai_governance_hearing.txt": (
@@ -88,6 +107,44 @@ def _build_storage() -> ProvenanceStorage:
     return ProvenanceStorage(db_path=env_db if env_db else None)
 
 
+def _build_extra_params(
+    *,
+    dataset: str | None = None,
+    codebook: Path | None = None,
+    inductive: bool = False,
+    dynamics: DynamicsModel = DynamicsModel.HEGSELMANN_KRAUSE,
+    intervention: InterventionStrategy = InterventionStrategy.FRAMING_SHOCK,
+    duration_ticks: int = 1,
+    rewire_bridges: int = 3,
+) -> dict[str, Any]:
+    """Validate and assemble v0.3.0 step parameters for pipeline execution."""
+    if dataset is not None:
+        get_builtin_dataset(dataset)
+    cb_str: str | None = None
+    if codebook is not None:
+        load_codebook(codebook)
+        cb_str = str(codebook.expanduser().resolve())
+
+    params: dict[str, Any] = {
+        "dynamics_model": dynamics.value,
+        "intervention_strategy": intervention.value,
+        "duration_ticks": duration_ticks,
+        "rewire_bridges": rewire_bridges,
+    }
+    if dataset is not None:
+        params["dataset_id"] = dataset
+    if cb_str is not None:
+        params["codebook_path"] = cb_str
+    if inductive:
+        params["inductive"] = True
+    return params
+
+
+def _parse_csv_tokens(raw: str) -> list[str]:
+    """Split a comma-separated CLI option into non-empty stripped tokens."""
+    return [tok.strip() for tok in raw.split(",") if tok.strip()]
+
+
 @app.callback(invoke_without_command=True)
 def main_callback(ctx: typer.Context) -> None:
     """Show welcome banner when `agora` is invoked with no subcommand."""
@@ -106,17 +163,45 @@ def run_cmd(
         Path,
         typer.Option("--dir", "-d", help="Fieldwork corpus directory."),
     ] = Path("."),
+    dataset: Annotated[
+        str | None,
+        typer.Option("--dataset", help="Built-in CSS dataset ID."),
+    ] = None,
+    codebook: Annotated[
+        Path | None,
+        typer.Option("--codebook", help="Custom JSON codebook path."),
+    ] = None,
+    inductive: Annotated[
+        bool,
+        typer.Option("--inductive", help="Discover inductive codebook."),
+    ] = False,
     topology: Annotated[
         NetworkTopology,
         typer.Option("--topology", "-t", help="Social network topology."),
     ] = NetworkTopology.ECHO_CHAMBER,
+    dynamics: Annotated[
+        DynamicsModel,
+        typer.Option("--dynamics", help="Opinion dynamics model."),
+    ] = DynamicsModel.HEGSELMANN_KRAUSE,
+    intervention: Annotated[
+        InterventionStrategy,
+        typer.Option("--intervention", help="Intervention strategy."),
+    ] = InterventionStrategy.FRAMING_SHOCK,
+    duration_ticks: Annotated[
+        int,
+        typer.Option("--duration-ticks", min=1, help="Intervention duration."),
+    ] = 1,
+    rewire_bridges: Annotated[
+        int,
+        typer.Option("--rewire-bridges", min=0, help="Bridge edges to add."),
+    ] = 3,
     seed: Annotated[
         int,
         typer.Option("--seed", "-s", help="Deterministic random seed."),
     ] = 42,
     ticks: Annotated[
         int,
-        typer.Option("--ticks", help="Simulation ticks."),
+        typer.Option("--ticks", min=1, help="Simulation ticks."),
     ] = 15,
     yes: Annotated[
         bool,
@@ -129,9 +214,25 @@ def run_cmd(
 ) -> None:
     """Execute the full 5-stage empirical-to-simulation CSS workflow."""
     ui = TerminalUI()
+    try:
+        extra_params = _build_extra_params(
+            dataset=dataset,
+            codebook=codebook,
+            inductive=inductive,
+            dynamics=dynamics,
+            intervention=intervention,
+            duration_ticks=duration_ticks,
+            rewire_bridges=rewire_bridges,
+        )
+    except Exception as exc:
+        ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
+
     orchestrator = WorkflowOrchestrator(
         storage=_build_storage(),
-        planner=WorkflowPlanner(force_offline=offline),
+        planner=ParameterizedWorkflowPlanner(
+            force_offline=offline, extra_params=extra_params
+        ),
         ui=ui,
     )
     status = orchestrator.execute_goal(
@@ -152,17 +253,45 @@ def demo_cmd(
         Path,
         typer.Option("--dir", "-d", help="Directory for demo sandbox corpus."),
     ] = Path("./agoraiq_demo_sandbox"),
+    dataset: Annotated[
+        str | None,
+        typer.Option("--dataset", help="Built-in CSS dataset ID."),
+    ] = None,
+    codebook: Annotated[
+        Path | None,
+        typer.Option("--codebook", help="Custom JSON codebook path."),
+    ] = None,
+    inductive: Annotated[
+        bool,
+        typer.Option("--inductive", help="Discover inductive codebook."),
+    ] = False,
     topology: Annotated[
         NetworkTopology,
         typer.Option("--topology", "-t", help="Social network topology."),
     ] = NetworkTopology.ECHO_CHAMBER,
+    dynamics: Annotated[
+        DynamicsModel,
+        typer.Option("--dynamics", help="Opinion dynamics model."),
+    ] = DynamicsModel.HEGSELMANN_KRAUSE,
+    intervention: Annotated[
+        InterventionStrategy,
+        typer.Option("--intervention", help="Intervention strategy."),
+    ] = InterventionStrategy.FRAMING_SHOCK,
+    duration_ticks: Annotated[
+        int,
+        typer.Option("--duration-ticks", min=1, help="Intervention duration."),
+    ] = 1,
+    rewire_bridges: Annotated[
+        int,
+        typer.Option("--rewire-bridges", min=0, help="Bridge edges to add."),
+    ] = 3,
     seed: Annotated[
         int,
         typer.Option("--seed", "-s", help="Deterministic random seed."),
     ] = 42,
     ticks: Annotated[
         int,
-        typer.Option("--ticks", help="Simulation ticks."),
+        typer.Option("--ticks", min=1, help="Simulation ticks."),
     ] = 15,
     yes: Annotated[
         bool,
@@ -176,10 +305,33 @@ def demo_cmd(
     """Provision 5 sample CSS transcripts and run the full pipeline."""
     ui = TerminalUI()
     ui.show_welcome()
-    sandbox_path = create_demo_corpus(directory.expanduser().resolve())
+    try:
+        extra_params = _build_extra_params(
+            dataset=dataset,
+            codebook=codebook,
+            inductive=inductive,
+            dynamics=dynamics,
+            intervention=intervention,
+            duration_ticks=duration_ticks,
+            rewire_bridges=rewire_bridges,
+        )
+    except Exception as exc:
+        ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    resolved_dir = directory.expanduser().resolve()
+    if dataset is not None:
+        resolved_dir.mkdir(parents=True, exist_ok=True)
+        materialize_dataset(dataset, resolved_dir)
+        sandbox_path = resolved_dir
+    else:
+        sandbox_path = create_demo_corpus(resolved_dir)
+
     orchestrator = WorkflowOrchestrator(
         storage=_build_storage(),
-        planner=WorkflowPlanner(force_offline=offline),
+        planner=ParameterizedWorkflowPlanner(
+            force_offline=offline, extra_params=extra_params
+        ),
         ui=ui,
     )
     status = orchestrator.execute_goal(
@@ -203,6 +355,18 @@ def code_cmd(
         Path,
         typer.Option("--dir", "-d", help="Fieldwork corpus directory."),
     ] = Path("."),
+    dataset: Annotated[
+        str | None,
+        typer.Option("--dataset", help="Built-in CSS dataset ID."),
+    ] = None,
+    codebook: Annotated[
+        Path | None,
+        typer.Option("--codebook", help="Custom JSON codebook path."),
+    ] = None,
+    inductive: Annotated[
+        bool,
+        typer.Option("--inductive", help="Discover inductive codebook."),
+    ] = False,
     offline: Annotated[
         bool,
         typer.Option("--offline", help="Force deterministic offline coder."),
@@ -210,8 +374,22 @@ def code_cmd(
 ) -> None:
     """Run PII redaction + dual-pass qualitative coding and Cohen's kappa."""
     ui = TerminalUI()
+    try:
+        extra_params = _build_extra_params(
+            dataset=dataset,
+            codebook=codebook,
+            inductive=inductive,
+        )
+    except Exception as exc:
+        ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
+
     target_str = str(directory.expanduser().resolve())
-    params = {"target_dir": target_str, "force_offline": offline}
+    params: dict[str, Any] = {
+        "target_dir": target_str,
+        "force_offline": offline,
+        **extra_params,
+    }
 
     s1 = WorkflowStep(
         step_id=1,
@@ -233,6 +411,8 @@ def code_cmd(
         out = execute_step_action(step)
         ver = verify_step_execution(step, out)
         ui.show_verification(step, ver)
+        if not ver.verified:
+            raise typer.Exit(code=1)
         if "irr_report" in out:
             ui.show_irr_summary(IRRReport.model_validate(out["irr_report"]))
 
@@ -247,9 +427,25 @@ def simulate_cmd(
         NetworkTopology,
         typer.Option("--topology", "-t", help="Social network topology."),
     ] = NetworkTopology.ECHO_CHAMBER,
+    dynamics: Annotated[
+        DynamicsModel,
+        typer.Option("--dynamics", help="Opinion dynamics model."),
+    ] = DynamicsModel.HEGSELMANN_KRAUSE,
+    intervention: Annotated[
+        InterventionStrategy,
+        typer.Option("--intervention", help="Intervention strategy."),
+    ] = InterventionStrategy.FRAMING_SHOCK,
+    duration_ticks: Annotated[
+        int,
+        typer.Option("--duration-ticks", min=1, help="Intervention duration."),
+    ] = 1,
+    rewire_bridges: Annotated[
+        int,
+        typer.Option("--rewire-bridges", min=0, help="Bridge edges to add."),
+    ] = 3,
     ticks: Annotated[
         int,
-        typer.Option("--ticks", help="Simulation ticks."),
+        typer.Option("--ticks", min=1, help="Simulation ticks."),
     ] = 15,
     seed: Annotated[
         int,
@@ -259,9 +455,13 @@ def simulate_cmd(
     """Compile grounded agents from a coded corpus and run twin-world ABSS."""
     ui = TerminalUI()
     target_str = str(directory.expanduser().resolve())
-    params = {
+    params: dict[str, Any] = {
         "target_dir": target_str,
         "topology": topology.value,
+        "dynamics_model": dynamics.value,
+        "intervention_strategy": intervention.value,
+        "duration_ticks": duration_ticks,
+        "rewire_bridges": rewire_bridges,
         "ticks": ticks,
         "seed": seed,
     }
@@ -285,12 +485,232 @@ def simulate_cmd(
         out = execute_step_action(step)
         ver = verify_step_execution(step, out)
         ui.show_verification(step, ver)
+        if not ver.verified:
+            raise typer.Exit(code=1)
         if "simulation_result" in out:
             ui.show_simulation_summary(
                 SimulationComparisonResult.model_validate(
                     out["simulation_result"]
                 )
             )
+
+
+@app.command("eval")
+def eval_cmd(
+    dataset: Annotated[
+        str | None,
+        typer.Option("--dataset", help="Built-in CSS dataset ID."),
+    ] = None,
+    directory: Annotated[
+        Path,
+        typer.Option("--dir", "-d", help="Corpus/output directory."),
+    ] = Path("."),
+    codebook: Annotated[
+        Path | None,
+        typer.Option("--codebook", help="Custom JSON codebook path."),
+    ] = None,
+    inductive: Annotated[
+        bool,
+        typer.Option("--inductive", help="Discover inductive codebook."),
+    ] = False,
+    offline: Annotated[
+        bool,
+        typer.Option(
+            "--offline/--live", help="Run deterministic offline eval."
+        ),
+    ] = True,
+    model: Annotated[
+        str | None,
+        typer.Option("--model", help="Optional LLM model override."),
+    ] = None,
+) -> None:
+    """Evaluate qualitative coding quality against gold labels & spans."""
+    ui = TerminalUI()
+    resolved_dir = directory.expanduser().resolve()
+    try:
+        if dataset is not None:
+            records = get_builtin_dataset(dataset)
+        else:
+            records = ingest_and_redact_corpus(resolved_dir)["records"]
+
+        if codebook is not None:
+            cb = load_codebook(codebook)
+        elif inductive:
+            cb = discover_inductive_codebook(
+                records, force_offline=offline, model=model
+            )
+        else:
+            cb = default_css_codebook()
+    except Exception as exc:
+        ui.console.print(f"[bold red]Evaluation failed:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    report = evaluate_coding(
+        records,
+        codebook=cb,
+        dataset_id=dataset,
+        force_offline=offline,
+        model=model,
+    )
+    out_dir = resolved_dir / "agoraiq_output"
+    written = write_evaluation_report(
+        report,
+        out_dir,
+        storage=_build_storage(),
+        target_directory=str(resolved_dir),
+    )
+    ver = verify_evaluation_report(written)
+    if not ver.verified:
+        ui.console.print(f"  [bold red]{ver.message}[/bold red]")
+        raise typer.Exit(code=1)
+    ui.console.print(f"  [bold green]{ver.message}[/bold green]")
+    ui.show_evaluation_summary(report)
+
+
+@app.command("ablate")
+def ablate_cmd(
+    dataset: Annotated[
+        str | None,
+        typer.Option("--dataset", help="Built-in CSS dataset ID."),
+    ] = None,
+    directory: Annotated[
+        Path,
+        typer.Option("--dir", "-d", help="Corpus/output directory."),
+    ] = Path("."),
+    seeds: Annotated[
+        str,
+        typer.Option("--seeds", help="Comma-separated random seeds."),
+    ] = "42,43,44",
+    topologies: Annotated[
+        str,
+        typer.Option(
+            "--topologies", help="Comma-separated network topologies."
+        ),
+    ] = "echo_chamber,watts_strogatz",
+    dynamics: Annotated[
+        str,
+        typer.Option("--dynamics", help="Comma-separated dynamics models."),
+    ] = "hegselmann_krause",
+    interventions: Annotated[
+        str,
+        typer.Option(
+            "--interventions", help="Comma-separated intervention strategies."
+        ),
+    ] = "framing_shock",
+    include_ungrounded: Annotated[
+        bool,
+        typer.Option(
+            "--include-ungrounded/--no-ungrounded",
+            help="Include ungrounded random-agent baseline.",
+        ),
+    ] = True,
+    ticks: Annotated[
+        int,
+        typer.Option("--ticks", min=1, help="Simulation ticks per run."),
+    ] = 15,
+    offline: Annotated[
+        bool,
+        typer.Option("--offline/--live", help="Force offline coding/sim."),
+    ] = True,
+) -> None:
+    """Run factorial multi-seed & grounded-vs-ungrounded ablation sweeps."""
+    ui = TerminalUI()
+    resolved_dir = directory.expanduser().resolve()
+    try:
+        seed_list = [int(tok) for tok in _parse_csv_tokens(seeds)]
+        topo_list = [
+            NetworkTopology(tok) for tok in _parse_csv_tokens(topologies)
+        ]
+        dyn_list = [DynamicsModel(tok) for tok in _parse_csv_tokens(dynamics)]
+        int_list = [
+            InterventionStrategy(tok)
+            for tok in _parse_csv_tokens(interventions)
+        ]
+        spec = AblationExperimentSpec(
+            seeds=seed_list,
+            topologies=topo_list,
+            dynamics_models=dyn_list,
+            intervention_strategies=int_list,
+            include_ungrounded_baseline=include_ungrounded,
+            ticks=ticks,
+        )
+        if dataset is not None:
+            records = get_builtin_dataset(dataset)
+        else:
+            records = ingest_and_redact_corpus(resolved_dir)["records"]
+    except Exception as exc:
+        ui.console.print(f"[bold red]Ablation failed:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    annotations, _ = run_dual_pass_coding(records, force_offline=offline)
+    result = run_ablation_study(
+        records, annotations, spec, force_offline=offline
+    )
+    out_dir = resolved_dir / "agoraiq_output"
+    written = write_ablation_result(
+        result,
+        out_dir,
+        storage=_build_storage(),
+        target_directory=str(resolved_dir),
+    )
+    ver = verify_ablation_result(written)
+    if not ver.verified:
+        ui.console.print(f"  [bold red]{ver.message}[/bold red]")
+        raise typer.Exit(code=1)
+    ui.console.print(f"  [bold green]{ver.message}[/bold green]")
+    ui.show_ablation_summary(result)
+
+
+@app.command("serve")
+def serve_cmd(
+    host: Annotated[
+        str,
+        typer.Option("--host", help="Bind host (localhost-only by default)."),
+    ] = "127.0.0.1",
+    port: Annotated[
+        int,
+        typer.Option("--port", min=1, max=65535, help="Bind TCP port."),
+    ] = 8765,
+    directory: Annotated[
+        Path,
+        typer.Option("--dir", "-d", help="Workspace root directory."),
+    ] = Path("."),
+    allow_remote: Annotated[
+        bool,
+        typer.Option(
+            "--allow-remote",
+            help="Explicitly allow binding to a non-localhost interface.",
+        ),
+    ] = False,
+) -> None:
+    """Launch the local interactive FastAPI Web Workbench."""
+    ui = TerminalUI()
+    if host not in _LOCALHOST_HOSTS and not allow_remote:
+        ui.console.print(
+            f"[bold red]Refusing to bind to non-localhost host '{host}' "
+            "without --allow-remote.[/bold red]\n"
+            "Use --host 127.0.0.1 (default) or pass --allow-remote explicitly."
+        )
+        raise typer.Exit(code=1)
+
+    try:
+        import uvicorn
+
+        from agoraiq.web.api import create_app
+    except ImportError as exc:
+        ui.console.print(
+            "[bold red]Web Workbench dependencies are not installed.[/bold red]"
+            '\nInstall them with: pip install "agoraiq[web]"'
+        )
+        raise typer.Exit(code=1) from exc
+
+    workspace = directory.expanduser().resolve()
+    web_app = create_app(storage=_build_storage(), workspace_root=workspace)
+    ui.console.print(
+        f"[bold medium_purple1]AgoraIQ Web Workbench[/bold medium_purple1] "
+        f"serving [cyan]http://{host}:{port}[/cyan] (workspace: {workspace})"
+    )
+    uvicorn.run(web_app, host=host, port=port)
 
 
 @app.command("wizard")
@@ -315,6 +735,9 @@ def wizard_cmd(
             "View provenance run history",
         ],
     ).ask()
+
+    if mode is None:
+        return
 
     if mode == "View provenance run history":
         ui.show_history(_build_storage().list_runs(limit=15))
@@ -372,13 +795,15 @@ def report_cmd(
     out = execute_step_action(step)
     ver = verify_step_execution(step, out)
     ui.show_verification(step, ver)
+    if not ver.verified:
+        raise typer.Exit(code=1)
 
 
 @app.command("history")
 def history_cmd(
     limit: Annotated[
         int,
-        typer.Option("--limit", "-n", help="Maximum runs to display."),
+        typer.Option("--limit", "-n", min=1, help="Maximum runs to display."),
     ] = 20,
 ) -> None:
     """Display auditable run history from the SQLite provenance ledger."""

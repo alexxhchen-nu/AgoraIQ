@@ -7,34 +7,147 @@ import json
 from pathlib import Path
 from typing import Any
 
-from agoraiq.codebook import default_css_codebook, run_dual_pass_coding
+from agoraiq.codebook import (
+    default_css_codebook,
+    discover_inductive_codebook,
+    load_codebook,
+    run_dual_pass_coding,
+)
+from agoraiq.datasets import materialize_dataset
 from agoraiq.discourse import build_discourse_graph
 from agoraiq.models import (
     ActionType,
     CodingAnnotation,
     DiscourseGraph,
+    DynamicsModel,
     InterventionSpec,
+    InterventionStrategy,
     IRRReport,
     NetworkTopology,
     SimulationComparisonResult,
     SocialAgentProfile,
+    WorkflowPlan,
     WorkflowStep,
 )
 from agoraiq.pii import ingest_and_redact_corpus
+from agoraiq.planner import WorkflowPlanner
 from agoraiq.report_html import render_observatory_html
-from agoraiq.simulator import compile_grounded_agents, run_social_simulation
+from agoraiq.simulator import (
+    compile_grounded_agents,
+    default_intervention,
+    run_social_simulation,
+)
+
+
+class ParameterizedWorkflowPlanner(WorkflowPlanner):
+    """WorkflowPlanner subclass that propagates v0.3.0 step parameters."""
+
+    def __init__(
+        self,
+        force_offline: bool = False,
+        extra_params: dict[str, Any] | None = None,
+    ) -> None:
+        """Initialize planner with optional v0.3.0 parameter overrides."""
+        super().__init__(force_offline=force_offline)
+        self.extra_params: dict[str, Any] = {
+            k: v for k, v in (extra_params or {}).items() if v is not None
+        }
+
+    def create_plan(
+        self,
+        goal: str,
+        target_directory: Path | str,
+        topology: str = "echo_chamber",
+        seed: int = 42,
+        ticks: int = 15,
+    ) -> WorkflowPlan:
+        """Create a 5-stage plan and inject v0.3.0 parameters on each step."""
+        plan = super().create_plan(
+            goal=goal,
+            target_directory=target_directory,
+            topology=topology,
+            seed=seed,
+            ticks=ticks,
+        )
+        if self.extra_params:
+            for step in plan.steps:
+                step.parameters.update(self.extra_params)
+        return plan
+
+
+def build_intervention_from_params(
+    params: dict[str, Any],
+    ticks: int,
+) -> InterventionSpec | None:
+    """Build an InterventionSpec from step or API parameters, or None."""
+    raw_int = params.get("intervention")
+    base = default_intervention(ticks=ticks)
+    if isinstance(raw_int, dict):
+        merged = base.model_dump()
+        merged.update({k: v for k, v in raw_int.items() if v is not None})
+        if "strategy" in raw_int and "name" not in raw_int:
+            strat = InterventionStrategy(str(raw_int["strategy"]))
+            merged["name"] = strat.value.replace("_", " ").title()
+        return InterventionSpec.model_validate(merged)
+
+    strat_raw = params.get("intervention_strategy")
+    if strat_raw is None and isinstance(raw_int, str):
+        strat_raw = raw_int
+    dur_raw = params.get("duration_ticks")
+    bridges_raw = params.get("rewire_bridges")
+
+    has_custom = (
+        strat_raw is not None
+        or (dur_raw is not None and int(dur_raw) != 1)
+        or (bridges_raw is not None and int(bridges_raw) != 3)
+    )
+    if not has_custom:
+        return None
+
+    strategy = (
+        InterventionStrategy(str(strat_raw))
+        if strat_raw is not None
+        else InterventionStrategy.FRAMING_SHOCK
+    )
+    duration = int(dur_raw) if dur_raw is not None else base.duration_ticks
+    bridges = (
+        int(bridges_raw) if bridges_raw is not None else base.rewire_bridges
+    )
+    updates: dict[str, Any] = {
+        "strategy": strategy,
+        "duration_ticks": duration,
+        "rewire_bridges": bridges,
+    }
+    if strategy != InterventionStrategy.FRAMING_SHOCK:
+        updates["name"] = strategy.value.replace("_", " ").title()
+    return base.model_copy(update=updates)
 
 
 def resolve_collision_safe_path(path: Path) -> Path:
     """Return path if unused, otherwise append _1, _2, ... before suffix."""
-    if not path.exists():
+    if not (path.exists() or path.is_symlink()):
         return path
     counter = 1
     while True:
         candidate = path.with_name(f"{path.stem}_{counter}{path.suffix}")
-        if not candidate.exists():
+        if not (candidate.exists() or candidate.is_symlink()):
             return candidate
         counter += 1
+
+
+def _artifact_suffix_index(path: Path, stem: str) -> int:
+    """Return numeric _N suffix index for deterministic tie-breaking."""
+    if path.stem == stem:
+        return 0
+    return int(path.stem.removeprefix(f"{stem}_"))
+
+
+def _artifact_mtime_ns(path: Path) -> int:
+    """Return artifact mtime in ns without failing on dangling symlinks."""
+    try:
+        return path.lstat().st_mtime_ns
+    except OSError:
+        return -1
 
 
 def _latest_matching_artifact(output_dir: Path, base_filename: str) -> Path:
@@ -42,13 +155,9 @@ def _latest_matching_artifact(output_dir: Path, base_filename: str) -> Path:
     exact = output_dir / base_filename
     stem = exact.stem
     suffix = exact.suffix
-    candidates = sorted(
-        output_dir.glob(f"{stem}*{suffix}"),
-        key=lambda p: p.stat().st_mtime_ns,
-    )
     valid = [
         p
-        for p in candidates
+        for p in output_dir.glob(f"{stem}*{suffix}")
         if p.name == base_filename
         or (
             p.stem.startswith(f"{stem}_")
@@ -56,6 +165,12 @@ def _latest_matching_artifact(output_dir: Path, base_filename: str) -> Path:
         )
     ]
     if valid:
+        valid.sort(
+            key=lambda p: (
+                _artifact_mtime_ns(p),
+                _artifact_suffix_index(p, stem),
+            )
+        )
         return valid[-1]
     return exact
 
@@ -73,20 +188,36 @@ def preview_step_action(step: WorkflowStep) -> list[str]:
 
     if step.action_type == ActionType.INGEST_AND_REDACT:
         dest = resolve_collision_safe_path(out_dir / "sanitized_corpus.jsonl")
-        return [
-            f"Read fieldwork text documents from: {target_dir}",
-            "Preserve raw primary files untouched (strictly non-destructive)",
-            "Redact emails, phone numbers, personal IDs, and social handles",
-            f"Write sanitized JSONL + SHA-256 hashes to: {dest.name}",
-        ]
+        ds_id = step.parameters.get("dataset_id")
+        lines = [f"Read fieldwork text documents from: {target_dir}"]
+        if ds_id:
+            lines.append(
+                f"Materialize built-in CSS dataset '{ds_id}' if absent"
+            )
+        lines.extend(
+            [
+                "Preserve raw primary files untouched (non-destructive)",
+                "Redact emails, phones, personal IDs, and social handles",
+                f"Write sanitized JSONL + SHA-256 hashes to: {dest.name}",
+            ]
+        )
+        return lines
 
     if step.action_type == ActionType.QUALITATIVE_CODING:
         ann_dest = resolve_collision_safe_path(
             out_dir / "qualitative_annotations.jsonl"
         )
         irr_dest = resolve_collision_safe_path(out_dir / "irr_report.json")
+        mode_line = "Run independent dual-pass coding (Coder A & Coder B)"
+        if step.parameters.get("codebook_path"):
+            cb_name = Path(str(step.parameters["codebook_path"])).name
+            mode_line = f"Run dual-pass coding with custom codebook: {cb_name}"
+        elif step.parameters.get("inductive"):
+            mode_line = (
+                "Discover inductive codebook & run dual-pass qualitative coding"
+            )
         return [
-            "Run independent dual-pass coding (Coder A & Coder B)",
+            mode_line,
             "Enforce exact character-span offsets and verbatim quote checks",
             "Compute macro and per-code Cohen's kappa + adjudication flags",
             f"Write {ann_dest.name} and {irr_dest.name} in {out_dir.name}/",
@@ -107,12 +238,18 @@ def preview_step_action(step: WorkflowStep) -> list[str]:
         topo = step.parameters.get("topology", "echo_chamber")
         seed = step.parameters.get("seed", 42)
         ticks = step.parameters.get("ticks", 15)
+        dyn = step.parameters.get(
+            "dynamics_model", DynamicsModel.HEGSELMANN_KRAUSE.value
+        )
+        strat = step.parameters.get(
+            "intervention_strategy", InterventionStrategy.FRAMING_SHOCK.value
+        )
         s_dest = resolve_collision_safe_path(
             out_dir / "simulation_results.json"
         )
         return [
             f"Construct '{topo}' social network topology (seed={seed})",
-            f"Run {ticks}-tick Baseline vs. Counterfactual twin-world dynamics",
+            f"Run {ticks}-tick twin-world simulation ({dyn} / {strat})",
             "Measure polarization index, opinion std, and ΔPolarization",
             f"Write twin-world trajectories to: {s_dest.name}",
         ]
@@ -124,11 +261,16 @@ def preview_step_action(step: WorkflowStep) -> list[str]:
     ]
 
 
+def _escape_jsonl_line(line: str) -> str:
+    """Escape Unicode line/paragraph separators so JSONL stays single-line."""
+    return line.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
 def _load_jsonl(path: Path) -> list[dict[str, Any]]:
     """Read newline-delimited JSON objects from disk."""
     lines = [
         line.strip()
-        for line in path.read_text(encoding="utf-8").splitlines()
+        for line in path.read_text(encoding="utf-8").split("\n")
         if line.strip()
     ]
     return [json.loads(line) for line in lines]
@@ -204,10 +346,13 @@ def _render_replication_markdown(
             "## 4. Seeded Twin-World Social Simulation",
             "",
             f"- **Topology**: `{sim.topology.value}`",
+            f"- **Dynamics Model**: `{sim.dynamics_model.value}`",
             f"- **Random Seed**: `{sim.seed}`",
             f"- **Ticks**: `{sim.ticks}`",
             f"- **Intervention**: *{sim.intervention.name}* "
-            f"(tick {sim.intervention.target_tick})",
+            f"(strategy=`{sim.intervention.strategy.value}`, "
+            f"tick={sim.intervention.target_tick}, "
+            f"duration={sim.intervention.duration_ticks})",
             f"- **Summary**: {sim.summary}",
             "",
             "| Condition | Tick 0 Pol. | Final Pol. | Final Mean Opinion | "
@@ -236,13 +381,19 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
     seed = int(step.parameters.get("seed", 42))
 
     if step.action_type == ActionType.INGEST_AND_REDACT:
+        ds_id = step.parameters.get("dataset_id")
+        if ds_id:
+            target_dir.mkdir(parents=True, exist_ok=True)
+            if not (target_dir / f"{ds_id}.jsonl").exists():
+                materialize_dataset(str(ds_id), target_dir)
         ingested = ingest_and_redact_corpus(target_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         corpus_path = resolve_collision_safe_path(
             out_dir / "sanitized_corpus.jsonl"
         )
         jsonl_body = "\n".join(
-            json.dumps(rec, ensure_ascii=False) for rec in ingested["records"]
+            _escape_jsonl_line(json.dumps(rec, ensure_ascii=False))
+            for rec in ingested["records"]
         )
         corpus_path.write_text(jsonl_body + "\n", encoding="utf-8")
         return {
@@ -262,13 +413,37 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             out_dir, "sanitized_corpus.jsonl"
         )
         if not corpus_path.exists():
+            ds_id = step.parameters.get("dataset_id")
+            if ds_id:
+                target_dir.mkdir(parents=True, exist_ok=True)
+                if not (target_dir / f"{ds_id}.jsonl").exists():
+                    materialize_dataset(str(ds_id), target_dir)
             ingested = ingest_and_redact_corpus(target_dir)
             corpus_path.write_text(
-                "\n".join(json.dumps(r) for r in ingested["records"]) + "\n",
+                "\n".join(
+                    _escape_jsonl_line(json.dumps(r, ensure_ascii=False))
+                    for r in ingested["records"]
+                )
+                + "\n",
                 encoding="utf-8",
             )
         records = _load_jsonl(corpus_path)
-        codebook = default_css_codebook()
+        cb_path = step.parameters.get("codebook_path")
+        inductive = bool(step.parameters.get("inductive", False))
+        if cb_path:
+            codebook = load_codebook(Path(str(cb_path)))
+        elif inductive:
+            codebook = discover_inductive_codebook(
+                records, force_offline=force_offline
+            )
+            ind_path = resolve_collision_safe_path(
+                out_dir / "inductive_codebook.json"
+            )
+            ind_path.write_text(
+                codebook.model_dump_json(indent=2) + "\n", encoding="utf-8"
+            )
+        else:
+            codebook = default_css_codebook()
         annotations, irr_report = run_dual_pass_coding(
             records, codebook=codebook, force_offline=force_offline
         )
@@ -276,7 +451,9 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
         ann_path = resolve_collision_safe_path(
             out_dir / "qualitative_annotations.jsonl"
         )
-        ann_lines = "\n".join(a.model_dump_json() for a in annotations)
+        ann_lines = "\n".join(
+            _escape_jsonl_line(a.model_dump_json()) for a in annotations
+        )
         ann_path.write_text(
             (ann_lines + "\n") if ann_lines else "", encoding="utf-8"
         )
@@ -373,12 +550,13 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
         topo_str = str(step.parameters.get("topology", "echo_chamber"))
         topology = NetworkTopology(topo_str)
         ticks = int(step.parameters.get("ticks", 15))
-        raw_int = step.parameters.get("intervention")
-        intervention = (
-            InterventionSpec.model_validate(raw_int)
-            if isinstance(raw_int, dict)
-            else None
+        dyn_str = str(
+            step.parameters.get(
+                "dynamics_model", DynamicsModel.HEGSELMANN_KRAUSE.value
+            )
         )
+        dynamics_model = DynamicsModel(dyn_str)
+        intervention = build_intervention_from_params(step.parameters, ticks)
 
         sim_result = run_social_simulation(
             agents=agents,
@@ -387,6 +565,7 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             seed=seed,
             intervention=intervention,
             force_offline=force_offline,
+            dynamics_model=dynamics_model,
         )
         sim_path = resolve_collision_safe_path(
             out_dir / "simulation_results.json"
@@ -434,6 +613,23 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
     )
     report_path.write_text(report_md, encoding="utf-8")
 
+    ablation_path = _latest_matching_artifact(out_dir, "ablation_results.json")
+    ablation_data: Any = None
+    if ablation_path.exists():
+        try:
+            ablation_data = json.loads(
+                ablation_path.read_text(encoding="utf-8")
+            )
+        except (json.JSONDecodeError, OSError):
+            ablation_data = None
+    eval_path = _latest_matching_artifact(out_dir, "evaluation_report.json")
+    eval_data: Any = None
+    if eval_path.exists():
+        try:
+            eval_data = json.loads(eval_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            eval_data = None
+
     obs_html = render_observatory_html(
         corpus_records=corpus_records,
         annotations=annotations,
@@ -441,6 +637,8 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
         graph=graph,
         agents=agents,
         sim=sim,
+        ablation=ablation_data,
+        evaluation=eval_data,
     )
     explorer_path = resolve_collision_safe_path(out_dir / "explorer.html")
     explorer_path.write_text(obs_html, encoding="utf-8")

@@ -1,0 +1,162 @@
+"""Pydantic v2 request/response DTOs for the AgoraIQ Web Workbench API."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from agoraiq.models import (
+    DynamicsModel,
+    InterventionStrategy,
+    NetworkTopology,
+)
+
+
+class HealthResponse(BaseModel):
+    """Response payload for GET /api/health."""
+
+    version: str
+    offline_default: bool = True
+    has_llm_key: bool
+    workspace: str
+
+
+class IngestDatasetRequest(BaseModel):
+    """Request payload for POST /api/datasets/ingest."""
+
+    dataset_id: str | None = None
+    target_directory: str | None = None
+    structured: bool = True
+
+
+class IngestDatasetResponse(BaseModel):
+    """Summary returned after ingesting a dataset or local corpus."""
+
+    dataset_id: str | None = None
+    target_directory: str
+    doc_count: int = Field(ge=0)
+    total_redactions: int = Field(ge=0)
+    redaction_counts: dict[str, int] = Field(default_factory=dict)
+    sample_doc_ids: list[str] = Field(default_factory=list)
+
+
+class InterventionPayload(BaseModel):
+    """Optional nested intervention parameters for simulation/run APIs."""
+
+    name: str | None = None
+    strategy: InterventionStrategy = InterventionStrategy.FRAMING_SHOCK
+    target_tick: int | None = Field(default=None, ge=1)
+    opinion_shift: float | None = Field(default=None, ge=-1.0, le=1.0)
+    confidence_boost: float | None = Field(default=None, ge=0.0, le=0.5)
+    target_fraction: float | None = Field(default=None, ge=0.0, le=1.0)
+    duration_ticks: int = Field(default=1, ge=1)
+    rewire_bridges: int = Field(default=3, ge=0)
+    description: str | None = None
+
+
+class RunRequest(BaseModel):
+    """Request payload for POST /api/runs."""
+
+    goal: str = Field(
+        default="Web Workbench CSS empirical-to-simulation study",
+        min_length=1,
+    )
+    dataset_id: str | None = None
+    target_directory: str | None = None
+    codebook_path: str | None = None
+    inductive: bool = False
+    topology: NetworkTopology = NetworkTopology.ECHO_CHAMBER
+    dynamics_model: DynamicsModel = DynamicsModel.HEGSELMANN_KRAUSE
+    intervention_strategy: InterventionStrategy | None = None
+    intervention: InterventionPayload | None = None
+    duration_ticks: int = Field(default=1, ge=1)
+    rewire_bridges: int = Field(default=3, ge=0)
+    ticks: int = Field(default=15, ge=1)
+    seed: int = 42
+    offline: bool = True
+
+
+class SimulatePreviewRequest(BaseModel):
+    """Request payload for POST /api/simulate/preview."""
+
+    dataset_id: str | None = None
+    target_directory: str | None = None
+    topology: NetworkTopology = NetworkTopology.ECHO_CHAMBER
+    dynamics_model: DynamicsModel = DynamicsModel.HEGSELMANN_KRAUSE
+    intervention_strategy: InterventionStrategy | None = None
+    intervention: InterventionPayload | None = None
+    duration_ticks: int = Field(default=1, ge=1)
+    rewire_bridges: int = Field(default=3, ge=0)
+    ticks: int = Field(default=15, ge=1)
+    seed: int = 42
+    offline: bool = True
+
+
+class CompareBranchSpec(BaseModel):
+    """Branch configuration for side-by-side simulation comparison."""
+
+    label: str | None = None
+    topology: NetworkTopology | None = None
+    dynamics_model: DynamicsModel | None = None
+    intervention_strategy: InterventionStrategy | None = None
+    intervention: InterventionPayload | None = None
+    duration_ticks: int = Field(default=1, ge=1)
+    rewire_bridges: int = Field(default=3, ge=0)
+
+
+class CompareRequest(BaseModel):
+    """Request payload for POST /api/compare (supports run_ids OR branches)."""
+
+    run_ids: list[str] | None = None
+    dataset_id: str | None = None
+    target_directory: str | None = None
+    topology: NetworkTopology = NetworkTopology.ECHO_CHAMBER
+    ticks: int = Field(default=15, ge=1)
+    seed: int = 42
+    left: CompareBranchSpec | None = None
+    right: CompareBranchSpec | None = None
+
+
+class AblationRequest(BaseModel):
+    """Request payload for POST /api/ablation."""
+
+    dataset_id: str | None = None
+    target_directory: str | None = None
+    seeds: list[int] = Field(
+        default_factory=lambda: [42, 43], min_length=1
+    )
+    topologies: list[NetworkTopology] = Field(
+        default_factory=lambda: [NetworkTopology.ECHO_CHAMBER],
+        min_length=1,
+    )
+    dynamics_models: list[DynamicsModel] = Field(
+        default_factory=lambda: [DynamicsModel.HEGSELMANN_KRAUSE],
+        min_length=1,
+    )
+    intervention_strategies: list[InterventionStrategy] = Field(
+        default_factory=lambda: [InterventionStrategy.FRAMING_SHOCK],
+        min_length=1,
+    )
+    include_ungrounded_baseline: bool = True
+    ticks: int = Field(default=10, ge=1)
+    offline: bool = True
+
+
+class EvalRequest(BaseModel):
+    """Request payload for POST /api/eval."""
+
+    dataset_id: str | None = None
+    target_directory: str | None = None
+    codebook_path: str | None = None
+    inductive: bool = False
+    offline: bool = True
+    model: str | None = None
+
+
+class CompareRunsSummary(BaseModel):
+    """Response payload for stored-run comparison mode."""
+
+    mode: str = "runs"
+    runs: list[dict[str, Any]]
+    delta_polarization_spread: float | None = None

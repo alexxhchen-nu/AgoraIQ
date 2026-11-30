@@ -331,3 +331,181 @@ def test_cli_commands_end_to_end(
     res_hist = runner.invoke(app, ["history", "--limit", "5"])
     assert res_hist.exit_code == 0, res_hist.stdout
     assert "echo_chamber" in res_hist.stdout
+
+
+def test_cli_v030_flags_eval_ablate_report_and_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """v0.3.0 CLI commands eval, ablate, report, and new flags work cleanly."""
+    import json
+
+    from agoraiq.codebook import default_css_codebook
+    from agoraiq.models import AblationResult, EvaluationReport
+
+    runner = CliRunner()
+    db_path = tmp_path / "cli_v030.db"
+    monkeypatch.setenv("AGORAIQ_DB_PATH", str(db_path))
+
+    # Custom codebook JSON
+    cb_path = tmp_path / "custom_cb.json"
+    cb_path.write_text(
+        default_css_codebook().model_dump_json(indent=2), encoding="utf-8"
+    )
+
+    # `agora run` with v0.3.0 flags
+    run_dir = tmp_path / "v030_run"
+    res_run = runner.invoke(
+        app,
+        [
+            "run",
+            "Evaluate housing frames under backfire dynamics",
+            "--dir",
+            str(run_dir),
+            "--dataset",
+            "civic_housing_survey",
+            "--codebook",
+            str(cb_path),
+            "--dynamics",
+            "backfire_polarization",
+            "--intervention",
+            "bridge_tie_injection",
+            "--duration-ticks",
+            "2",
+            "--rewire-bridges",
+            "4",
+            "--ticks",
+            "5",
+            "--yes",
+            "--offline",
+        ],
+    )
+    assert res_run.exit_code == 0, res_run.stdout
+    explorer = run_dir / "agoraiq_output" / "explorer.html"
+    assert explorer.exists()
+    assert "backfire_polarization" in explorer.read_text(encoding="utf-8")
+
+    # `agora report` collision-safety
+    res_rep = runner.invoke(app, ["report", "--dir", str(run_dir)])
+    assert res_rep.exit_code == 0, res_rep.stdout
+    assert (run_dir / "agoraiq_output" / "explorer_1.html").exists()
+
+    # `agora code` with --inductive and invalid codebook error
+    ind_dir = tmp_path / "ind_dir"
+    create_demo_corpus(ind_dir)
+    res_ind = runner.invoke(
+        app, ["code", "--dir", str(ind_dir), "--inductive", "--offline"]
+    )
+    assert res_ind.exit_code == 0, res_ind.stdout
+    assert (ind_dir / "agoraiq_output" / "inductive_codebook.json").exists()
+
+    bad_cb = tmp_path / "bad_cb.json"
+    bad_cb.write_text("{broken json", encoding="utf-8")
+    res_bad_cb = runner.invoke(
+        app, ["code", "--dir", str(ind_dir), "--codebook", str(bad_cb)]
+    )
+    assert res_bad_cb.exit_code != 0
+
+    # `agora simulate` with --dynamics & --intervention
+    res_sim = runner.invoke(
+        app,
+        [
+            "simulate",
+            "--dir",
+            str(ind_dir),
+            "--dynamics",
+            "friedkin_johnsen",
+            "--intervention",
+            "hub_inoculation",
+            "--ticks",
+            "5",
+        ],
+    )
+    assert res_sim.exit_code == 0, res_sim.stdout
+    sim_json = json.loads(
+        (ind_dir / "agoraiq_output" / "simulation_results.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert sim_json["dynamics_model"] == "friedkin_johnsen"
+    assert sim_json["intervention"]["strategy"] == "hub_inoculation"
+
+    # `agora eval` valid & unknown dataset error
+    eval_dir = tmp_path / "eval_out"
+    res_eval = runner.invoke(
+        app,
+        [
+            "eval",
+            "--dataset",
+            "municipal_ai_hearings",
+            "--dir",
+            str(eval_dir),
+            "--offline",
+        ],
+    )
+    assert res_eval.exit_code == 0, res_eval.stdout
+    eval_file = eval_dir / "agoraiq_output" / "evaluation_report.json"
+    assert eval_file.exists()
+    EvaluationReport.model_validate_json(eval_file.read_text(encoding="utf-8"))
+
+    bad_eval_dir = tmp_path / "bad_eval"
+    res_bad_eval = runner.invoke(
+        app,
+        [
+            "eval",
+            "--dataset",
+            "nonexistent_dataset_xyz",
+            "--dir",
+            str(bad_eval_dir),
+        ],
+    )
+    assert res_bad_eval.exit_code != 0
+    assert not (
+        bad_eval_dir / "agoraiq_output" / "evaluation_report.json"
+    ).exists()
+
+    # `agora ablate` valid & invalid dynamics error
+    abl_dir = tmp_path / "abl_out"
+    res_abl = runner.invoke(
+        app,
+        [
+            "ablate",
+            "--dataset",
+            "climate_grid_forum",
+            "--dir",
+            str(abl_dir),
+            "--seeds",
+            "42,43",
+            "--topologies",
+            "echo_chamber",
+            "--dynamics",
+            "hegselmann_krause",
+            "--interventions",
+            "framing_shock",
+            "--ticks",
+            "5",
+        ],
+    )
+    assert res_abl.exit_code == 0, res_abl.stdout
+    abl_file = abl_dir / "agoraiq_output" / "ablation_results.json"
+    assert abl_file.exists()
+    AblationResult.model_validate_json(abl_file.read_text(encoding="utf-8"))
+
+    res_bad_abl = runner.invoke(
+        app,
+        [
+            "ablate",
+            "--dataset",
+            "climate_grid_forum",
+            "--dir",
+            str(abl_dir),
+            "--dynamics",
+            "invalid_dynamics_xyz",
+        ],
+    )
+    assert res_bad_abl.exit_code != 0
+
+    # Verify SQLite recorded both evaluation & ablation experiments
+    storage = ProvenanceStorage(db_path=db_path)
+    kinds = {e["kind"] for e in storage.list_experiments()}
+    assert {"evaluation", "ablation"}.issubset(kinds)
+

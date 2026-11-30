@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgoraIQ v0.3.0 — Local Research Workbench</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <h1>AgoraIQ</h1>
+        <span class="tag" id="version-badge">v0.3.0</span>
+        <span class="tag tag-meta" id="mode-badge">LOCAL AIR-GAPPED</span>
+      </div>
+      <div class="kpi-strip">
+        <span>Workspace: <strong id="workspace-label">loading...</strong></span>
+        <span>LLM Key: <strong id="llm-key-label">checking...</strong></span>
+        <span>Runs: <strong id="runs-count-label">0</strong></span>
+      </div>
+    </header>
+
+    <nav class="workbench-bar" aria-label="Workbench Views">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="studio">1. Studio &amp; Runner</button>
+        <button class="tab-btn" data-tab="observatory">2. Twin-World Preview</button>
+        <button class="tab-btn" data-tab="lab">3. Ablation &amp; Eval Lab</button>
+        <button class="tab-btn" data-tab="compare">4. Compare &amp; Export</button>
+      </div>
+      <div class="actions-row">
+        <button class="exp-btn" id="refresh-all-btn">Refresh Ledger</button>
+      </div>
+    </nav>
+
+    <section id="tab-studio" class="panel active">
+      <div class="grid-2">
+        <div class="card-box">
+          <h2 class="panel-title">Built-In Empirical CSS Datasets</h2>
+          <div id="datasets-table-host" class="empty-state">Loading datasets...</div>
+        </div>
+        <div class="card-box">
+          <h2 class="panel-title">Run Full 5-Stage Pipeline</h2>
+          <div class="form-grid">
+            <label class="field">
+              Dataset
+              <select id="run-dataset"></select>
+            </label>
+            <label class="field">
+              Topology
+              <select id="run-topology">
+                <option value="echo_chamber">echo_chamber</option>
+                <option value="watts_strogatz">watts_strogatz</option>
+                <option value="barabasi_albert">barabasi_albert</option>
+                <option value="complete">complete</option>
+              </select>
+            </label>
+            <label class="field">
+              Dynamics Model
+              <select id="run-dynamics">
+                <option value="hegselmann_krause">hegselmann_krause</option>
+                <option value="deffuant_weisbuch">deffuant_weisbuch</option>
+                <option value="friedkin_johnsen">friedkin_johnsen</option>
+                <option value="backfire_polarization">backfire_polarization</option>
+              </select>
+            </label>
+            <label class="field">
+              Intervention
+              <select id="run-intervention">
+                <option value="framing_shock">framing_shock</option>
+                <option value="bridge_tie_injection">bridge_tie_injection</option>
+                <option value="hub_inoculation">hub_inoculation</option>
+                <option value="norm_broadcast">norm_broadcast</option>
+              </select>
+            </label>
+            <label class="field">
+              Ticks
+              <input id="run-ticks" type="number" min="1" max="100" value="12" />
+            </label>
+            <label class="field">
+              Seed
+              <input id="run-seed" type="number" value="42" />
+            </label>
+          </div>
+          <div class="actions-row">
+            <button class="primary-btn" id="launch-run-btn">Execute Verified Pipeline</button>
+            <span class="status-line" id="run-status">Ready (deterministic offline default).</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h2 class="panel-title">Provenance Run Ledger</h2>
+        <div id="runs-table-host" class="empty-state">No runs recorded yet.</div>
+      </div>
+    </section>
+
+    <section id="tab-observatory" class="panel">
+      <div class="card-box">
+        <h2 class="panel-title">Interactive Twin-World Simulation Preview</h2>
+        <div class="form-grid">
+          <label class="field">
+            Dataset
+            <select id="prev-dataset"></select>
+          </label>
+          <label class="field">
+            Topology
+            <select id="prev-topology">
+              <option value="echo_chamber">echo_chamber</option>
+              <option value="watts_strogatz">watts_strogatz</option>
+              <option value="barabasi_albert">barabasi_albert</option>
+              <option value="complete">complete</option>
+            </select>
+          </label>
+          <label class="field">
+            Dynamics Model
+            <select id="prev-dynamics">
+              <option value="hegselmann_krause">hegselmann_krause</option>
+              <option value="deffuant_weisbuch">deffuant_weisbuch</option>
+              <option value="friedkin_johnsen">friedkin_johnsen</option>
+              <option value="backfire_polarization">backfire_polarization</option>
+            </select>
+          </label>
+          <label class="field">
+            Intervention Strategy
+            <select id="prev-intervention">
+              <option value="framing_shock">framing_shock</option>
+              <option value="bridge_tie_injection">bridge_tie_injection</option>
+              <option value="hub_inoculation">hub_inoculation</option>
+              <option value="norm_broadcast">norm_broadcast</option>
+            </select>
+          </label>
+          <label class="field">
+            Ticks
+            <input id="prev-ticks" type="number" min="1" max="100" value="15" />
+          </label>
+          <label class="field">
+            Seed
+            <input id="prev-seed" type="number" value="42" />
+          </label>
+        </div>
+        <div class="actions-row">
+          <button class="primary-btn" id="run-preview-btn">Run Twin-World Preview</button>
+          <span class="status-line" id="preview-status">Configure parameters and click Run.</span>
+        </div>
+      </div>
+      <div class="card-box">
+        <h2 class="panel-title">Polarization Trajectory (Baseline vs. Counterfactual)</h2>
+        <div class="eval-kpis" id="preview-kpis"></div>
+        <div class="chart-host" id="preview-chart"></div>
+      </div>
+    </section>
+
+    <section id="tab-lab" class="panel">
+      <div class="grid-2">
+        <div class="card-box">
+          <h2 class="panel-title">Coding Evaluation Harness</h2>
+          <div class="form-grid">
+            <label class="field">
+              Dataset
+              <select id="eval-dataset"></select>
+            </label>
+          </div>
+          <div class="actions-row">
+            <button class="primary-btn" id="run-eval-btn">Run Offline Evaluation</button>
+            <span class="status-line" id="eval-status">Evaluates F1, Cohen's kappa, alpha, span fidelity.</span>
+          </div>
+          <div class="eval-kpis" id="eval-kpis" style="margin-top: 14px;"></div>
+        </div>
+
+        <div class="card-box">
+          <h2 class="panel-title">Factorial Ablation Study</h2>
+          <div class="form-grid">
+            <label class="field">
+              Dataset
+              <select id="abl-dataset"></select>
+            </label>
+            <label class="field">
+              Ticks
+              <input id="abl-ticks" type="number" min="1" max="50" value="10" />
+            </label>
+          </div>
+          <div class="actions-row">
+            <button class="primary-btn" id="run-ablation-btn">Run Multi-Seed Ablation</button>
+            <span class="status-line" id="ablation-status">Sweeps grounded vs. ungrounded agents.</span>
+          </div>
+          <div id="ablation-table-host" style="margin-top: 14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-compare" class="panel">
+      <div class="card-box">
+        <h2 class="panel-title">Side-by-Side Scenario Comparison</h2>
+        <div class="form-grid">
+          <label class="field">
+            Dataset
+            <select id="cmp-dataset"></select>
+          </label>
+          <label class="field">
+            Left Dynamics
+            <select id="cmp-left-dyn">
+              <option value="hegselmann_krause">hegselmann_krause</option>
+              <option value="deffuant_weisbuch">deffuant_weisbuch</option>
+              <option value="friedkin_johnsen">friedkin_johnsen</option>
+              <option value="backfire_polarization">backfire_polarization</option>
+            </select>
+          </label>
+          <label class="field">
+            Right Dynamics
+            <select id="cmp-right-dyn">
+              <option value="deffuant_weisbuch">deffuant_weisbuch</option>
+              <option value="hegselmann_krause">hegselmann_krause</option>
+              <option value="friedkin_johnsen">friedkin_johnsen</option>
+              <option value="backfire_polarization">backfire_polarization</option>
+            </select>
+          </label>
+          <label class="field">
+            Ticks
+            <input id="cmp-ticks" type="number" min="1" max="50" value="12" />
+          </label>
+        </div>
+        <div class="actions-row">
+          <button class="primary-btn" id="run-compare-btn">Compare Scenarios</button>
+          <span class="status-line" id="compare-status">Compare dynamics &amp; intervention branches.</span>
+        </div>
+        <div id="compare-output" style="margin-top: 14px;"></div>
+      </div>
+    </section>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

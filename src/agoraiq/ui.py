@@ -10,7 +10,10 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from agoraiq import __version__
 from agoraiq.models import (
+    AblationResult,
+    EvaluationReport,
     IRRReport,
     RiskLevel,
     SimulationComparisonResult,
@@ -76,7 +79,8 @@ class TerminalUI:
     def show_welcome(self) -> None:
         """Render the AgoraIQ banner and quickstart overview."""
         body = (
-            "[bold medium_purple1]AgoraIQ v0.2.0[/bold medium_purple1] — "
+            f"[bold medium_purple1]AgoraIQ v{__version__}"
+            "[/bold medium_purple1] — "
             "Empirically Grounded Qualitative Coding & "
             "Twin-World Social Simulation\n\n"
             "• [cyan]agora demo --yes[/cyan]      "
@@ -87,8 +91,14 @@ class TerminalUI:
             "Dual-pass coding + Cohen's κ IRR\n"
             "• [cyan]agora simulate[/cyan]        "
             "Seeded twin-world deliberation lab\n"
+            "• [cyan]agora eval[/cyan]            "
+            "Evaluate coding F1, κ, α & span fidelity\n"
+            "• [cyan]agora ablate[/cyan]          "
+            "Multi-seed & grounded-vs-ungrounded ablation\n"
             "• [cyan]agora report --dir ...[/cyan]"
             "Export interactive HTML observatory\n"
+            "• [cyan]agora serve[/cyan]           "
+            "Launch local interactive Web Workbench\n"
             "• [cyan]agora wizard[/cyan]          "
             "Guided interactive researcher menu\n"
             "• [cyan]agora history[/cyan]         "
@@ -187,6 +197,7 @@ class TerminalUI:
         table = Table(
             title=(
                 f"Twin-World Social Simulation ({sim.topology.value}, "
+                f"{sim.dynamics_model.value}, "
                 f"N={sim.agent_count}, seed={sim.seed})"
             ),
             border_style="medium_purple1",
@@ -205,7 +216,7 @@ class TerminalUI:
             str(bf.consensus_clusters),
         )
         table.add_row(
-            f"Counterfactual ({sim.intervention.name[:24]})",
+            f"Counterfactual ({sim.intervention.strategy.value})",
             f"{b0.polarization_index:.4f}",
             f"{cf.polarization_index:.4f}",
             f"{cf.mean_opinion:+.4f}",
@@ -218,6 +229,57 @@ class TerminalUI:
             f"[bold cyan]Δ Mean Opinion:[/bold cyan] "
             f"{sim.delta_mean_opinion:+.4f}"
         )
+
+    def show_evaluation_summary(self, report: EvaluationReport) -> None:
+        """Render qualitative coding evaluation metrics table."""
+        table = Table(
+            title=(
+                f"Coding Evaluation ({report.mode}, "
+                f"docs={report.num_docs}, anns={report.num_annotations})"
+            ),
+            border_style="medium_purple1",
+        )
+        table.add_column("Metric", style="cyan")
+        table.add_column("Value", justify="right", style="bold white")
+        table.add_row("Macro F1", f"{report.macro_f1:.4f}")
+        table.add_row("Micro F1", f"{report.micro_f1:.4f}")
+        table.add_row("Cohen's κ", f"{report.cohens_kappa:.4f}")
+        table.add_row("Krippendorff's α", f"{report.krippendorffs_alpha:.4f}")
+        table.add_row(
+            "Span Grounding Fidelity", f"{report.span_grounding_fidelity:.2%}"
+        )
+        if report.stance_mae is not None:
+            table.add_row("Stance MAE", f"{report.stance_mae:.4f}")
+        self.console.print(table)
+
+    def show_ablation_summary(self, result: AblationResult) -> None:
+        """Render factorial ablation study summary table."""
+        table = Table(
+            title=(
+                f"Factorial Ablation Study ({len(result.cells)} cells, "
+                f"{result.total_runs} runs, ticks={result.spec.ticks})"
+            ),
+            border_style="medium_purple1",
+        )
+        table.add_column("Condition", style="cyan")
+        table.add_column("Grounded", justify="center")
+        table.add_column("Topology", style="magenta")
+        table.add_column("Dynamics")
+        table.add_column("Intervention")
+        table.add_column("Δ Pol (mean ± CI95)", justify="right")
+        for cell in result.cells:
+            table.add_row(
+                cell.condition_id,
+                "yes" if cell.grounded else "no",
+                cell.topology.value,
+                cell.dynamics_model.value,
+                cell.intervention_strategy.value,
+                (
+                    f"{cell.mean_delta_polarization:+.4f} "
+                    f"± {cell.ci95_delta_polarization:.4f}"
+                ),
+            )
+        self.console.print(table)
 
     def prompt_error_recovery(
         self, step: WorkflowStep, error: Exception

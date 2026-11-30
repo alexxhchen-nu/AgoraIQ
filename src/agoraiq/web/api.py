@@ -90,6 +90,19 @@ def _read_static_asset(filename: str) -> str:
         return fallback.read_text(encoding="utf-8")
 
 
+def _resolve_no_loop(path: Path, detail: str) -> Path:
+    """Resolve path, rejecting symlink loops on both Python 3.12 and 3.13+."""
+    try:
+        return path.resolve(strict=True)
+    except FileNotFoundError:
+        try:
+            return path.resolve(strict=False)
+        except (OSError, RuntimeError) as exc:
+            raise HTTPException(status_code=403, detail=detail) from exc
+    except (OSError, RuntimeError) as exc:
+        raise HTTPException(status_code=403, detail=detail) from exc
+
+
 def _resolve_safe_path(workspace_root: Path, raw_path: str) -> Path:
     """Resolve raw_path within workspace_root, rejecting any traversal."""
     if "\x00" in raw_path or not raw_path.strip():
@@ -100,26 +113,10 @@ def _resolve_safe_path(workspace_root: Path, raw_path: str) -> Path:
     candidate = Path(raw_path)
     if not candidate.is_absolute():
         candidate = root / candidate
-    try:
-        resolved = candidate.resolve(strict=True)
-    except FileNotFoundError:
-        try:
-            resolved = candidate.resolve(strict=False)
-        except (OSError, RuntimeError) as exc:
-            raise HTTPException(
-                status_code=403,
-                detail=(
-                    "Path traversal rejected: "
-                    "unresolvable path or symlink loop."
-                ),
-            ) from exc
-    except (OSError, RuntimeError) as exc:
-        raise HTTPException(
-            status_code=403,
-            detail=(
-                "Path traversal rejected: unresolvable path or symlink loop."
-            ),
-        ) from exc
+    resolved = _resolve_no_loop(
+        candidate,
+        "Path traversal rejected: unresolvable path or symlink loop.",
+    )
     if not resolved.is_relative_to(root):
         raise HTTPException(
             status_code=403,
@@ -139,15 +136,7 @@ def _assert_no_escaping_symlinks(directory: Path, root: Path) -> None:
     except OSError as exc:
         raise HTTPException(status_code=403, detail=msg) from exc
     for entry in entries:
-        try:
-            resolved_entry = entry.resolve(strict=True)
-        except FileNotFoundError:
-            try:
-                resolved_entry = entry.resolve(strict=False)
-            except (OSError, RuntimeError) as exc:
-                raise HTTPException(status_code=403, detail=msg) from exc
-        except (OSError, RuntimeError) as exc:
-            raise HTTPException(status_code=403, detail=msg) from exc
+        resolved_entry = _resolve_no_loop(entry, msg)
         if not resolved_entry.is_relative_to(resolved_root):
             raise HTTPException(status_code=403, detail=msg)
 
@@ -277,25 +266,17 @@ def _read_workspace_artifact(
     out_dir = Path(str(target_dir)) / "agoraiq_output"
     if workspace_root is not None:
         if out_dir.is_symlink():
-            try:
-                out_link_resolved = out_dir.resolve()
-            except (OSError, RuntimeError) as exc:
-                raise HTTPException(
-                    status_code=403,
-                    detail="Export output directory could not be resolved.",
-                ) from exc
+            out_link_resolved = _resolve_no_loop(
+                out_dir, "Export output directory could not be resolved."
+            )
             if not out_link_resolved.is_relative_to(workspace_root):
                 raise HTTPException(
                     status_code=403,
                     detail="Export output directory escapes workspace root.",
                 )
-        try:
-            out_dir_resolved = out_dir.resolve()
-        except (OSError, RuntimeError) as exc:
-            raise HTTPException(
-                status_code=403,
-                detail="Export output directory could not be resolved.",
-            ) from exc
+        out_dir_resolved = _resolve_no_loop(
+            out_dir, "Export output directory could not be resolved."
+        )
         if not out_dir_resolved.is_relative_to(workspace_root):
             return None
     if not out_dir.is_dir():
@@ -305,13 +286,9 @@ def _read_workspace_artifact(
     if not (candidate.exists() or candidate.is_symlink()):
         return None
     if workspace_root is not None:
-        try:
-            resolved = candidate.resolve()
-        except (OSError, RuntimeError) as exc:
-            raise HTTPException(
-                status_code=403,
-                detail="Export artifact path could not be resolved safely.",
-            ) from exc
+        resolved = _resolve_no_loop(
+            candidate, "Export artifact path could not be resolved safely."
+        )
         if not resolved.is_relative_to(workspace_root):
             raise HTTPException(
                 status_code=403,

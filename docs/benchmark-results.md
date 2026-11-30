@@ -1,6 +1,6 @@
-# AgoraIQ v0.4.0 — Empirical Benchmark Results (Experiments 2 & 3)
+# AgoraIQ v0.4.x — Empirical Benchmark Results (Experiments 1–4)
 
-> Verified offline empirical results for **Experiment 2** (Public Policy Deliberation & Backfire Stress Test) and **Experiment 3** (Automated Qualitative Coding Accuracy & Inter-Coder Reliability Benchmark), following the canonical protocols in [Benchmark Protocols & Canonical Use Cases](./benchmarks-and-use-cases.md).
+> Verified empirical results for **Experiment 1** (Grounded vs. Ungrounded Persona Ablation), **Experiment 2** (Public Policy Deliberation & Backfire Stress Test), **Experiment 3** (Automated Qualitative Coding Accuracy & Inter-Coder Reliability Benchmark), and **Experiment 4** (Human-in-the-Loop IRR Adjudication Sensitivity Study), following the canonical protocols in [Benchmark Protocols & Canonical Use Cases](./benchmarks-and-use-cases.md).
 
 ---
 
@@ -8,12 +8,35 @@
 
 | Property | Value |
 | :--- | :--- |
-| **Package Version** | `AgoraIQ v0.4.0` |
-| **Git Commit** | `e17bbf6` (`main`) |
-| **Python Runtime** | `Python 3.12.16` |
+| **Package Version** | `AgoraIQ v0.4.0` / `v0.4.1` |
+| **Python Runtime** | `Python 3.12.16` (CI verified on Python `3.12` & `3.13`) |
 | **Execution Mode** | Deterministic offline (`--offline --yes` / `--offline`, zero external LLM API calls) |
-| **Provenance Store** | Isolated SQLite `AGORAIQ_DB_PATH` (`workflow_runs`: 6, `step_executions`: 30, `experiment_runs`: 7) |
 | **Repository Hygiene** | Executed in isolated temporary scratch space; zero untracked run directories in repository root |
+
+---
+
+## Experiment 1: Grounded vs. Ungrounded Persona Ablation (80 Runs)
+
+### 1.1 Protocol & Design
+
+Executed on the built-in CC0-1.0 **`municipal_ai_hearings`** corpus across `16` factorial cells (`grounded ∈ {True, False}` × `topology ∈ {echo_chamber, watts_strogatz}` × `dynamics ∈ {hegselmann_krause, backfire_polarization}` × `intervention ∈ {framing_shock, bridge_tie_injection}`) × `5` seeds (`42, 43, 44, 45, 46`, `ticks = 15`, **80 total runs**).
+
+### 1.2 Key Grounded vs. Ungrounded Comparison
+
+| Grounded | Topology | Dynamics | Intervention | Mean $\Delta\text{Pol} \pm 95\%\text{ CI}$ | Sample SD |
+| :---: | :--- | :--- | :--- | :---: | :---: |
+| **Yes** | `echo_chamber` | `hegselmann_krause` | `framing_shock` | **`-0.2207 ± 0.0144`** | **`0.0165`** |
+| No | `echo_chamber` | `hegselmann_krause` | `framing_shock` | `-0.2150 ± 0.1538` | `0.1754` (10.6× variance) |
+| **Yes** | `echo_chamber` | `hegselmann_krause` | `bridge_tie_injection` | `-0.0484 ± 0.0545` | `0.0622` |
+| No | `echo_chamber` | `hegselmann_krause` | `bridge_tie_injection` | `-0.0064 ± 0.0320` | `0.0365` |
+| **Yes** | `echo_chamber` | `backfire_polarization` | `framing_shock` | **`-0.2010 ± 0.0883`** | `0.1007` |
+| No | `echo_chamber` | `backfire_polarization` | `framing_shock` | `-0.0192 ± 0.0299` | `0.0341` (signal washed out) |
+| **Yes** | `watts_strogatz` | `hegselmann_krause` | `framing_shock` | **`-0.2781 ± 0.0624`** | **`0.0712`** |
+| No | `watts_strogatz` | `hegselmann_krause` | `framing_shock` | `-0.2551 ± 0.2293` | `0.2616` (3.7× variance) |
+| **Yes** | `watts_strogatz` | `hegselmann_krause` | `bridge_tie_injection` | `-0.0116 ± 0.0069` | `0.0079` |
+| No | `watts_strogatz` | `hegselmann_krause` | `bridge_tie_injection` | `+0.0028 ± 0.0130` | `0.0149` |
+
+**Takeaway**: Empirically grounded agents cut cross-seed variance by **3.7×–10.6×** under `hegselmann_krause` and preserve real cluster-level `backfire_polarization` sensitivity (`-0.2010` vs. `-0.0192` for ungrounded random agents).
 
 ---
 

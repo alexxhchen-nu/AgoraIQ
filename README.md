@@ -7,7 +7,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
-  <img src="https://img.shields.io/badge/version-v0.3.0-7b2cbf.svg" alt="AgoraIQ v0.3.0">
+  <img src="https://img.shields.io/badge/version-v0.4.0-7b2cbf.svg" alt="AgoraIQ v0.4.0">
   <img src="https://img.shields.io/badge/IRB%20Privacy-zero%20PII%20leak-0ea5e9.svg" alt="IRB Zero PII Leak">
 </p>
 
@@ -17,34 +17,43 @@
 
 ---
 
-## 🔭 Dual Research Surfaces: 4-Tab Air-Gapped Observatory (`explorer.html`) & Local Web Workbench (`agora serve`)
+## 🔭 Dual Research Surfaces: Unified Air-Gapped Observatory (`explorer.html`) & 5-View Local Workbench (`agora serve`)
 
-AgoraIQ `v0.3.0` delivers two complementary, zero-CDN interactive research interfaces:
+AgoraIQ `v0.4.0` unifies both zero-CDN, zero-Node-build research surfaces under a shared **Warm Editorial Lab design system (`tokens.css`)**, a persistent **Light / Dark theme toggle**, and a shared pure-vanilla-JS **SVG visualization suite (`charts.js`)**:
 
-1. **Surface A — Air-Gapped Single-File Observatory (`agoraiq_output/explorer.html`)**: Self-contained HTML artifact ready for peer-review replication packages with 4 interactive tabs:
-   - **Twin-World Observatory**: SVG opinion polarization trajectories with dynamics-model & intervention-strategy badges, milestone stepping, paired deliberation cards, and $\Delta\text{Frame Salience}$ bars.
-   - **Discourse Belief Network & Agent Inspector**: Interactive SVG Actor $\leftrightarrow$ Frame network graph with node inspection and grounded agent parameters.
+1. **Surface A — Air-Gapped Single-File Observatory (`agoraiq_output/explorer.html`)**: Self-contained HTML artifact inlining `tokens.css` & `charts.js` verbatim for peer-review replication packages with 4 interactive tabs:
+   - **Twin-World Observatory**: Interactive SVG opinion polarization trajectories with hover crosshair/tooltips, play/pause + scrubbable tick timeline, shock-window shading, dynamics/intervention badges, paired deliberation cards, and $\Delta\text{Frame Salience}$ bars.
+   - **Discourse Belief Network & Agent Inspector**: Interactive SVG Actor $\leftrightarrow$ Frame network graph with zoom/pan, node/edge filtering, node inspection, and grounded agent parameters.
    - **IRR Adjudication Queue**: Inspect dual-pass coder disagreements with verbatim character-span highlighting and client-side JSON adjudication export.
-   - **Ablation & Evaluation Matrix**: Multi-seed grounded-vs-ungrounded ablation summary table, coding F1/$\kappa$/$\alpha$ KPIs, and client-side CSV/SVG export.
-2. **Surface B — Local Interactive FastAPI Web Workbench (`agora serve`)**: Optional `[web]` extra launching a localhost-only (`127.0.0.1:8765`) editorial SPA backed by REST APIs for dataset ingestion, live twin-world simulation previews, branch/run comparisons, ablation & evaluation sweeps, and multi-format export (`html`, `markdown`, `json`, `csv`).
+   - **Ablation & Evaluation Matrix**: Interactive 95% CI error-bar & topology $\times$ dynamics heatmap charts, coding F1/$\kappa$/$\alpha$ KPIs, and client-side CSV/SVG export.
+2. **Surface B — 5-View Local Research Workbench (`agora serve`)**: Optional `[web]` extra launching a localhost-only (`127.0.0.1:8765`) editorial SPA backed by FastAPI REST APIs:
+   - **Studio & Runner**: Dataset previews, pipeline execution, and Run Ledger with immutable parent/child lineage.
+   - **Twin-World Observatory & Live Counterfactual Parameter Sandbox**: Real-time parameter deck wired to `/api/simulate/preview` for live Baseline vs. Counterfactual trajectories and $\Delta\text{Polarization}$ updates.
+   - **Discourse Network & Agent Inspector**: Interactive zoom/pan SVG graph with grounded agent inspection and verbatim quote grounding.
+   - **End-to-End IRR Adjudication Loop**: Persistent Coder A vs. Coder B adjudication queue (SQLite `adjudications` table + synced `adjudications.json`) with one-click **"Re-compile & Re-simulate"** creating a linked immutable child run (`parent_run_id`).
+   - **Ablation, Eval & Compare Lab**: Interactive CI error-bar & heatmap visualizations, multi-run comparison, and multi-format export (`html`, `markdown`, `json`, `csv`).
 
 <p align="center">
-  <img src="./assets/readme/observatory-proof.png" width="100%" alt="AgoraIQ Twin-World Observatory - Interactive Bounded Confidence Trajectories, Deliberation Transcripts, and Verbatim Qualitative Evidence Grounding">
+  <img src="./assets/readme/observatory-proof.png" width="100%" alt="AgoraIQ v0.4.0 Air-Gapped Twin-World Observatory - Unified Warm Editorial Lab UI, Light/Dark Toggle, Interactive SVG Polarization Trajectories, and Re-Coded Frame Salience">
+</p>
+
+<p align="center">
+  <img src="./assets/readme/workbench-proof.png" width="100%" alt="AgoraIQ v0.4.0 Local Research Workbench - 5-View FastAPI SPA with Live Counterfactual Parameter Sandbox, KPI Strip, and Synchronized SVG Trajectories">
 </p>
 
 ---
 
 ## Why AgoraIQ? (Solving Core CSS Bottlenecks Beyond First-Gen AI Tools)
 
-First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.3.0`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:
+First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.4.0`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:
 
 | Bottleneck in First-Gen AI | AgoraIQ Methodological Solution | Scientific Artifact |
 | :--- | :--- | :--- |
 | **Persona Hallucination & Stereotyping** | **Empirically Grounded Agent Compiler**: Compiles initial opinion $x_i(0) \in [-1, 1]$, conviction $c_i \in [0.15, 0.85]$, and openness threshold $\epsilon_i = 0.65 - 0.35\vert x_i(0)\vert$ directly from coded interview quotes (with grounded-vs-ungrounded ablation baselines). | `grounded_agents.json`, `ablation_results.json` |
-| **Unchecked Coding & Label Drift** | **Dual-Pass Deductive/Inductive Coding & Eval Harness**: Supports default, custom JSON (`--codebook`), or grounded-theory inductive discovery (`--inductive`), exact character-span verification, Cohen's $\kappa$, Krippendorff's $\alpha$, and Macro/Micro F1. | `irr_report.json`, `evaluation_report.json` |
-| **Single-Model Theoretical Lock-In** | **4 Pluggable Opinion Dynamics & 4 Intervention Strategies**: Compare `hegselmann_krause`, `deffuant_weisbuch`, `friedkin_johnsen`, and `backfire_polarization` against `framing_shock`, `bridge_tie_injection`, `hub_inoculation`, and `norm_broadcast` across 4 topologies. | `simulation_results.json` |
+| **Unchecked Coding & Label Drift** | **Dual-Pass Coding, Eval Harness & IRR Adjudication Loop**: Supports default, custom JSON (`--codebook`), or grounded-theory inductive discovery (`--inductive`), exact character-span verification, Cohen's $\kappa$, Krippendorff's $\alpha$, Macro/Micro F1, and persisted adjudication with immutable re-simulation. | `irr_report.json`, `adjudications.json`, `evaluation_report.json` |
+| **Single-Model Theoretical Lock-In** | **4 Pluggable Opinion Dynamics & 4 Intervention Strategies**: Compare `hegselmann_krause`, `deffuant_weisbuch`, `friedkin_johnsen`, and `backfire_polarization` against `framing_shock`, `bridge_tie_injection`, `hub_inoculation`, and `norm_broadcast` across 4 topologies (plus live sandbox previews). | `simulation_results.json` |
 | **Micro-Macro Link Blindspots** | **Structured CSV/JSONL Corpora & Bipartite Belief Networks**: Ingests flat or structured row-level corpora + 3 built-in CC0 CSS datasets (`municipal_ai_hearings`, `climate_grid_forum`, `civic_housing_survey`) into Actor $\leftrightarrow$ Frame graphs. | `discourse_graph.json`, `discourse_edges.csv` |
-| **IRB Violations & Accidental Overwrites** | **Air-Gapped IRB Privacy & 3-Tier Guardrails**: Non-destructive SHA-256 PII redaction, dry-run previews, collision-safe filenames (`_1`), localhost-only web workbench, and SQLite provenance & experiment audit ledger. | `sanitized_corpus.jsonl`, `~/.agoraiq/provenance.db` |
+| **IRB Violations & Accidental Overwrites** | **Air-Gapped IRB Privacy & Immutable Provenance**: Non-destructive SHA-256 PII redaction, dry-run previews, collision-safe filenames (`_1`), localhost-only web workbench, and SQLite provenance with immutable `parent_run_id` re-simulation lineage. | `sanitized_corpus.jsonl`, `~/.agoraiq/provenance.db` |
 
 ---
 
@@ -58,7 +67,7 @@ First-generation LLM wrappers and role-play frameworks invent agent personas fro
 2. **Deductive or Inductive Qualitative Coding (`codebook.py`, `evaluation.py`)**: Runs dual-pass span-grounded coding with default, custom, or inductively discovered codebooks; evaluates Macro/Micro F1, Cohen's $\kappa$, Krippendorff's $\alpha$, and span fidelity.
 3. **Discourse Belief Networks & Agent Compiler (`discourse.py`, `models.py`)**: Builds bipartite actor-frame graphs, computes centrality, and compiles grounded `SocialAgentProfile` populations.
 4. **Seeded Twin-World Simulation & Ablation (`dynamics.py`, `simulator.py`, `ablation.py`, `deliberation.py`)**: Executes pluggable dynamics and multi-tick structural interventions across 4 topologies, milestone symbolic-LLM deliberation, and multi-seed factorial ablation sweeps.
-5. **Dual Web Surfaces & Provenance (`report_html.py`, `web/`, `tools.py`, `verifier.py`)**: Exports verified Markdown reports, the 4-tab air-gapped `explorer.html`, and serves the local FastAPI Web Workbench backed by SQLite provenance.
+5. **Unified Dual Web Surfaces & Immutable Provenance (`report_html.py`, `web/`, `tools.py`, `verifier.py`)**: Shares zero-build `tokens.css` & `charts.js` across the Light/Dark air-gapped `explorer.html` and the 5-view FastAPI Local Workbench (Live Counterfactual Sandbox + persisted IRR adjudication & immutable `parent_run_id` re-simulation).
 
 ---
 
@@ -134,10 +143,11 @@ agora history --limit 10
 
 Every run writes self-contained, collision-safe scientific artifacts ready for peer review:
 
-- **`explorer.html`**: 4-tab air-gapped Twin-World Observatory UI (trajectories, discourse network, IRR adjudication queue, ablation/evaluation matrix).
+- **`explorer.html`**: 4-tab air-gapped Twin-World Observatory UI inlining shared `tokens.css` & `charts.js` (Light/Dark toggle, interactive trajectories, zoom/pan discourse network, IRR adjudication queue, 95% CI ablation/evaluation visuals).
 - **`sanitized_corpus.jsonl`**: Non-destructive PII-redacted flat or structured records with source file SHA-256 hashes.
 - **`qualitative_annotations.jsonl`**: Span-grounded annotations from dual independent coding passes (`coder_a`, `coder_b`).
 - **`irr_report.json`**: Macro and per-construct Cohen's $\kappa$, percentage agreement, and adjudication queue.
+- **`adjudications.json`**: Persisted Coder A vs. Coder B IRR adjudication decisions synced with SQLite `adjudications` table for immutable re-simulation.
 - **`discourse_graph.json` & `discourse_edges.csv`**: Bipartite belief network edges, frame co-occurrences, and degree centralities.
 - **`grounded_agents.json`**: Empirically compiled agent profiles ($x_i(0)$, $c_i$, $\epsilon_i$, verbatim memory quotes).
 - **`simulation_results.json`**: Tick-by-tick baseline and counterfactual trajectories, dynamics/intervention metadata, and milestone deliberation turns.
@@ -149,12 +159,15 @@ Every run writes self-contained, collision-safe scientific artifacts ready for p
 
 ## Verification & Quality Gate
 
-```bash
-# Run complete unit & integration test suite with coverage
-CI=true pytest --ignore=tests/e2e --cov=src/agoraiq --cov-report=term-missing
+Verified on `v0.4.0`: **449/449 tests passing** across unit, integration, and E2E Tiers 1–5 including Tier 5 adversarial hardening (`95.33%` total statement coverage across `src/agoraiq`), `ruff check src tests` clean (0 warnings, 80-col), `node --check` clean on `charts.js` and `app.js`, and headless Playwright multi-viewport (`1440×900` & `390×844`, Light & Dark) audits passing with 0 console errors, 0 uncaught exceptions, 0 horizontal overflow, and 0 external network requests.
 
-# Run strict code linter (80-character line limit)
+```bash
+# Run full unit, integration, and E2E test suite with coverage gate (>=90%)
+CI=true python -m pytest --cov=src/agoraiq --cov-report=term-missing --cov-fail-under=90
+
+# Run strict code linter (80-character line limit) and JS syntax checks
 ruff check src tests
+node --check src/agoraiq/web/static/charts.js && node --check src/agoraiq/web/static/app.js
 ```
 
 ---

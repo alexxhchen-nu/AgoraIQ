@@ -62,3 +62,21 @@
   4. **M4 (Upgraded 4-Tab Air-Gapped Observatory)**: Upgraded `report_html.py` into a zero-CDN, XSS-safe 4-tab `explorer.html` adding interactive SVG Discourse Belief Network & Agent Inspector, IRR Adjudication Queue with JSON export, Ablation/Evaluation Matrix tab, and client-side CSV/SVG export.
   5. **M5 (Local FastAPI Web Workbench, CLI, Pipeline & Docs Integration)**: Built `src/agoraiq/web/` (`schemas.py`, `api.py`, zero-CDN editorial `static/{index.html,styles.css,app.js}`), wired `ParameterizedWorkflowPlanner` and v0.3.0 flags across `tools.py`, `verifier.py`, `ui.py`, and `cli.py` (`agora eval`, `agora ablate`, localhost-guarded `agora serve`), and updated bilingual READMEs and design spec.
 
+---
+
+## 2026-11-30 — `v0.4.0` Unified Design System, Live Sandbox & IRR Adjudication Workbench (Completed)
+
+- **Status**: `COMPLETED`
+- **Specification**: `docs/superpowers/specs/2026-11-30-agoraiq-v040-ui-workbench-design.md`
+- **Milestones Delivered**:
+  1. **M1 (Backend IRR Adjudication & Immutable Re-Simulation)**: Added `WorkflowRunRecord.parent_run_id` and `AdjudicationDecision` in `models.py`; idempotent SQLite `workflow_runs.parent_run_id` migration and `adjudications` table in `storage.py`; deterministic `apply_adjudications(...)` in `codebook.py`; `GET/POST /api/runs/{run_id}/adjudications` (synced with `<target_dir>/agoraiq_output/adjudications.json`), `POST /api/runs/{run_id}/resimulate` (creating linked immutable child runs with strict `_resolve_no_loop` containment), additive run context, and static `/static/tokens.css` & `/static/charts.js` routes with `Cache-Control: no-store` in `web/api.py` & `web/schemas.py`.
+  2. **M2 (Zero-Build Shared Design Assets & Air-Gapped Observatory)**: Extracted Warm Editorial Lab Light + Dark `tokens.css` and pure vanilla JS SVG visualization suite `charts.js` (`window.AgoraCharts`: interactive trajectory with hover tooltips/play-pause/scrub/shock shading, zoom/pan discourse network, 95% CI error-bar & heatmap ablation visuals, and theme toggle) and inlined both verbatim into `report_html.py` (`explorer.html`) with 0 external CDN URLs and 0 `innerHTML` usage.
+  3. **M3 (Upgraded 5-View Local Research Workbench)**: Upgraded `src/agoraiq/web/static/{index.html,styles.css,app.js}` to consume shared `tokens.css` & `charts.js` with persistent Light/Dark theme toggle, Live Counterfactual Parameter Sandbox wired to `/api/simulate/preview`, interactive Discourse Network & Agent Inspector, persisted IRR Adjudication Queue with one-click immutable "Re-compile & Re-simulate", and Ablation/Eval & Compare Lab.
+  4. **M4 (Release, E2E Verification, Tier 5 Adversarial Hardening, Proof Screenshots & Bilingual Docs)**: Bumped package and UI version strings to `0.4.0` (`pyproject.toml`, `src/agoraiq/__init__.py`, `report_html.py`, `web/static/index.html`), captured refreshed proof screenshots (`assets/readme/observatory-proof.png`, `assets/readme/workbench-proof.png`) via headless Playwright Chromium, completed Phase 2 Tier 5 white-box adversarial hardening (4 backend/API fixes in `web/schemas.py` & `web/api.py`, 8 frontend/observatory/charts fixes in `report_html.py`, `tokens.css`, `app.js`, & `charts.js`, plus 20 new Tier 5 adversarial E2E tests in `tests/e2e/test_v040_tier5_adversarial.py`), and updated `README.md`, `README.zh-CN.md`, and `WORKLOG.md`.
+- **Verification**:
+  - `CI=true python3 -m pytest --cov=src/agoraiq --cov-report=term-missing --cov-fail-under=90 -v`: **449/449 passed**, **95.33%** total coverage across `src/agoraiq` (4,048 statements, 189 missed; `>=90%` gate), including E2E Tiers 1–5, CLI `agora --version` / `-V`, and `importlib.metadata` version consistency (`0.4.0`).
+  - `ruff check src tests`: **0 warnings** (80-col).
+  - `node --check src/agoraiq/web/static/charts.js && node --check src/agoraiq/web/static/app.js`: **0 syntax errors**.
+  - Headless Playwright multi-viewport Light & Dark audit (`1440×900` desktop & `390×844` mobile) on both `explorer.html` and live `agora serve` (`test_scenario_5_playwright_multi_viewport_light_dark_audit`, `test_scenario_6_v040_release_readiness_consistency`, and Tier 5 adversarial browser tests): **0 console errors, 0 uncaught page errors, 0 horizontal overflow, 0 external network requests**.
+
+

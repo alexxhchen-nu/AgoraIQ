@@ -192,3 +192,33 @@ Inspection of the isolated `AGORAIQ_DB_PATH` SQLite database confirmed full prov
 - **`workflow_runs`**: `6` rows (all 6 Experiment 2 `agora run` cells)
 - **`step_executions`**: `30` rows (`6 × 5` verified pipeline stages)
 - **`experiment_runs`**: `7` rows (`kind = "evaluation"`): 3 deductive built-in dataset evaluations + 1 canonical `--inductive` CLI run + 3 gold-stripped `--inductive` dual-pass IRR runs.
+
+---
+
+## 4. Experiment 4 — Human-in-the-Loop IRR Adjudication Sensitivity Study
+
+### 4.1 Configuration
+
+- **Dataset**: `climate_grid_forum` (14 documents, 48 dual-pass qualitative annotations)
+- **Simulation Parameters**: `topology = "echo_chamber"`, `dynamics_model = "hegselmann_krause"`, `intervention = "framing_shock"`, `seed = 42`, `ticks = 15`, `offline = True`
+- **API Surface Exercised**: `POST /api/runs`, `GET /api/runs/{run_id}`, `POST /api/runs/{run_id}/adjudications`, `POST /api/runs/{run_id}/resimulate`, `POST /api/compare`
+- **Pivotal Annotations Adjudicated (4 of 48, 8.3%)**:
+  - `cgf_01 | INST_TRUST` (`stance = +0.55`)
+  - `cgf_02 | ECON_PRECARITY` (`stance = -0.96`)
+  - `cgf_03 | CIVIC_DELIBERATION` (`stance = +0.65`)
+  - `cgf_04 | TECH_OPTIMISM` (`stance = +0.50`)
+
+### 4.2 Sensitivity Comparison Table
+
+| Run / Scenario | Lineage | Applied Adj. | Initial Pol (t=0) | Baseline Final (t=15) | Counterfactual Final (t=15) | $\Delta\text{Polarization}$ | $\Delta\text{Mean Opinion}$ |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Parent Run (Unadjudicated)** | root | `0` | `0.7312` | `0.7678` | `0.4332` | **`-0.3346`** | `+0.0363` |
+| **Scenario A — Reject 4 Quotes** | child (`parent_run_id`) | `4` | `0.5008` | `0.5110` | `0.3243` | **`-0.1867`** | `+0.0125` |
+| **Scenario B — Moderate 4 → `0.0`** | child (`parent_run_id`) | `4` | `0.5008` | `0.4839` | `0.3093` | **`-0.1746`** | `+0.0139` |
+| **Scenario C — Flip 4 Polarity** | child (`parent_run_id`) | `4` | `0.7443` | `0.7227` | `0.5274` | **`-0.1953`** | `+0.0386` |
+
+### 4.3 Key Findings & Immutability Verification
+
+1. **High Downstream Sensitivity to Coding Decisions**: Adjudicating just **4 of 48 annotations (8.3%)** shifted the estimated intervention effect $\Delta\text{Polarization}$ from `-0.3346` to `-0.1746` / `-0.1953` (**41.6%–47.8% magnitude shift**). This demonstrates why human-in-the-loop adjudication—rather than unverified black-box AI labeling—is essential for rigorous social simulation.
+2. **Strict Immutable Provenance**: Across all three child re-simulations (`POST /api/runs/{run_id}/resimulate`), the parent run's `simulation_results.json` SHA-256 digest remained bit-identical (`c37bf979ad73d29e...`), every child run recorded `parent_run_id` lineage, SQLite persisted all `4` upserted adjudication rows in the `adjudications` table alongside synced `agoraiq_output/adjudications.json` (`1,193` bytes), and `POST /api/compare` returned all 4 runs side by side.
+

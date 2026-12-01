@@ -1,6 +1,6 @@
 # AgoraIQ — OCR PDFs & Stricter Name Policy (follow-up)
 
-**Status:** PR-E merged (`#9`). PR-F direction **1** (richer warnings) in progress.  
+**Status:** PR-E merged (`#9`). PR-E/F-dir1 merged; F-dir2 (candidates JSONL) in this cut; F-dir3 redact deferred.  
 **Depends on:** `main` at/after `v0.5.0` (rich-doc ingest + warn-only IRB names).
 
 ## Why

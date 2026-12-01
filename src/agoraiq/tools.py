@@ -29,7 +29,11 @@ from agoraiq.models import (
     WorkflowPlan,
     WorkflowStep,
 )
-from agoraiq.pii import ingest_and_redact_corpus, ingest_options_from_mapping
+from agoraiq.pii import (
+    ingest_and_redact_corpus,
+    ingest_options_from_mapping,
+    write_irb_name_candidates_jsonl,
+)
 from agoraiq.planner import WorkflowPlanner
 from agoraiq.report_html import render_observatory_html
 from agoraiq.simulator import (
@@ -403,6 +407,7 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             f"{corpus_path.name}"
         )
         irb_warnings = ingested.get("irb_warnings")
+        candidates_path: Path | None = None
         if irb_warnings:
             name_hits = int(irb_warnings.get("person_name_like", 0))
             summary += (
@@ -412,6 +417,11 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             if samples:
                 preview = ", ".join(str(s) for s in samples[:6])
                 summary += f"; samples: {preview}"
+            candidates_path = resolve_collision_safe_path(
+                out_dir / "irb_name_candidates.jsonl"
+            )
+            write_irb_name_candidates_jsonl(candidates_path, irb_warnings)
+            summary += f"; candidates -> {candidates_path.name}"
         payload: dict[str, Any] = {
             "sanitized_corpus_path": str(corpus_path),
             "document_count": ingested["document_count"],
@@ -420,6 +430,8 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
         }
         if irb_warnings is not None:
             payload["irb_warnings"] = irb_warnings
+        if candidates_path is not None:
+            payload["irb_name_candidates_path"] = str(candidates_path)
         return payload
 
     if step.action_type == ActionType.QUALITATIVE_CODING:

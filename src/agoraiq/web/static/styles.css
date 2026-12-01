@@ -330,15 +330,60 @@ table.data-table tr.row-selected td {
   letter-spacing: 0.02em;
   padding: 1px 6px;
   margin: 1px 3px 1px 0;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--ink-muted);
   border-radius: var(--radius-sm);
-  color: var(--ink-muted);
+  color: var(--ink);
   background: transparent;
 }
 
-.flag-chip.on {
+.export-menu {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.export-menu-summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-block;
+  user-select: none;
+}
+
+.export-menu-summary::-webkit-details-marker {
+  display: none;
+}
+
+.export-menu-list {
+  display: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.export-menu[open] .export-menu-list {
+  display: flex;
+}
+
+.export-menu-item {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 4px 8px;
   color: var(--ink);
-  border-color: var(--ink-muted);
+  text-decoration: none;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+}
+
+.export-menu-item:hover,
+.export-menu-item:focus-visible {
+  background: var(--hover-bg);
+  outline: none;
 }
 
 /* Dataset preview card */

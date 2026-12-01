@@ -381,3 +381,23 @@
 - **Memo**: `docs/designs/2026-12-01-workbench-irb-by-doc-expand.md`.
 - **Note**: narrow UI wedge only — no Workbench redesign. Next: **3** or
   another **4** theme one-liner.
+
+---
+
+## 2026-12-01 — Workbench UI polish (Impeccable Operate)
+
+- **Status**: `IN PR` (`cursor/workbench-ui-polish-7e5d`).
+- **Skill**: Impeccable `polish` on Studio ledger / IRB (preserve incumbent
+  tokens; no redesign).
+- **Delivered**:
+  - FLAGS cell paints **active-only** chips (`WARN`/`REDACT`/`OCR`/`NAMES`/
+    `QUALITY`); empty → em dash.
+  - Ledger export formats collapse into `<details class="export-menu">`
+    (inline expand under Inspect / Network / Adjudicate).
+  - IRB panel skips flat corpus “Sample spans” when `by_doc` is present.
+- **Verify**: `ruff` clean; `489` pytest / **94.47%** cov; `node --check
+  app.js`; live preview checks + artifacts
+  `workbench-ui-polish-*.webp`.
+- **Memo**: `docs/designs/2026-12-01-workbench-ui-polish.md`.
+- **Note**: pre-existing detector side-tab borders elsewhere left untouched;
+  offer `/impeccable init` after merge.

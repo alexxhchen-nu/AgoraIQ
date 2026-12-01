@@ -348,21 +348,29 @@
   function renderIrbFlagsCell(flags) {
     var td = mkEl("td", "mono-wrap");
     var f = flags || {};
-    function chip(label, on) {
-      var el = mkEl("span", "flag-chip" + (on ? " on" : ""), label);
-      td.appendChild(el);
+    var painted = 0;
+    function chip(label) {
+      td.appendChild(mkEl("span", "flag-chip", label));
+      painted += 1;
     }
-    chip("WARN", !!f.warn_names);
-    chip("REDACT", !!f.redact_names);
-    chip(
-      "OCR" + (f.ocr_count ? " " + f.ocr_count : ""),
-      Number(f.ocr_count) > 0
-    );
+    // Active-only chips: muted off-state chips read as if IRB/OCR ran.
+    if (f.warn_names) {
+      chip("WARN");
+    }
+    if (f.redact_names) {
+      chip("REDACT");
+    }
+    if (Number(f.ocr_count) > 0) {
+      chip("OCR " + f.ocr_count);
+    }
     if (Number(f.name_hits) > 0) {
-      chip("NAMES " + f.name_hits, true);
+      chip("NAMES " + f.name_hits);
     }
     if (Number(f.quality_flagged) > 0) {
-      chip("QUALITY " + f.quality_flagged, true);
+      chip("QUALITY " + f.quality_flagged);
+    }
+    if (!painted) {
+      td.textContent = "\u2014";
     }
     return td;
   }
@@ -428,7 +436,15 @@
       }
     }
 
-    if (hasWarn && Array.isArray(warnings.samples) && warnings.samples.length) {
+    var hasByDoc =
+      hasWarn && Array.isArray(warnings.by_doc) && warnings.by_doc.length;
+    // Skip flat corpus samples when by_doc is present (expandable rows own them).
+    if (
+      hasWarn &&
+      !hasByDoc &&
+      Array.isArray(warnings.samples) &&
+      warnings.samples.length
+    ) {
       host.appendChild(mkEl("div", "irb-panel-meta", "Sample spans"));
       var ul = mkEl("ul", "irb-sample-list");
       warnings.samples.slice(0, 12).forEach(function (sample) {
@@ -437,7 +453,7 @@
       host.appendChild(ul);
     }
 
-    if (hasWarn && Array.isArray(warnings.by_doc) && warnings.by_doc.length) {
+    if (hasByDoc) {
       host.appendChild(mkEl("div", "irb-panel-meta", "By document"));
       var docHost = mkEl("div", "irb-doc-list");
       warnings.by_doc.slice(0, 8).forEach(function (entry) {
@@ -556,13 +572,20 @@
       });
       actTd.appendChild(adjBtn);
 
+      var exportMenu = mkEl("details", "export-menu");
+      exportMenu.appendChild(
+        mkEl("summary", "btn-sm export-menu-summary", "Export")
+      );
+      var exportList = mkEl("div", "export-menu-list");
       ["html", "json", "csv", "markdown"].forEach(function (fmt) {
-        var a = mkEl("a", "btn-sm", fmt.toUpperCase());
+        var a = mkEl("a", "export-menu-item", fmt.toUpperCase());
         a.href = "/api/runs/" + encodeURIComponent(r.run_id) + "/export/" + fmt;
         a.target = "_blank";
         a.rel = "noopener";
-        actTd.appendChild(a);
+        exportList.appendChild(a);
       });
+      exportMenu.appendChild(exportList);
+      actTd.appendChild(exportMenu);
       tr.appendChild(actTd);
       tbody.appendChild(tr);
     });

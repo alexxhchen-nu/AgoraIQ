@@ -31,3 +31,32 @@ Before finishing any meaningful work session or cutting a release, **always**:
   - Never introduce external CDN URLs or `innerHTML` into `report_html.py` or `src/agoraiq/web/static/`.
   - Never commit API keys, OAuth tokens, credentials, or personal data.
   - Show diffs or commands before pushing to `origin`, tagging, or publishing GitHub Releases.
+
+## 4. Skill stack order (under poteto)
+
+`/poteto-mode` owns routing. Do not hand-sequence skills past what the matched
+playbook needs. When gstack, Superpowers, and Impeccable all apply to one
+feature, use this phase order:
+
+1. **gstack** — discovery and plan when scope is unclear
+   (`/office-hours`, `/spec`, plan reviews). After code exists, also review,
+   QA, and ship (`/review`, `/qa`, `/gstack-ship`).
+2. **Superpowers** — implementation loop once the shape is clear
+   (`brainstorming` → `writing-plans` → TDD / SDD / `systematic-debugging`).
+3. **Impeccable** — frontend visual craft only (`/impeccable init`, then the
+   craft flow). Skip it for non-UI work.
+
+Quick map:
+
+| Situation | Start with |
+|-----------|------------|
+| Non-trivial task | `/poteto-mode` + goal + checkable done |
+| Idea unclear | gstack `/office-hours` or `/spec` |
+| Scope clear, ready to build | Superpowers `brainstorming` |
+| Bug while coding | Superpowers `systematic-debugging` |
+| UI redesign or visual polish | Impeccable |
+| Code ready to land | gstack `/review` → `/qa` → `/gstack-ship` |
+
+Project proof skills stay first-class for verification:
+`.cursor/skills/verify-agoraiq/` and
+`.cursor/skills/verify-twin-world-invariants/`.

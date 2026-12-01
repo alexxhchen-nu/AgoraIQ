@@ -1,8 +1,8 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T09:59:10-06:00`
+- **Last Updated**: `2026-12-01T10:12:40-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` @ `78a5283`
+- **Branch / HEAD**: `cursor/skill-stack-order-7e5d` (off `main` @ `35bd97a`)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Next — operator pick (reply with a number)
@@ -23,9 +23,13 @@ and **Firecrawl** (fetch helper) are documented in
 [`docs/fieldwork-input-sources.md`](./docs/fieldwork-input-sources.md)
 (also linked from README).
 
+**Agent skill stack (for maintainers):** under `/poteto-mode`, phase order is
+**gstack → Superpowers → Impeccable** (Impeccable only for UI). See
+`AGENTS.md` §4.
+
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#24`):
+Shipped on `main` (`#15`–`#25`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.
@@ -34,9 +38,14 @@ Shipped on `main` (`#15`–`#24`):
 - Offline coding benchmarks re-checked (unchanged).
 - Bilingual README + next picks **1–4** in handoff.
 - Fieldwork input sources guide (gov sites + OpenAlex + Firecrawl) — `#24`.
+- Handoff pointer refresh after sources merge — `#25`.
+
+In flight (`#26`): encode gstack / Superpowers / Impeccable order in
+`AGENTS.md` §4 (this branch).
 
 ## 3. Key Paths (maintainers)
 
+- Skill stack order: `AGENTS.md` §4
 - Fieldwork sources guide: `docs/fieldwork-input-sources.md`
 - Span map: `src/agoraiq/pii.py`
 - Quality: `src/agoraiq/quality.py`

@@ -57,9 +57,33 @@ If you are explaining AgoraIQ to a non-technical colleague, reviewer, or stakeho
 - **Where do the virtual people come from?** Instead of inventing personas from a one-line prompt (which invites stereotypes), AgoraIQ extracts each virtual participant's stance, conviction, openness, and verbatim quotes directly from real interviews or survey transcripts.
 - **Can we trust the AI's labels?** Instead of a single black-box label, AgoraIQ runs two independent coders back-to-back, pinpoints the exact quoted sentence for every tag, scores their agreement, and lets a human researcher adjudicate disagreements right in the browser and re-run the simulation.
 - **How do we know a policy actually worked?** Instead of a one-off chat that changes every time you run it, AgoraIQ runs a **parallel-universe experiment** (Baseline World vs. Treatment World under the exact same random seed) and lets you test policy levers live in a local slider sandbox.
-- **Is sensitive interview data safe?** Original transcripts are never altered, names/emails/phone numbers are redacted into safe copies, and the entire pipeline + interactive web workbench can run **100% offline** with zero cloud uploads.
+- **Is sensitive interview data safe?** Original transcripts are never altered. Emails, phones, IDs, and handles are masked into working copies; you can also *preview* suspected person names and, only if you choose, replace them. The entire pipeline + interactive web workbench can run **100% offline** with zero cloud uploads.
 
 > **Want to stress-test AgoraIQ yourself?** See the runnable 6-protocol guide in [Benchmark Protocols & Canonical Use Cases](./docs/benchmarks-and-use-cases.md).
+
+### What the recent fieldwork & privacy work was for (`v0.5.x`)
+
+Real studies rarely arrive as clean text files. Researchers bring **PDFs, scans, messy exports, and interviews that still contain people’s names**. The latest AgoraIQ updates were built so you can handle that mess **without rewriting your originals**, and so you can **see privacy and quality status in the Workbench**—not only in the terminal.
+
+**In plain language, you can now:**
+
+1. **Bring messier documents in** — optional PDF/DOCX support, and scanned PDFs can fall back to on-device OCR when the text layer is empty (with a clear “OCR was used” cue in the Workbench).
+2. **Treat names carefully** — first *list* name-like spans for review; only *replace* them if you turn that option on (it stays off by default because over-redaction can hide useful quotes).
+3. **Keep quote evidence trustworthy after name masking** — when names become placeholders, AgoraIQ keeps a map of what changed and teaches live coding not to invent the original names back into quotes.
+4. **See IRB / privacy status in the browser** — after a run, the Workbench can show name-warning samples, a download of candidates for offline review, and simple flags (warn / redact / OCR / names).
+5. **Get early warnings on dirty text** — empty files, garbled encoding, and short/weak PDF text layers raise **warn-only** quality signals so you notice problems before you trust a full study.
+6. **Trust that offline scoring still holds** — we re-checked the built-in offline coding benchmarks after these changes; the air-gapped scores stayed the same. A fresh *live* LLM re-measure is optional and needs your own model endpoint.
+
+**Suggested next steps for operators / labs**
+
+| Priority | Plain-language next step |
+| :--- | :--- |
+| **Now** | On a small real corpus: turn on name *warnings*, review the sample list, then decide whether name *replacement* is appropriate for your IRB protocol. |
+| **Soon** | Run a study folder that includes a few PDFs (and one scan if you use OCR); confirm the Workbench flags and quality cues match what you expect. |
+| **Optional** | If you use live LLM coding, re-run the municipal hearings eval against your endpoint and update [benchmark results](./docs/benchmark-results.md) only if numbers move. |
+| **Later** | Pick a *new* product theme outside this fieldwork/privacy track (for example richer policy narratives, multi-language corpora, or classroom teaching packs). |
+
+More detail for maintainers: [post-OCR themes plan](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md) (closed A–D) and [HANDOVER.md](./HANDOVER.md).
 
 ### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 

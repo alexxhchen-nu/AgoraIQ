@@ -3,6 +3,13 @@
 **Status:** Themes **A–D** all merged on `main` (`#15`–`#19` line).  
 **Depends on:** `main` at/after `v0.5.2`.
 
+**Plain-language summary (for operators):** this track made messy fieldwork
+(PDF/scans/names/dirty text) safer to ingest and easier to *see* in the
+Workbench, without changing primary files. Offline coding scores were
+re-checked and held. Next work should be a *new* product theme unless you
+opt into a live-LLM eval re-measure. See `README.md` § “What the recent
+fieldwork & privacy work was for”.
+
 ## Shipped
 
 | Item | Status |

@@ -334,10 +334,23 @@
 
 ## 2026-12-01 — Fieldwork source locators (gstack office-hours)
 
-- **Status**: `IN PROGRESS` on `cursor/fieldwork-source-locators-7e5d`.
+- **Status**: `COMPLETED` (merged `#27` → `main` @ `8d7e881`).
 - **Delivered**: design memo
   `docs/designs/2026-12-01-fieldwork-source-locators.md`; locator playbook
   in `docs/fieldwork-input-sources.md` §2 (fixtures → Legistar Agenda Packet
   → GovInfo `pdfLink` → Regulations.gov API → OpenAlex OA → Firecrawl).
-- **Note**: docs-only. Landscape via Firecrawl web search; operator pick
-  **2** next after merge.
+- **Note**: docs-only. Landscape via Firecrawl web search.
+
+---
+
+## 2026-12-01 — Pick 2 mixed PDF / OCR smoke (locator-built)
+
+- **Status**: `IN PROGRESS` on `cursor/pick2-pdf-ocr-smoke-7e5d`.
+- **Corpus**: fixtures + SF Legistar gateway board packets + Milwaukee
+  Housing Authority / Zoning committee agendas (Legistar Web API
+  `EventAgendaFile` URLs). Scratch dir only — not committed.
+- **Run**: `agora code --dir /tmp/smoke_pdfs --offline --inductive` with
+  `[docs]` + `[docs-ocr]`. 6 SHA-256 records; macro κ≈0.822.
+- **Signals**: MKE agendas `pdf_text`; SF packets + fixtures `pdf_ocr` with
+  `ocr_fallback`; tiny fixtures also `near_empty` warn. Originals unchanged.
+- **Next**: operator picks **1** / **3** / **4**.

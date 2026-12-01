@@ -402,3 +402,13 @@
 - **Note**: pre-existing detector side-tab borders elsewhere left untouched;
   offer `/impeccable init` as optional follow-up. Next: **3** or another
   **4** theme one-liner.
+
+---
+
+## 2026-12-01 — README sync after Workbench UI polish
+
+- **Status**: `IN PR` (`cursor/readme-workbench-ui-7e5d`).
+- **Delivered**: Bilingual `README.md` / `README.zh-CN.md` — Studio
+  active-only FLAGS + Export menu + by-doc IRB cues; plain-language next
+  steps mark picks **1**/**2** done and point **4** at shipped `#32`/`#34`.
+- **Note**: docs-only; oil-suite install aborted / not committed.

@@ -1,15 +1,15 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T11:10:47-06:00`
+- **Last Updated**: `2026-12-01T11:18:30-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` @ `3dea2e0`
+- **Branch / HEAD**: `cursor/readme-workbench-ui-7e5d` (PR pending) off `main` @ `395d25e`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
-- **CI**: `#34` green before merge
 
 ## 1. Next — operator pick (reply with a number)
 
 Picks **1**, **2**, Workbench wedge of **4**, and Studio **UI polish**
-(`#34`) are **done**. Choose the next track:
+(`#34`) are **done**. README bilingual sync for those cues is in flight on
+this branch. Choose the next track:
 
 | # | Next step | What it means | Needs |
 |---|-----------|---------------|-------|
@@ -18,27 +18,20 @@ Picks **1**, **2**, Workbench wedge of **4**, and Studio **UI polish**
 | **3** | Live Exp 5 re-measure | Re-run municipal hearings eval with a live LLM; update benchmark docs only if numbers move | `AGORAIQ_API_BASE` (or keys) + cost approval |
 | **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; further themes need a one-liner | Theme brief |
 
-Reply **`3`** or another **`4 <theme>`** one-liner. Optional:
-`/impeccable init` to capture PRODUCT.md / DESIGN.md for Studio.
+Reply **`3`** or another **`4 <theme>`** one-liner.
 
-**Workbench UI polish:** active-only FLAGS chips; Export `<details>` menu;
-skip flat corpus samples when `by_doc` exists. Memo:
-[`docs/designs/2026-12-01-workbench-ui-polish.md`](./docs/designs/2026-12-01-workbench-ui-polish.md).
+**README sync (this branch):** Studio FLAGS / Export / by-doc IRB cues +
+mark picks **1**/**2** done in plain-language next-steps (`README.md` /
+`README.zh-CN.md`).
 
-**Pick 4 wedge (Workbench):** Studio IRB panel expands **per-document**
-name samples via `<details>`/`<summary>`. Memo:
-[`docs/designs/2026-12-01-workbench-irb-by-doc-expand.md`](./docs/designs/2026-12-01-workbench-irb-by-doc-expand.md).
-
-**Pick 1 review:** open-gov `--warn-names` → high FP rate; keep
-`--redact-names` off for Agenda Packets. Memo:
-[`docs/designs/2026-12-01-pick1-name-warn-review.md`](./docs/designs/2026-12-01-pick1-name-warn-review.md).
+**Workbench UI polish:** [`docs/designs/2026-12-01-workbench-ui-polish.md`](./docs/designs/2026-12-01-workbench-ui-polish.md).
 
 **Agent skill stack:** under `/poteto-mode`, **gstack → Superpowers →
 Impeccable** (UI only). See `AGENTS.md` §4.
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#34`):
+Shipped on `main` (`#15`–`#35`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.
@@ -51,12 +44,10 @@ Shipped on `main` (`#15`–`#34`):
 
 ## 3. Key Paths (maintainers)
 
+- Operator README: `README.md` / `README.zh-CN.md`
 - Workbench IRB UI: `src/agoraiq/web/static/app.js`, `styles.css`
 - UI polish memo: `docs/designs/2026-12-01-workbench-ui-polish.md`
-- Pick 4 wedge memo: `docs/designs/2026-12-01-workbench-irb-by-doc-expand.md`
-- Pick 1 name-warn memo: `docs/designs/2026-12-01-pick1-name-warn-review.md`
 - Locator playbook: `docs/fieldwork-input-sources.md` §2
 - Span map / name heuristics: `src/agoraiq/pii.py`
 - Quality: `src/agoraiq/quality.py`
 - Benchmarks: `docs/benchmark-results.md` §5.5
-- Operator README: `README.md` / `README.zh-CN.md`

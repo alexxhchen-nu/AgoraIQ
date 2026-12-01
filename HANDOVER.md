@@ -1,8 +1,8 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T13:58:49-06:00`
+- **Last Updated**: `2026-12-01T14:01:30-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (local commit ahead of `origin/main` `f2f9dbf`)
+- **Branch / HEAD**: `main` (synced with `origin/main` after Waldenburg UI & README refresh)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 - **CI**: `ruff` 0 warnings, `node --check` 0 errors, `tests/test_v040_workbench.py` passing (`6 passed, 4 skipped`), 4-viewport Light/Dark audit 0 errors & 0 overflow.
 
@@ -27,9 +27,7 @@ bumped mobile inputs to `16px` (preventing iOS focus zoom) and `.flag-chip` to
 `11.5px`, removed redundant nested empty-state borders, and added a zero-`innerHTML`
 EN/ZH bilingual toggle with `oil-tone` copy polish.
 
-**Next:** push local `main` (or open PR), sync `README.md` / `README.zh-CN.md`
-copy & refreshed workbench proof screenshot if desired, then proceed to Pick **3**
-or Pick **4**.
+**Next:** proceed to Pick **3** (optional live LLM Exp 5 re-measure) or Pick **4** (new product theme).
 
 **Studio tidy (`#39`, merged):** compact top bar, one title per card,
 human method names, one primary button on adjudication. Memo:

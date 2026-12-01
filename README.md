@@ -23,7 +23,7 @@
 
 ## 🔭 Dual Research Surfaces: Unified Air-Gapped Observatory (`explorer.html`) & 5-View Local Workbench (`agora serve`)
 
-AgoraIQ `v0.5.2` unifies both zero-CDN, zero-Node-build research surfaces under a shared **Warm Editorial Lab design system (`tokens.css`)**, a persistent **Light / Dark theme toggle**, and a shared pure-vanilla-JS **SVG visualization suite (`charts.js`)**:
+AgoraIQ `v0.5.2` unifies both zero-CDN, zero-Node-build research surfaces under a shared **Waldenburg Monochrome Grotesk design system (`tokens.css`)**, a persistent **Light / Dark theme toggle**, an **EN / 简体中文 bilingual switch** in the workbench, and a shared pure-vanilla-JS **SVG visualization suite (`charts.js`)**:
 
 1. **Surface A — Air-Gapped Single-File Observatory (`agoraiq_output/explorer.html`)**: Self-contained HTML artifact inlining `tokens.css` & `charts.js` verbatim for peer-review replication packages with 4 interactive tabs:
    - **Twin-World Observatory**: Interactive SVG opinion polarization trajectories with hover crosshair/tooltips, play/pause + scrubbable tick timeline, shock-window shading, dynamics/intervention badges, paired deliberation cards, and $\Delta\text{Frame Salience}$ bars.
@@ -42,14 +42,14 @@ AgoraIQ `v0.5.2` unifies both zero-CDN, zero-Node-build research surfaces under 
 </p>
 
 <p align="center">
-  <img src="./assets/readme/workbench-proof.png" width="100%" alt="AgoraIQ v0.4.0 Local Research Workbench - 5-View FastAPI SPA with Live Counterfactual Parameter Sandbox, KPI Strip, and Synchronized SVG Trajectories">
+  <img src="./assets/readme/workbench-proof.png" width="100%" alt="AgoraIQ v0.5.2 Local Research Workbench - Waldenburg Monochrome Grotesk 5-View FastAPI SPA with EN/ZH Toggle, Dark Mode, and Parameter Sandbox">
 </p>
 
 ---
 
-## In Plain Words: How Does AgoraIQ Compare with NeurIQ?
+## How AgoraIQ Compares with NeurIQ
 
-If you are explaining AgoraIQ to a non-technical colleague, reviewer, or stakeholder, the simplest analogy is:
+When explaining AgoraIQ to a colleague, reviewer, or stakeholder, the core difference is straightforward:
 
 > **First-generation AI tools (like NeurIQ)** ask an AI to **improvise a stage play from memory**;  
 > **AgoraIQ (`v0.5.2`)** builds a **transparent social science lab backed by real transcripts and controlled experiments**.
@@ -65,7 +65,7 @@ If you are explaining AgoraIQ to a non-technical colleague, reviewer, or stakeho
 
 Real studies rarely arrive as clean text files. Researchers bring **PDFs, scans, messy exports, and interviews that still contain people’s names**. The latest AgoraIQ updates were built so you can handle that mess **without rewriting your originals**, and so you can **see privacy and quality status in the Workbench**—not only in the terminal.
 
-**In plain language, you can now:**
+**What you can do now:**
 
 1. **Bring messier documents in** — optional PDF/DOCX support, and scanned PDFs can fall back to on-device OCR when the text layer is empty (with a clear “OCR was used” cue in the Workbench).
 2. **Treat names carefully** — first *list* name-like spans for review; only *replace* them if you turn that option on (it stays off by default because over-redaction can hide useful quotes).

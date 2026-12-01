@@ -197,6 +197,35 @@ def test_workbench_irb_panel_expands_samples_by_document(
     assert proc.returncode == 0, proc.stderr
 
 
+def test_workbench_ledger_flags_and_export_menu_polish(
+    tmp_path: Path,
+) -> None:
+    """Ledger shows only active IRB chips and collapses export formats."""
+    app = _make_app(tmp_path)
+    client = TestClient(app)
+    js = client.get("/static/app.js").text
+    css = client.get("/static/styles.css").text
+
+    # Active-only chips: do not unconditionally paint muted WARN/REDACT/OCR.
+    assert "chip(\"WARN\", !!f.warn_names);" not in js
+    assert "if (f.warn_names)" in js
+    assert "if (f.redact_names)" in js
+    assert "if (Number(f.ocr_count) > 0)" in js
+    assert "export-menu" in js
+    assert 'mkEl("details", "export-menu")' in js
+    assert "export-menu" in css
+    # When by_doc exists, skip duplicate corpus-level sample list.
+    assert "Skip flat corpus samples when by_doc is present" in js
+
+    proc = subprocess.run(
+        ["node", "--check", str(STATIC_DIR / "app.js")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+
 # ---------------------------------------------------------------------------
 # 2. FastAPI TestClient integration flow
 # ---------------------------------------------------------------------------

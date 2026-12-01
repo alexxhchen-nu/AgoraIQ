@@ -1,7 +1,7 @@
-# AgoraIQ — Post OCR / Name-Policy Themes (operator pick)
+# AgoraIQ — Post OCR / Name-Policy Themes (closed)
 
-**Status:** Themes **A–D** complete (D in this PR).  
-**Depends on:** `main` at/after `v0.5.2` + themes A–C merges.
+**Status:** Themes **A–D** all merged on `main` (`#15`–`#19` line).  
+**Depends on:** `main` at/after `v0.5.2`.
 
 ## Shipped
 
@@ -16,22 +16,21 @@
 | Workbench IRB surface | done (`#15`, theme B) |
 | Span grounding under redaction | done (`#17`, theme A) |
 | Dirty-corpus quality signals | done (`#18`, theme C) |
-| Offline eval refresh / live parity note | **this PR** (theme D) |
+| Offline eval refresh / live parity note | done (`#19`, theme D) |
 
-## Candidate themes
+## Themes
 
 | ID | Theme | Status |
 |----|-------|--------|
 | A | Span grounding under `--redact-names` | **done** (`#17`) |
 | B | Workbench IRB surface | **done** (`#15`) |
 | C | Dirty-corpus quality signals | **done** (`#18`) |
-| D | Live-LLM parity / eval refresh | **done** (offline refresh; live deferred) |
+| D | Live-LLM parity / eval refresh | **done** (`#19`; offline refresh; live optional) |
 
-### D — Offline eval refresh (this PR)
+### D notes
 
-- Re-ran Experiment 5 offline + Experiment 3 offline on `v0.5.2`.
-- Metrics unchanged; documented in `docs/benchmark-results.md` §5.5.
-- Live LLM cell deferred pending `AGORAIQ_API_BASE` / cost approval.
+- Offline Exp 3/5 re-verified at `v0.5.2` — metrics unchanged.
+- Live cell deferred until `AGORAIQ_API_BASE` / cost approval.
 - Lock test: `test_exp5_offline_parity_lock_municipal_ai_hearings`.
 
 ## Out of scope (unchanged)

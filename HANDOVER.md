@@ -1,24 +1,35 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T00:12:49-06:00`
+- **Last Updated**: `2026-12-01T00:15:39-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` @ `826c7bd`
+- **Branch / HEAD**: `cursor/handoff-after-readme-7e5d` (off `main` @ `826c7bd`)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
+- **CI / PR**: handoff refresh on `#22`
 
-## 1. Current State (plain language)
+## 1. Next — operator pick (reply with a number)
 
-The post-OCR / name-policy track is **done** on `main` (`#15`–`#21`). In short,
-AgoraIQ can now:
+Post-OCR / name-policy track is **closed**. Choose one:
 
-- Ingest messier fieldwork (PDF/DOCX, optional scan OCR) without touching originals.
+| # | Next step | What it means | Needs |
+|---|-----------|---------------|-------|
+| **1** | Real small-corpus name review | Turn on name *warnings*, review samples, then decide whether name *replacement* fits your IRB protocol | A small real fieldwork folder |
+| **2** | Mixed PDF / OCR smoke | Run a folder with a few PDFs (+ one scan if you use OCR); confirm Workbench flags and quality cues | `[docs]` / optional `[docs-ocr]` |
+| **3** | Live Exp 5 re-measure | Re-run municipal hearings eval with a live LLM; update benchmark docs only if numbers move | `AGORAIQ_API_BASE` (or keys) + cost approval |
+| **4** | New product theme | Start work outside the fieldwork/privacy plan (e.g. policy narratives, multilingual corpora, teaching packs) | A short theme brief |
+
+Reply **`1` / `2` / `3` / `4`** (or a custom theme one-liner).
+
+## 2. Current State (plain language)
+
+Shipped on `main` (`#15`–`#21`):
+
+- Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.
-- Keep quote evidence usable after name masking; show privacy flags in Workbench.
-- Warn (only) about empty / garbled / weak-extract documents.
-- Confirm offline coding benchmarks still match after these changes.
-
-Bilingual plain-language README section is live:
-“What the recent fieldwork & privacy work was for” /
-「这轮田野与隐私改动是为了什么」.
+- Quote evidence stays usable after name masking; privacy flags in Workbench.
+- Warn-only cues for empty / garbled / weak-extract documents.
+- Offline coding benchmarks re-checked (unchanged).
+- Bilingual README: “What the recent fieldwork & privacy work was for” /
+  「这轮田野与隐私改动是为了什么」.
 
 | Theme | PR | One-line purpose |
 |-------|-----|------------------|
@@ -27,16 +38,6 @@ Bilingual plain-language README section is live:
 | **C** Quality signals | `#18` | Early warn on dirty text |
 | **D** Eval refresh | `#19` | Offline scores re-checked; live optional |
 | Docs (plain language) | `#21` | README / handoff for operators |
-
-## 2. Next (operator pick)
-
-1. **On a real small corpus**: enable name *warnings*, review samples, then decide
-   whether name *replacement* fits your IRB protocol.
-2. **Smoke a mixed folder** with a few PDFs (+ one scan if you use OCR); confirm
-   Workbench flags and quality cues.
-3. **Optional**: live Exp 5 re-measure with your `AGORAIQ_API_BASE` / budget.
-4. **Otherwise**: choose a *new* product theme (policy narratives, multilingual
-   corpora, teaching packs, …) — the fieldwork/privacy plan is closed.
 
 ## 3. Key Paths (maintainers)
 

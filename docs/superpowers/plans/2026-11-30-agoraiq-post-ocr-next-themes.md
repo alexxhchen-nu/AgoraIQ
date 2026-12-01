@@ -6,9 +6,12 @@
 **Plain-language summary (for operators):** this track made messy fieldwork
 (PDF/scans/names/dirty text) safer to ingest and easier to *see* in the
 Workbench, without changing primary files. Offline coding scores were
-re-checked and held. Next work should be a *new* product theme unless you
-opt into a live-LLM eval re-measure. See `README.md` § “What the recent
-fieldwork & privacy work was for”.
+re-checked and held.
+
+**Next picks (see `HANDOVER.md` §1):** **1** small-corpus name review ·
+**2** PDF/OCR smoke · **3** live Exp 5 re-measure · **4** new product theme.
+README § “What the recent fieldwork & privacy work was for” uses the same
+numbers.
 
 ## Shipped
 

@@ -117,9 +117,22 @@
 
 ## 2026-11-30 — pstack setup + project verification skills
 
-- **Status**: `COMPLETED`
+- **Status**: `COMPLETED` (merged via PR `#1`).
 - **Delivered**:
   1. **User pstack model rule** (`~/.cursor/rules/pstack-models.mdc`): budget `medium (high)` with Opus / Fable / Gemini Neon role mapping for poteto-mode / arena / swarm / interrogate.
   2. **`verify-agoraiq` skill**: isolated `agora serve` control helper, feature map for CLI demo / Studio / twin-world sandbox / IRR resimulate / theme toggle; end-to-end proof retained under `.cursor/skills/verify-agoraiq/proofs/`.
   3. **`verify-twin-world-invariants` skill**: Hypothesis checks for twin-world t=0 identity, opinion/polarization bounds, and seed determinism on real `simulator.py` / `dynamics.py`; fault-injection of `_clamp_opinion` confirmed FAIL then restore PASS.
   4. **Hygiene**: ignore `.hypothesis/` in `.gitignore`.
+
+---
+
+## 2026-11-30 — README dirty-data docs + rich-doc/IRB plan
+
+- **Status**: `COMPLETED` on `cursor/readme-dirty-data-and-pdf-plan-7e5d`.
+- **Delivered**:
+  1. Bilingual README notes for `.html`/`.htm` ingest and
+     `--text-column` / `--speaker-column` / `--group-column` / `--id-column`.
+  2. Multi-PR plan
+     `docs/superpowers/plans/2026-11-30-agoraiq-rich-doc-irb-plan.md`
+     (optional `[docs]` extras → ingest wire-up → opt-in IRB name warnings).
+  3. Rebased verification-skills PR `#1` onto main after dirty-data `#2`.

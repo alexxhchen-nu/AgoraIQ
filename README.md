@@ -81,7 +81,7 @@ First-generation LLM wrappers and role-play frameworks invent agent personas fro
   <img src="./assets/readme/pipeline.svg" width="100%" alt="AgoraIQ 5-Stage Scientific Pipeline - Ingestion, Dual-Pass Coding, Discourse Compilation, Twin-World Lab, and Replication Artifacts">
 </p>
 
-1. **Structured Ingest & PII Redaction (`pii.py`, `datasets.py`)**: Parses `.txt`, `.md`, `.json`, and structured `.csv`/`.jsonl` corpora (or built-in CC0 benchmarks) with non-destructive PII redaction and SHA-256 provenance.
+1. **Structured Ingest & PII Redaction (`pii.py`, `datasets.py`)**: Parses `.txt`, `.md`, `.html`/`.htm`, `.json`, and structured `.csv`/`.jsonl` corpora (or built-in CC0 benchmarks). HTML markup noise is stripped before PII redaction; CSV/JSONL text/speaker/group/id columns can be overridden. Primary files stay read-only with SHA-256 provenance.
 2. **Deductive or Inductive Qualitative Coding (`codebook.py`, `evaluation.py`)**: Runs dual-pass span-grounded coding with default, custom, or inductively discovered codebooks; evaluates Macro/Micro F1, Cohen's $\kappa$, Krippendorff's $\alpha$, and span fidelity.
 3. **Discourse Belief Networks & Agent Compiler (`discourse.py`, `models.py`)**: Builds bipartite actor-frame graphs, computes centrality, and compiles grounded `SocialAgentProfile` populations.
 4. **Seeded Twin-World Simulation & Ablation (`dynamics.py`, `simulator.py`, `ablation.py`, `deliberation.py`)**: Executes pluggable dynamics and multi-tick structural interventions across 4 topologies, milestone symbolic-LLM deliberation, and multi-seed factorial ablation sweeps.
@@ -143,6 +143,10 @@ agora run "Compare backfire dynamics under bridge-tie injection" \
 # 3. Run qualitative coding with inductive discovery or a custom JSON codebook
 agora code --dir ./my_fieldwork_corpus --inductive --offline
 agora code --dir ./my_fieldwork_corpus --codebook ./my_codebook.json --offline
+#    Optional: map nonstandard CSV/JSONL columns (also on run/demo/eval/ablate)
+agora code --dir ./regs_dot_gov_export --offline \
+  --text-column comment --speaker-column author \
+  --group-column cohort --id-column uid
 
 # 4. Run standalone twin-world simulation
 agora simulate --dir ./my_fieldwork_corpus \

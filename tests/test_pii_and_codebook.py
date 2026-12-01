@@ -15,7 +15,12 @@ from agoraiq.codebook import (
     run_dual_pass_coding,
 )
 from agoraiq.models import Codebook, CodeDefinition
-from agoraiq.pii import ingest_and_redact_corpus, redact_pii_text
+from agoraiq.pii import (
+    IngestOptions,
+    ingest_and_redact_corpus,
+    redact_pii_text,
+    sanitize_markup_noise,
+)
 
 
 def test_redact_pii_text_masks_emails_phones_ids_and_handles() -> None:
@@ -552,5 +557,70 @@ def test_underscore_delimited_ssn_redaction_and_alphanumeric_boundaries(
     }
     assert "AB123-45-67890" in jsonl_rec["sanitized_text"]
     assert jsonl_rec["redaction_counts"]["id"] == 4
+
+
+def test_sanitize_markup_noise_strips_script_style_tags_and_entities() -> None:
+    """sanitize_markup_noise removes markup noise and decodes entities."""
+    dirty = (
+        "<html><head><style>.x{color:red}</style>"
+        "<script>alert('xss')</script></head>"
+        "<body><p>Public oversight &amp; audits</p>"
+        "<div>  preserve   spacing  </div></body></html>"
+    )
+    clean = sanitize_markup_noise(dirty)
+    assert "<" not in clean
+    assert "script" not in clean.lower() or "alert" not in clean
+    assert "alert(" not in clean
+    assert ".x{color:red}" not in clean
+    assert "Public oversight & audits" in clean
+    assert "preserve spacing" in clean
+
+
+def test_html_file_ingest_sanitizes_pii_and_preserves_primary_bytes(
+    tmp_path: Path,
+) -> None:
+    """``.html`` ingest strips markup, redacts PII, never mutates primary."""
+    corpus_dir = tmp_path / "html_fieldwork"
+    corpus_dir.mkdir()
+    quote = "Transparent audits restore trust."
+    html_body = (
+        "<!DOCTYPE html><html><head>"
+        "<style>body{font-size:14px}</style>"
+        "<script>window.track()</script></head><body>"
+        f"<p>Contact alice@example.com.</p>"
+        f"<blockquote>{quote}</blockquote>"
+        "</body></html>"
+    )
+    html_path = corpus_dir / "hearing_notes.html"
+    html_path.write_text(html_body, encoding="utf-8")
+    original_bytes = html_path.read_bytes()
+
+    result = ingest_and_redact_corpus(corpus_dir)
+    assert result["document_count"] == 1
+    rec = result["records"][0]
+    text = rec["sanitized_text"]
+    assert "[REDACTED_EMAIL]" in text
+    assert "alice@example.com" not in text
+    assert quote in text
+    assert "<script" not in text.lower()
+    assert "window.track" not in text
+    assert "font-size" not in text
+    start = text.index(quote)
+    assert text[start : start + len(quote)] == quote
+    assert html_path.read_bytes() == original_bytes
+
+
+def test_ingest_options_can_disable_html_sanitize(tmp_path: Path) -> None:
+    """IngestOptions.sanitize_html=False keeps tags before PII redaction."""
+    corpus_dir = tmp_path / "raw_html"
+    corpus_dir.mkdir()
+    (corpus_dir / "page.htm").write_text(
+        "<p>Reach bob@civic.org for notes.</p>",
+        encoding="utf-8",
+    )
+    opts = IngestOptions(sanitize_html=False)
+    rec = ingest_and_redact_corpus(corpus_dir, options=opts)["records"][0]
+    assert "<p>" in rec["sanitized_text"]
+    assert "[REDACTED_EMAIL]" in rec["sanitized_text"]
 
 

@@ -34,6 +34,7 @@ class IngestDatasetRequest(BaseModel):
     group_column: str | None = None
     id_column: str | None = None
     sanitize_html: bool = True
+    warn_names: bool = False
 
 
 class IngestDatasetResponse(BaseModel):
@@ -45,6 +46,7 @@ class IngestDatasetResponse(BaseModel):
     total_redactions: int = Field(ge=0)
     redaction_counts: dict[str, int] = Field(default_factory=dict)
     sample_doc_ids: list[str] = Field(default_factory=list)
+    irb_warnings: dict[str, int] | None = None
 
 
 class InterventionPayload(BaseModel):
@@ -98,6 +100,7 @@ class RunRequest(BaseModel):
     group_column: str | None = None
     id_column: str | None = None
     sanitize_html: bool = True
+    warn_names: bool = False
 
 
 class SimulatePreviewRequest(BaseModel):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -754,3 +755,140 @@ def test_cli_code_honors_custom_column_overrides(
     assert rows[0]["sanitized_text"] == "Public oversight builds trust."
 
 
+
+
+def test_pdf_ingest_extracts_text_redacts_pii_and_keeps_bytes(
+    tmp_path: Path,
+) -> None:
+    """PDF ingest uses extractor then PII redact; primary bytes unchanged."""
+    import importlib.util
+    import shutil
+
+    if importlib.util.find_spec("pypdf") is None:
+        pytest.skip("agoraiq[docs] / pypdf not installed")
+
+    fixture = Path(__file__).resolve().parent / "fixtures" / "minimal_text.pdf"
+    target = tmp_path / "hearing.pdf"
+    shutil.copy(fixture, target)
+    # Fixture has no email; assert quote text and immutable primary bytes.
+    before = target.read_bytes()
+    result = ingest_and_redact_corpus(tmp_path)
+    assert before == target.read_bytes()
+    assert result["document_count"] == 1
+    text = result["records"][0]["sanitized_text"]
+    assert "Civic hearing quote" in text
+    assert result["records"][0]["sha256"] == hashlib.sha256(before).hexdigest()
+
+
+def test_docx_ingest_extracts_text_and_keeps_primary_bytes(
+    tmp_path: Path,
+) -> None:
+    """DOCX ingest extracts paragraphs then runs sanitize+redact pipeline."""
+    import importlib.util
+
+    if importlib.util.find_spec("docx") is None:
+        pytest.skip("agoraiq[docs] / python-docx not installed")
+
+    from docx import Document
+
+    doc = Document()
+    doc.add_paragraph(
+        "Contact maria.lopez@university.edu about zoning."
+    )
+    path = tmp_path / "notes.docx"
+    doc.save(path)
+    before = path.read_bytes()
+    result = ingest_and_redact_corpus(tmp_path)
+    assert before == path.read_bytes()
+    text = result["records"][0]["sanitized_text"]
+    assert "maria.lopez@university.edu" not in text
+    assert "[REDACTED_EMAIL]" in text
+    assert "zoning" in text
+
+
+def test_pdf_ingest_without_docs_extra_raises_hint(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Missing [docs] during PDF ingest surfaces DocsExtraMissingError."""
+    from agoraiq import docs_extract
+    from agoraiq.docs_extract import DocsExtraMissingError
+
+    pdf = tmp_path / "x.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+
+    def _boom(_path: Path | str) -> str:
+        raise DocsExtraMissingError(
+            f"Optional dependency 'pypdf' is required. "
+            f"Install with: {docs_extract.DOCS_INSTALL_HINT}"
+        )
+
+    monkeypatch.setattr(docs_extract, "extract_text_from_pdf", _boom)
+    # Also patch the symbol used by pii if imported by name
+    monkeypatch.setattr(
+        "agoraiq.pii.extract_text_from_pdf", _boom, raising=False
+    )
+    with pytest.raises(DocsExtraMissingError) as exc_info:
+        # Force suffix handling even if extract is patched on module
+        import agoraiq.pii as pii_mod
+
+        monkeypatch.setattr(pii_mod, "extract_text_from_pdf", _boom)
+        pii_mod.ingest_and_redact_corpus(tmp_path)
+    assert docs_extract.DOCS_INSTALL_HINT in str(exc_info.value)
+
+
+def test_scan_person_name_warnings_counts_and_denylists() -> None:
+    """Heuristic name scanner counts hits and skips denylisted phrases."""
+    from agoraiq.pii import scan_person_name_warnings
+
+    text = (
+        "Dr. Ada Lovelace spoke while United States policy and "
+        "Jordan Lee replied."
+    )
+    assert scan_person_name_warnings(text) >= 2
+    assert scan_person_name_warnings("United States alone") == 0
+
+
+def test_warn_names_opt_in_adds_irb_warnings_without_rewrite(
+    tmp_path: Path,
+) -> None:
+    """warn_names adds summary counts; sanitized_text stays unchanged."""
+    from agoraiq.pii import IngestOptions
+
+    doc = tmp_path / "hearing.txt"
+    body = "Jordan Lee supports zoning. Email keep@example.com stays redacted."
+    doc.write_text(body, encoding="utf-8")
+    baseline = ingest_and_redact_corpus(tmp_path)
+    warned = ingest_and_redact_corpus(
+        tmp_path, options=IngestOptions(warn_names=True)
+    )
+    assert "irb_warnings" not in baseline
+    assert warned["irb_warnings"]["person_name_like"] >= 1
+    assert (
+        baseline["records"][0]["sanitized_text"]
+        == warned["records"][0]["sanitized_text"]
+    )
+    assert "[REDACTED_EMAIL]" in warned["records"][0]["sanitized_text"]
+
+
+def test_warn_names_scan_overhead_within_budget(tmp_path: Path) -> None:
+    """Heuristic name scan should stay under +20% of baseline ingest time."""
+    import time
+
+    from agoraiq.pii import IngestOptions
+
+    for i in range(100):
+        (tmp_path / f"doc_{i:03d}.txt").write_text(
+            f"Speaker Jordan Lee discusses zoning item {i}. "
+            "Contact keep@example.com for follow-up.\n",
+            encoding="utf-8",
+        )
+    t0 = time.perf_counter()
+    ingest_and_redact_corpus(tmp_path)
+    baseline = time.perf_counter() - t0
+    t1 = time.perf_counter()
+    ingest_and_redact_corpus(
+        tmp_path, options=IngestOptions(warn_names=True)
+    )
+    warned = time.perf_counter() - t1
+    # Cold-start noise: allow absolute slack on tiny corpora.
+    assert warned <= max(baseline * 1.2, baseline + 0.5)

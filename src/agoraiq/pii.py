@@ -27,7 +27,10 @@ _SUPPORTED_SUFFIXES = {
     ".jsonl",
     ".html",
     ".htm",
+    ".pdf",
+    ".docx",
 }
+_RICH_DOC_SUFFIXES = {".pdf", ".docx"}
 _TEXT_FIELD_CANDIDATES = ("text", "utterance", "content", "body")
 _DOC_ID_CANDIDATES = ("doc_id", "id")
 _SPEAKER_FIELD_CANDIDATES = ("speaker",)
@@ -68,6 +71,30 @@ _BLOCK_MARKUP_TAGS = frozenset(
 _MULTI_SPACE_RE = re.compile(r"[ \t\f\v]+")
 
 
+_HONORIFIC_NAME_RE = re.compile(
+    r"\b(?:Mr|Ms|Mrs|Dr|Prof)\.?\s+[A-Z][a-z]+"
+    r"(?:\s+[A-Z][a-z]+)?\b"
+)
+_PAIR_NAME_RE = re.compile(r"\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b")
+_NAME_DENYLIST = frozenset(
+    {
+        "united states",
+        "new york",
+        "los angeles",
+        "san francisco",
+        "north america",
+        "south america",
+        "european union",
+        "supreme court",
+        "city council",
+        "public health",
+        "climate change",
+        "artificial intelligence",
+        "machine learning",
+    }
+)
+
+
 @dataclass(frozen=True)
 class IngestOptions:
     """Frozen knobs for fieldwork corpus ingestion and markup cleanup."""
@@ -78,6 +105,7 @@ class IngestOptions:
     group_column: str | None = None
     id_column: str | None = None
     sanitize_html: bool = True
+    warn_names: bool = False
 
 
 class _MarkupNoiseStripper(HTMLParser):
@@ -161,11 +189,42 @@ def sanitize_markup_noise(text: str) -> str:
     return "\n".join(lines).strip(" \t\f\v\n")
 
 
+def _extract_rich_document_text(file_path: Path, suffix: str) -> str:
+    """Extract plain text from optional PDF/DOCX fieldwork files."""
+    from agoraiq.docs_extract import (
+        extract_text_from_docx,
+        extract_text_from_pdf,
+    )
+
+    if suffix == ".pdf":
+        return extract_text_from_pdf(file_path)
+    if suffix == ".docx":
+        return extract_text_from_docx(file_path)
+    msg = f"Unsupported rich document suffix: {suffix}"
+    raise ValueError(msg)
+
+
 def _prepare_text_body(raw_text: str, options: IngestOptions) -> str:
     """Apply optional markup sanitize before PII redaction."""
     if options.sanitize_html:
         return sanitize_markup_noise(raw_text)
     return raw_text
+
+
+def scan_person_name_warnings(text: str) -> int:
+    """Count heuristic person-name-like spans (warn-only; never rewrites)."""
+    hits = 0
+    for match in _HONORIFIC_NAME_RE.finditer(text):
+        hits += 1
+    for match in _PAIR_NAME_RE.finditer(text):
+        phrase = match.group(0).strip().lower()
+        if phrase in _NAME_DENYLIST:
+            continue
+        # Skip spans already counted via honorific overlap.
+        if _HONORIFIC_NAME_RE.search(match.group(0)):
+            continue
+        hits += 1
+    return hits
 
 
 def _override_candidates(
@@ -201,6 +260,7 @@ def ingest_options_from_mapping(
         else bool(raw.get("structured", True))
     )
     sanitize_raw = raw.get("sanitize_html", True)
+    warn_raw = raw.get("warn_names", False)
     return IngestOptions(
         structured=structured_flag,
         text_column=_clean_optional_str(raw.get("text_column")),
@@ -208,6 +268,7 @@ def ingest_options_from_mapping(
         group_column=_clean_optional_str(raw.get("group_column")),
         id_column=_clean_optional_str(raw.get("id_column")),
         sanitize_html=bool(sanitize_raw),
+        warn_names=bool(warn_raw),
     )
 
 
@@ -674,11 +735,13 @@ def ingest_and_redact_corpus(
     or ``body``, or an ``IngestOptions.text_column`` override) are expanded
     into per-row records with optional ``speaker``, ``group``, ``timestamp``,
     ``metadata``, and ``gold_codes`` fields. Files lacking recognized structure
-    (or ``.txt``/``.md``/``.json``/``.html``/``.htm``) fall back to flat
-    single-document ingestion.
+    (or ``.txt``/``.md``/``.json``/``.html``/``.htm``/``.pdf``/``.docx``)
+    fall back to flat single-document ingestion.
 
     Text bodies are markup-sanitized (when enabled) then PII-redacted. Spans
     ground against the sanitized copies. Primary raw files are never modified.
+    ``.pdf``/``.docx`` require optional ``agoraiq[docs]`` extractors; SHA-256
+    hashes still cover the raw on-disk bytes.
     """
     opts = _resolve_options(structured, options)
     corpus_path = Path(target_dir).expanduser().resolve()
@@ -702,13 +765,17 @@ def ingest_and_redact_corpus(
 
     records: list[dict[str, Any]] = []
     aggregate_counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
+    irb_name_hits = 0
     seen_doc_ids: set[str] = set()
 
     for file_path in candidate_files:
         raw_bytes = file_path.read_bytes()
         sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
-        raw_text = raw_bytes.decode("utf-8", errors="replace")
         suffix = file_path.suffix.lower()
+        if suffix in _RICH_DOC_SUFFIXES:
+            raw_text = _extract_rich_document_text(file_path, suffix)
+        else:
+            raw_text = raw_bytes.decode("utf-8", errors="replace")
 
         structured_result: (
             tuple[list[dict[str, Any]], dict[str, int]] | None
@@ -726,6 +793,11 @@ def ingest_and_redact_corpus(
             file_records, file_counts = structured_result
             records.extend(file_records)
             _merge_counts(aggregate_counts, file_counts)
+            if opts.warn_names:
+                for rec in file_records:
+                    irb_name_hits += scan_person_name_warnings(
+                        str(rec.get("sanitized_text", ""))
+                    )
             continue
 
         prepared = _prepare_text_body(raw_text, opts)
@@ -744,12 +816,17 @@ def ingest_and_redact_corpus(
                 "sanitized_text": sanitized_text,
             }
         )
+        if opts.warn_names:
+            irb_name_hits += scan_person_name_warnings(sanitized_text)
 
     total_redactions = sum(aggregate_counts.values())
-    return {
+    payload: dict[str, Any] = {
         "target_directory": str(corpus_path),
         "document_count": len(records),
         "total_redactions": total_redactions,
         "redaction_breakdown": aggregate_counts,
         "records": records,
     }
+    if opts.warn_names:
+        payload["irb_warnings"] = {"person_name_like": irb_name_hits}
+    return payload

@@ -615,6 +615,7 @@ def create_app(
                 sample_doc_ids=[
                     str(r["doc_id"]) for r in ingested["records"][:5]
                 ],
+                irb_warnings=ingested.get("irb_warnings"),
             )
 
         if not req.target_directory:
@@ -640,6 +641,7 @@ def create_app(
             total_redactions=ingested["total_redactions"],
             redaction_counts=ingested["redaction_breakdown"],
             sample_doc_ids=[str(r["doc_id"]) for r in ingested["records"][:5]],
+            irb_warnings=ingested.get("irb_warnings"),
         )
 
     @app.get("/api/runs")
@@ -1140,6 +1142,7 @@ def create_app(
             "group_column",
             "id_column",
             "sanitize_html",
+            "warn_names",
         ):
             value = getattr(req, key, None)
             if value is not None:

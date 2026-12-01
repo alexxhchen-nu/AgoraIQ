@@ -452,3 +452,28 @@
   steps mark picks **1**/**2** done and point **4** at shipped `#32`/`#34`.
 - **Note**: docs-only. Handoff pointer refreshed to `main` @ `095591b`.
   Next: **3** or another **4** theme one-liner.
+
+---
+
+## 2026-12-01 — Waldenburg Grotesk Visual System, Bilingual EN/ZH Toggle & Clipping Fixes
+
+- **Status**: `COMPLETED` (committed locally on `main`; ready to push).
+- **Delivered**:
+  - Updated `src/agoraiq/web/static/tokens.css` to the Waldenburg / Inter Tight
+    Monochrome Grotesk palette (`#1C1917` obsidian, `#FCFCFC` surface/ink,
+    `#EFECE6`/`#E0DED4` warm stone, `#0B0F15` dark anchor) with zero external
+    CDN URLs.
+  - Fixed dropdown clipping across Observatory, Lab, and Adjudication in
+    `src/agoraiq/web/static/styles.css` & `index.html`, prevented `CC0-1.0`
+    wrapping in the Datasets table, raised mobile inputs to `16px` and
+    `.flag-chip` to `11.5px`, and removed redundant nested borders inside
+    `.card-box`.
+  - Added a localStorage-persisted, zero-`innerHTML` EN / Simplified Chinese
+    toggle (`#lang-toggle`) in `src/agoraiq/web/static/index.html` & `app.js`
+    with `oil-tone` copy polish across both languages and synchronized theme
+    button labels.
+- **Verify**: `ruff check src tests` clean (0 warnings), `node --check` on
+  `charts.js` and `app.js` clean, `tests/test_v040_workbench.py` passing, and
+  headless `shoot.mjs` audit across `1440×900` and `390×844` (Light & Dark,
+  EN & ZH) reporting 0 console errors, 0 horizontal overflow, and 0 readability
+  warnings.

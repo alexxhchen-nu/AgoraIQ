@@ -13,16 +13,24 @@
       <div class="brand">
         <h1>AgoraIQ</h1>
         <span class="tag" id="version-badge">v0.5.2</span>
-        <span class="tag tag-meta" id="mode-badge">LOCAL AIR-GAPPED</span>
+        <span class="tag tag-meta" id="mode-badge" data-i18n="badge_airgapped">LOCAL AIR-GAPPED</span>
         <span
           class="tag tag-meta"
           id="ocr-badge"
           hidden
+          data-i18n="badge_ocr"
           title="One or more PDFs in the active run used Indra OCR because the embedded text layer was empty or near-empty"
         >OCR FALLBACK</span>
       </div>
       <div class="topbar-right">
-        <span class="tag tag-meta" id="active-run-chip">Run <strong id="active-run-label">none</strong></span>
+        <span class="tag tag-meta" id="active-run-chip"><span data-i18n="chip_run">Run</span> <strong id="active-run-label">none</strong></span>
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          id="lang-toggle"
+          aria-label="Switch language between English and Simplified Chinese"
+          aria-pressed="false"
+        >中文</button>
         <button
           type="button"
           class="theme-toggle-btn"
@@ -36,14 +44,14 @@
 
     <nav class="workbench-bar" aria-label="Workbench Views">
       <div class="tabs" role="tablist">
-        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="studio">1. Studio &amp; Runner</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="observatory">2. Twin-World &amp; Sandbox</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="network">3. Discourse Network</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="adjudication">4. IRR Adjudication</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="lab">5. Ablation, Eval &amp; Compare</button>
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="studio" data-i18n="tab_studio">1. Studio &amp; Runner</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="observatory" data-i18n="tab_observatory">2. Twin-World &amp; Sandbox</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="network" data-i18n="tab_network">3. Discourse Network</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="adjudication" data-i18n="tab_adjudication">4. IRR Adjudication</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="lab" data-i18n="tab_lab">5. Ablation, Eval &amp; Compare</button>
       </div>
       <div class="actions-row">
-        <button type="button" class="exp-btn" id="refresh-all-btn">Refresh Ledger</button>
+        <button type="button" class="exp-btn" id="refresh-all-btn" data-i18n="btn_refresh">Refresh Ledger</button>
       </div>
     </nav>
 
@@ -52,94 +60,95 @@
       <div id="studio-results" class="studio-results">
         <div class="card-box">
           <div class="section-head">
-            <h2 class="panel-title">Provenance ledger</h2>
+            <h2 class="panel-title" data-i18n="title_ledger">Provenance ledger</h2>
             <div class="studio-meta">
-              <span>Workspace <strong id="workspace-label" class="mono-wrap">loading...</strong></span>
-              <span>LLM <strong id="llm-key-label">checking...</strong></span>
-              <span>Runs <strong id="runs-count-label">0</strong></span>
+              <span><span data-i18n="meta_workspace">Workspace</span> <strong id="workspace-label" class="mono-wrap">loading...</strong></span>
+              <span><span data-i18n="meta_llm">LLM</span> <strong id="llm-key-label">checking...</strong></span>
+              <span><span data-i18n="meta_runs">Runs</span> <strong id="runs-count-label">0</strong></span>
             </div>
           </div>
-          <div id="runs-table-host" class="empty-state">No runs recorded yet.</div>
+          <div id="runs-table-host" class="empty-state" data-i18n="empty_runs">No runs recorded yet.</div>
           <div
             id="irb-panel-host"
             class="irb-panel empty-state section-gap"
             aria-live="polite"
+            data-i18n="empty_irb"
           >IRB name warnings appear here after a run with Warn names enabled.</div>
         </div>
       </div>
 
       <details id="studio-setup" class="studio-setup" open>
-        <summary class="panel-title">Study setup</summary>
+        <summary class="panel-title" data-i18n="summary_setup">Study setup</summary>
         <div class="grid-2 section-gap">
         <div class="card-box datasets-card">
-          <h2 class="panel-title">Datasets</h2>
-          <div id="datasets-table-host" class="empty-state">Loading datasets...</div>
-          <div id="dataset-preview-host" class="dataset-preview empty-state">Select a dataset row to inspect its domain, groups, and codebook schema.</div>
+          <h2 class="panel-title" data-i18n="title_datasets">Datasets</h2>
+          <div id="datasets-table-host" class="empty-state" data-i18n="loading_datasets">Loading datasets...</div>
+          <div id="dataset-preview-host" class="dataset-preview empty-state" data-i18n="empty_dataset_preview">Select a dataset to view its topic, speaker groups, and codes.</div>
         </div>
 
         <div class="card-box run-card">
-          <h2 class="panel-title">Run a study</h2>
+          <h2 class="panel-title" data-i18n="title_run_study">Run a study</h2>
           <div class="form-grid">
             <label class="field field-wide">
-              Research Goal
+              <span data-i18n="lbl_goal">Research Goal</span>
               <input id="run-goal" type="text" value="Workbench pipeline study" />
             </label>
             <label class="field field-wide">
-              Dataset
+              <span data-i18n="lbl_dataset">Dataset</span>
               <select id="run-dataset"></select>
             </label>
             <label class="field">
-              Topology
+              <span data-i18n="lbl_topology">Topology</span>
               <select id="run-topology">
-                <option value="echo_chamber">Echo chamber</option>
-                <option value="watts_strogatz">Watts–Strogatz</option>
-                <option value="barabasi_albert">Barabási–Albert</option>
-                <option value="complete">Complete</option>
+                <option value="echo_chamber" data-i18n="opt_echo_chamber">Echo chamber</option>
+                <option value="watts_strogatz" data-i18n="opt_watts_strogatz">Watts–Strogatz</option>
+                <option value="barabasi_albert" data-i18n="opt_barabasi_albert">Barabási–Albert</option>
+                <option value="complete" data-i18n="opt_complete">Complete</option>
               </select>
             </label>
             <label class="field">
-              Dynamics Model
+              <span data-i18n="lbl_dynamics">Dynamics Model</span>
               <select id="run-dynamics">
-                <option value="hegselmann_krause">Hegselmann–Krause</option>
-                <option value="deffuant_weisbuch">Deffuant–Weisbuch</option>
-                <option value="friedkin_johnsen">Friedkin–Johnsen</option>
-                <option value="backfire_polarization">Backfire</option>
+                <option value="hegselmann_krause" data-i18n="opt_hegselmann_krause">Hegselmann–Krause</option>
+                <option value="deffuant_weisbuch" data-i18n="opt_deffuant_weisbuch">Deffuant–Weisbuch</option>
+                <option value="friedkin_johnsen" data-i18n="opt_friedkin_johnsen">Friedkin–Johnsen</option>
+                <option value="backfire_polarization" data-i18n="opt_backfire_polarization">Backfire</option>
               </select>
             </label>
             <label class="field">
-              Intervention
+              <span data-i18n="lbl_intervention">Intervention</span>
               <select id="run-intervention">
-                <option value="framing_shock">Framing shock</option>
-                <option value="bridge_tie_injection">Bridge ties</option>
-                <option value="hub_inoculation">Hub inoculation</option>
-                <option value="norm_broadcast">Norm broadcast</option>
+                <option value="framing_shock" data-i18n="opt_framing_shock">Framing shock</option>
+                <option value="bridge_tie_injection" data-i18n="opt_bridge_tie_injection">Bridge ties</option>
+                <option value="hub_inoculation" data-i18n="opt_hub_inoculation">Hub inoculation</option>
+                <option value="norm_broadcast" data-i18n="opt_norm_broadcast">Norm broadcast</option>
               </select>
             </label>
             <label class="field">
-              Ticks
+              <span data-i18n="lbl_ticks">Ticks</span>
               <input id="run-ticks" type="number" min="1" max="100" value="12" />
             </label>
             <label class="field">
-              Seed
+              <span data-i18n="lbl_seed">Seed</span>
               <input id="run-seed" type="number" value="42" />
             </label>
           </div>
           <div class="run-actions">
             <div class="actions-row run-launch">
-              <button type="button" class="primary-btn" id="launch-run-btn">Execute Verified Pipeline</button>
+              <button type="button" class="primary-btn" id="launch-run-btn" data-i18n="btn_launch_run">Execute Verified Pipeline</button>
             </div>
             <div class="run-options">
               <label class="toggle-inline" title="Count person-name-like spans and list samples; does not rewrite sanitized text">
                 <input type="checkbox" id="run-warn-names" />
-                <span>Warn names (IRB heuristic)</span>
+                <span data-i18n="chk_warn_names">Warn names (IRB heuristic)</span>
               </label>
               <label class="toggle-inline" title="Replace person-name-like spans with [REDACTED_NAME] after PII masking (false-positive risk; default off)">
                 <input type="checkbox" id="run-redact-names" />
-                <span>Redact names (opt-in)</span>
+                <span data-i18n="chk_redact_names">Redact names (opt-in)</span>
               </label>
             </div>
           </div>
-          <span class="status-line" id="run-status">Ready (deterministic offline default).</span>
+          <span class="status-line" id="run-status" data-i18n="status_ready">Ready. Runs offline with deterministic results by default.</span>
         </div>
         </div>
       </details>
@@ -150,89 +159,89 @@
       <div class="card-box">
         <div class="section-head">
           <div>
-            <h2 class="panel-title">Interactive Twin-World Parameter Deck</h2>
+            <h2 class="panel-title" data-i18n="title_param_deck">Twin-World Parameter Deck</h2>
           </div>
           <label class="toggle-inline">
             <input type="checkbox" id="sandbox-live-toggle" checked />
-            <span>Auto-preview on change</span>
+            <span data-i18n="chk_auto_preview">Auto-preview on change</span>
           </label>
         </div>
         <div class="form-grid sandbox-deck">
-          <label class="field">
-            Dataset
+          <label class="field field-span-2">
+            <span data-i18n="lbl_dataset">Dataset</span>
             <select id="prev-dataset" class="sandbox-ctrl"></select>
           </label>
           <label class="field">
-            Topology
+            <span data-i18n="lbl_topology">Topology</span>
             <select id="prev-topology" class="sandbox-ctrl">
-              <option value="echo_chamber">Echo chamber</option>
-              <option value="watts_strogatz">Watts–Strogatz</option>
-              <option value="barabasi_albert">Barabási–Albert</option>
-              <option value="complete">Complete</option>
+              <option value="echo_chamber" data-i18n="opt_echo_chamber">Echo chamber</option>
+              <option value="watts_strogatz" data-i18n="opt_watts_strogatz">Watts–Strogatz</option>
+              <option value="barabasi_albert" data-i18n="opt_barabasi_albert">Barabási–Albert</option>
+              <option value="complete" data-i18n="opt_complete">Complete</option>
             </select>
           </label>
           <label class="field">
-            Dynamics Model
+            <span data-i18n="lbl_dynamics">Dynamics Model</span>
             <select id="prev-dynamics" class="sandbox-ctrl">
-              <option value="hegselmann_krause">Hegselmann–Krause</option>
-              <option value="deffuant_weisbuch">Deffuant–Weisbuch</option>
-              <option value="friedkin_johnsen">Friedkin–Johnsen</option>
-              <option value="backfire_polarization">Backfire</option>
+              <option value="hegselmann_krause" data-i18n="opt_hegselmann_krause">Hegselmann–Krause</option>
+              <option value="deffuant_weisbuch" data-i18n="opt_deffuant_weisbuch">Deffuant–Weisbuch</option>
+              <option value="friedkin_johnsen" data-i18n="opt_friedkin_johnsen">Friedkin–Johnsen</option>
+              <option value="backfire_polarization" data-i18n="opt_backfire_polarization">Backfire</option>
             </select>
           </label>
           <label class="field">
-            Intervention Strategy
+            <span data-i18n="lbl_intervention_strategy">Intervention Strategy</span>
             <select id="prev-intervention" class="sandbox-ctrl">
-              <option value="framing_shock">Framing shock</option>
-              <option value="bridge_tie_injection">Bridge ties</option>
-              <option value="hub_inoculation">Hub inoculation</option>
-              <option value="norm_broadcast">Norm broadcast</option>
+              <option value="framing_shock" data-i18n="opt_framing_shock">Framing shock</option>
+              <option value="bridge_tie_injection" data-i18n="opt_bridge_tie_injection">Bridge ties</option>
+              <option value="hub_inoculation" data-i18n="opt_hub_inoculation">Hub inoculation</option>
+              <option value="norm_broadcast" data-i18n="opt_norm_broadcast">Norm broadcast</option>
             </select>
           </label>
           <label class="field">
-            Ticks
+            <span data-i18n="lbl_ticks">Ticks</span>
             <input id="prev-ticks" class="sandbox-ctrl" type="number" min="3" max="100" value="15" />
           </label>
           <label class="field">
-            Shock Tick
+            <span data-i18n="lbl_shock_tick">Shock Tick</span>
             <input id="prev-shock-tick" class="sandbox-ctrl" type="number" min="1" max="50" value="5" />
           </label>
           <label class="field">
-            Duration Ticks
+            <span data-i18n="lbl_duration_ticks">Duration Ticks</span>
             <input id="prev-duration" class="sandbox-ctrl" type="number" min="1" max="25" value="2" />
           </label>
           <label class="field">
-            Rewire Bridges
+            <span data-i18n="lbl_rewire_bridges">Rewire Bridges</span>
             <input id="prev-bridges" class="sandbox-ctrl" type="number" min="0" max="20" value="3" />
           </label>
           <label class="field">
-            Seed
+            <span data-i18n="lbl_seed">Seed</span>
             <input id="prev-seed" class="sandbox-ctrl" type="number" value="42" />
           </label>
         </div>
         <div class="actions-row">
-          <button type="button" class="primary-btn" id="run-preview-btn">Run Twin-World Preview</button>
-          <button type="button" class="exp-btn" id="export-traj-svg-btn">Export Trajectory SVG</button>
-          <span class="status-line" id="preview-status">Adjust parameters or click Run to simulate twin worlds.</span>
+          <button type="button" class="primary-btn" id="run-preview-btn" data-i18n="btn_run_preview">Run Twin-World Preview</button>
+          <button type="button" class="exp-btn" id="export-traj-svg-btn" data-i18n="btn_export_traj">Export Trajectory SVG</button>
+          <span class="status-line" id="preview-status" data-i18n="status_preview">Change any parameter or click Run to compare baseline and intervention worlds.</span>
         </div>
       </div>
 
       <div class="card-box">
-        <h2 class="panel-title">Twin-World Polarization Trajectory</h2>
+        <h2 class="panel-title" data-i18n="title_trajectory">Twin-World Polarization Trajectory</h2>
         <div class="eval-kpis" id="preview-kpis"></div>
         <div class="chart-host" id="preview-chart">
-          <div class="empty-state">Run a Twin-World Preview or inspect a recorded run to render the interactive trajectory chart.</div>
+          <div class="empty-state" data-i18n="empty_trajectory">Run a preview or open a recorded run to view the polarization trajectory.</div>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="card-box">
-          <h2 class="panel-title">Paired Deliberation Cards</h2>
-          <div id="deliberation-host" class="empty-state">Deliberation turns appear here when a simulation runs.</div>
+          <h2 class="panel-title" data-i18n="title_deliberation">Paired Deliberation Cards</h2>
+          <div id="deliberation-host" class="empty-state" data-i18n="empty_deliberation">Deliberation turns appear here after a simulation runs.</div>
         </div>
         <div class="card-box">
-          <h2 class="panel-title">&Delta;Frame Salience</h2>
-          <div id="salience-host" class="empty-state">Frame salience shifts appear here when a simulation runs.</div>
+          <h2 class="panel-title" data-i18n="title_salience">&Delta;Frame Salience</h2>
+          <div id="salience-host" class="empty-state" data-i18n="empty_salience">Frame salience shifts appear here after a simulation runs.</div>
         </div>
       </div>
     </section>
@@ -242,31 +251,31 @@
       <div class="card-box">
         <div class="section-head">
           <div>
-            <h2 class="panel-title">Discourse Belief Network &amp; Agent Inspector</h2>
+            <h2 class="panel-title" data-i18n="title_network">Discourse Belief Network &amp; Agent Inspector</h2>
           </div>
           <div class="actions-row">
             <label class="field field-inline">
-              Run
+              <span data-i18n="lbl_run">Run</span>
               <select id="network-run-select"></select>
             </label>
-            <button type="button" class="exp-btn" id="export-network-svg-btn">Export Network SVG</button>
+            <button type="button" class="exp-btn" id="export-network-svg-btn" data-i18n="btn_export_net">Export Network SVG</button>
           </div>
         </div>
-        <div class="status-line" id="network-status">Select a run to explore its discourse graph and grounded agent profiles.</div>
+        <div class="status-line" id="network-status" data-i18n="status_network">Select a run to inspect its discourse graph and grounded agent profiles.</div>
 
         <div class="network-grid">
           <div class="chart-host" id="network-chart">
-            <div class="empty-state">No discourse network loaded yet. Execute or inspect a run from Studio.</div>
+            <div class="empty-state" data-i18n="empty_network">No discourse network loaded yet. Run or open a study in Studio.</div>
           </div>
           <aside class="inspector-box" id="agent-inspector" aria-label="Grounded Agent Inspector">
-            <div class="empty-state">Click any Actor or Frame node in the graph—or choose an agent below—to inspect grounded parameters and verbatim quotes.</div>
+            <div class="empty-state" data-i18n="empty_inspector">Click any actor or frame node, or pick an agent below, to inspect parameters and source quotes.</div>
           </aside>
         </div>
       </div>
 
       <div class="card-box">
-        <h2 class="panel-title">Grounded Agent Roster</h2>
-        <div id="agent-cards-host" class="agent-roster empty-state">No grounded agents loaded for the active run.</div>
+        <h2 class="panel-title" data-i18n="title_roster">Grounded Agent Roster</h2>
+        <div id="agent-cards-host" class="agent-roster empty-state" data-i18n="empty_roster">No grounded agents loaded for the active run.</div>
       </div>
     </section>
 
@@ -275,11 +284,11 @@
       <div class="card-box">
         <div class="section-head">
           <div>
-            <h2 class="panel-title">IRR Adjudication Queue &amp; Immutable Re-Simulation</h2>
+            <h2 class="panel-title" data-i18n="title_adjudication">IRR Adjudication Queue &amp; Immutable Re-Simulation</h2>
           </div>
           <div class="actions-row">
             <label class="field field-inline">
-              Run
+              <span data-i18n="lbl_run">Run</span>
               <select id="adj-run-select"></select>
             </label>
             <span id="adj-lineage-info"></span>
@@ -290,50 +299,50 @@
 
         <div class="adj-toolbar">
           <div class="actions-row">
-            <button type="button" class="primary-btn" id="save-adj-btn">Save Adjudications</button>
+            <button type="button" class="primary-btn" id="save-adj-btn" data-i18n="btn_save_adj">Save Adjudications</button>
           </div>
           <div class="actions-row resim-overrides">
-            <button type="button" class="exp-btn" id="resim-run-btn" title="Writes a new immutable child run">Re-compile &amp; Re-simulate</button>
-            <span class="status-line">Writes a new child run.</span>
+            <button type="button" class="exp-btn" id="resim-run-btn" title="Writes a new immutable child run" data-i18n="btn_resim">Re-compile &amp; Re-simulate</button>
+            <span class="status-line" data-i18n="hint_child_run">Writes a new child run.</span>
             <label class="field field-inline">
-              Re-sim Dynamics
+              <span data-i18n="lbl_resim_dyn">Re-sim Dynamics</span>
               <select id="resim-dynamics">
-                <option value="">inherit parent</option>
-                <option value="hegselmann_krause">Hegselmann–Krause</option>
-                <option value="deffuant_weisbuch">Deffuant–Weisbuch</option>
-                <option value="friedkin_johnsen">Friedkin–Johnsen</option>
-                <option value="backfire_polarization">Backfire</option>
+                <option value="" data-i18n="opt_inherit">inherit parent</option>
+                <option value="hegselmann_krause" data-i18n="opt_hegselmann_krause">Hegselmann–Krause</option>
+                <option value="deffuant_weisbuch" data-i18n="opt_deffuant_weisbuch">Deffuant–Weisbuch</option>
+                <option value="friedkin_johnsen" data-i18n="opt_friedkin_johnsen">Friedkin–Johnsen</option>
+                <option value="backfire_polarization" data-i18n="opt_backfire_polarization">Backfire</option>
               </select>
             </label>
             <label class="field field-inline">
-              Re-sim Intervention
+              <span data-i18n="lbl_resim_int">Re-sim Intervention</span>
               <select id="resim-intervention">
-                <option value="">inherit parent</option>
-                <option value="framing_shock">Framing shock</option>
-                <option value="bridge_tie_injection">Bridge ties</option>
-                <option value="hub_inoculation">Hub inoculation</option>
-                <option value="norm_broadcast">Norm broadcast</option>
+                <option value="" data-i18n="opt_inherit">inherit parent</option>
+                <option value="framing_shock" data-i18n="opt_framing_shock">Framing shock</option>
+                <option value="bridge_tie_injection" data-i18n="opt_bridge_tie_injection">Bridge ties</option>
+                <option value="hub_inoculation" data-i18n="opt_hub_inoculation">Hub inoculation</option>
+                <option value="norm_broadcast" data-i18n="opt_norm_broadcast">Norm broadcast</option>
               </select>
             </label>
             <label class="field field-inline">
-              Re-sim Topology
+              <span data-i18n="lbl_resim_topo">Re-sim Topology</span>
               <select id="resim-topology">
-                <option value="">inherit parent</option>
-                <option value="echo_chamber">Echo chamber</option>
-                <option value="watts_strogatz">Watts–Strogatz</option>
-                <option value="barabasi_albert">Barabási–Albert</option>
-                <option value="complete">Complete</option>
+                <option value="" data-i18n="opt_inherit">inherit parent</option>
+                <option value="echo_chamber" data-i18n="opt_echo_chamber">Echo chamber</option>
+                <option value="watts_strogatz" data-i18n="opt_watts_strogatz">Watts–Strogatz</option>
+                <option value="barabasi_albert" data-i18n="opt_barabasi_albert">Barabási–Albert</option>
+                <option value="complete" data-i18n="opt_complete">Complete</option>
               </select>
             </label>
           </div>
         </div>
 
-        <div class="status-line" id="adj-status">Select a run to review Coder A vs. Coder B annotations and adjudicate disagreements.</div>
+        <div class="status-line" id="adj-status" data-i18n="status_adj">Pick a run to compare Coder A and Coder B labels and resolve disagreements.</div>
         <div class="status-line" id="resim-status"></div>
       </div>
 
       <div id="adj-queue-host" class="adj-queue">
-        <div class="empty-state">No coding annotations loaded. Execute or inspect a run to begin IRR adjudication.</div>
+        <div class="empty-state" data-i18n="empty_adj">No coding annotations loaded. Run or open a study to begin IRR adjudication.</div>
       </div>
     </section>
 
@@ -341,40 +350,40 @@
     <section id="tab-lab" data-panel="lab" class="panel" role="tabpanel">
       <div class="grid-2">
         <div class="card-box">
-          <h2 class="panel-title">Coding Evaluation Harness</h2>
+          <h2 class="panel-title" data-i18n="title_eval">Coding Evaluation Harness</h2>
           <div class="form-grid">
-            <label class="field">
-              Dataset
+            <label class="field field-wide">
+              <span data-i18n="lbl_dataset">Dataset</span>
               <select id="eval-dataset"></select>
             </label>
           </div>
           <div class="actions-row">
-            <button type="button" class="primary-btn" id="run-eval-btn">Run Offline Evaluation</button>
-            <span class="status-line" id="eval-status">Evaluates Macro/Micro F1, Cohen's &kappa;, &alpha;, stance MAE, span fidelity.</span>
+            <button type="button" class="primary-btn" id="run-eval-btn" data-i18n="btn_run_eval">Run Offline Evaluation</button>
+            <span class="status-line" id="eval-status" data-i18n="status_eval">Measures Macro/Micro F1, Cohen's &kappa;, &alpha;, stance MAE, and span fidelity.</span>
           </div>
           <div class="eval-kpis section-gap" id="eval-kpis"></div>
           <div id="eval-percode-host" class="section-gap"></div>
         </div>
 
         <div class="card-box">
-          <h2 class="panel-title">Ablation Study (95% CI &amp; Matrix)</h2>
+          <h2 class="panel-title" data-i18n="title_ablation">Ablation Study (95% CI &amp; Matrix)</h2>
           <div class="form-grid">
-            <label class="field">
-              Dataset
+            <label class="field field-wide">
+              <span data-i18n="lbl_dataset">Dataset</span>
               <select id="abl-dataset"></select>
             </label>
             <label class="field">
-              Ticks
+              <span data-i18n="lbl_ticks">Ticks</span>
               <input id="abl-ticks" type="number" min="1" max="50" value="10" />
             </label>
           </div>
           <div class="actions-row">
-            <button type="button" class="primary-btn" id="run-ablation-btn">Run Multi-Seed Ablation</button>
-            <button type="button" class="exp-btn" id="export-ablation-svg-btn">Export Ablation SVG</button>
-            <span class="status-line" id="ablation-status">Sweeps grounded vs. ungrounded agents across seeds &amp; models.</span>
+            <button type="button" class="primary-btn" id="run-ablation-btn" data-i18n="btn_run_ablation">Run Multi-Seed Ablation</button>
+            <button type="button" class="exp-btn" id="export-ablation-svg-btn" data-i18n="btn_export_ablation">Export Ablation SVG</button>
+            <span class="status-line" id="ablation-status" data-i18n="status_ablation">Compares grounded and ungrounded agents across seeds and models.</span>
           </div>
           <div class="chart-host section-gap" id="ablation-chart">
-            <div class="empty-state">Run an ablation study to render the 95% CI error-bar chart and heatmap.</div>
+            <div class="empty-state" data-i18n="empty_ablation">Run an ablation study to view the 95% CI error-bar chart and heatmap.</div>
           </div>
           <div id="ablation-table-host" class="section-gap"></div>
         </div>
@@ -382,57 +391,57 @@
 
       <div class="grid-2">
         <div class="card-box">
-          <h2 class="panel-title">Side-by-Side Scenario Comparison</h2>
+          <h2 class="panel-title" data-i18n="title_compare_scenarios">Side-by-Side Scenario Comparison</h2>
           <div class="form-grid">
-            <label class="field">
-              Dataset
+            <label class="field field-wide">
+              <span data-i18n="lbl_dataset">Dataset</span>
               <select id="cmp-dataset"></select>
             </label>
             <label class="field">
-              Left Dynamics
+              <span data-i18n="lbl_left_dyn">Left Dynamics</span>
               <select id="cmp-left-dyn">
-                <option value="hegselmann_krause">Hegselmann–Krause</option>
-                <option value="deffuant_weisbuch">Deffuant–Weisbuch</option>
-                <option value="friedkin_johnsen">Friedkin–Johnsen</option>
-                <option value="backfire_polarization">Backfire</option>
+                <option value="hegselmann_krause" data-i18n="opt_hegselmann_krause">Hegselmann–Krause</option>
+                <option value="deffuant_weisbuch" data-i18n="opt_deffuant_weisbuch">Deffuant–Weisbuch</option>
+                <option value="friedkin_johnsen" data-i18n="opt_friedkin_johnsen">Friedkin–Johnsen</option>
+                <option value="backfire_polarization" data-i18n="opt_backfire_polarization">Backfire</option>
               </select>
             </label>
             <label class="field">
-              Right Dynamics
+              <span data-i18n="lbl_right_dyn">Right Dynamics</span>
               <select id="cmp-right-dyn">
-                <option value="deffuant_weisbuch">Deffuant–Weisbuch</option>
-                <option value="hegselmann_krause">Hegselmann–Krause</option>
-                <option value="friedkin_johnsen">Friedkin–Johnsen</option>
-                <option value="backfire_polarization">Backfire</option>
+                <option value="deffuant_weisbuch" data-i18n="opt_deffuant_weisbuch">Deffuant–Weisbuch</option>
+                <option value="hegselmann_krause" data-i18n="opt_hegselmann_krause">Hegselmann–Krause</option>
+                <option value="friedkin_johnsen" data-i18n="opt_friedkin_johnsen">Friedkin–Johnsen</option>
+                <option value="backfire_polarization" data-i18n="opt_backfire_polarization">Backfire</option>
               </select>
             </label>
             <label class="field">
-              Ticks
+              <span data-i18n="lbl_ticks">Ticks</span>
               <input id="cmp-ticks" type="number" min="1" max="50" value="12" />
             </label>
           </div>
           <div class="actions-row">
-            <button type="button" class="primary-btn" id="run-compare-btn">Compare Scenarios</button>
-            <span class="status-line" id="compare-status">Compare dynamics &amp; intervention branches.</span>
+            <button type="button" class="primary-btn" id="run-compare-btn" data-i18n="btn_compare_scenarios">Compare Scenarios</button>
+            <span class="status-line" id="compare-status" data-i18n="status_compare_scenarios">Compare dynamics and intervention branches side by side.</span>
           </div>
           <div id="compare-output" class="section-gap"></div>
         </div>
 
         <div class="card-box">
-          <h2 class="panel-title">Run-vs-Run / Parent-vs-Child Comparison</h2>
+          <h2 class="panel-title" data-i18n="title_compare_runs">Run-vs-Run / Parent-vs-Child Comparison</h2>
           <div class="form-grid">
-            <label class="field">
-              Run A (e.g., Parent)
+            <label class="field field-wide">
+              <span data-i18n="lbl_run_a">Run A (e.g., Parent)</span>
               <select id="cmp-run-a"></select>
             </label>
-            <label class="field">
-              Run B (e.g., Adjudicated Child)
+            <label class="field field-wide">
+              <span data-i18n="lbl_run_b">Run B (e.g., Adjudicated Child)</span>
               <select id="cmp-run-b"></select>
             </label>
           </div>
           <div class="actions-row">
-            <button type="button" class="primary-btn" id="run-compare-runs-btn">Compare Stored Runs</button>
-            <span class="status-line" id="compare-runs-status">Select two recorded runs to compare outcomes and provenance lineage.</span>
+            <button type="button" class="primary-btn" id="run-compare-runs-btn" data-i18n="btn_compare_runs">Compare Stored Runs</button>
+            <span class="status-line" id="compare-runs-status" data-i18n="status_compare_runs">Select two recorded runs to compare outcomes and provenance lineage.</span>
           </div>
           <div id="compare-runs-output" class="section-gap"></div>
         </div>

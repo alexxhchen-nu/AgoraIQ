@@ -215,7 +215,11 @@
       if (!runs.length) {
         var emptyOpt = document.createElement("option");
         emptyOpt.value = "";
-        emptyOpt.textContent = "No runs recorded";
+        emptyOpt.setAttribute("data-i18n", "opt_no_runs");
+        emptyOpt.textContent =
+          document.documentElement.getAttribute("lang") === "zh-CN"
+            ? "\u6682\u65e0\u8fd0\u884c\u8bb0\u5f55"
+            : "No runs recorded";
         sel.appendChild(emptyOpt);
         return;
       }
@@ -240,7 +244,11 @@
       if (!runs.length) {
         var emptyOpt = document.createElement("option");
         emptyOpt.value = "";
-        emptyOpt.textContent = "No runs recorded";
+        emptyOpt.setAttribute("data-i18n", "opt_no_runs");
+        emptyOpt.textContent =
+          document.documentElement.getAttribute("lang") === "zh-CN"
+            ? "\u6682\u65e0\u8fd0\u884c\u8bb0\u5f55"
+            : "No runs recorded";
         sel.appendChild(emptyOpt);
         return;
       }
@@ -1955,9 +1963,267 @@
     }
   }
 
+  var I18N_EN = {
+    badge_airgapped: "LOCAL AIR-GAPPED",
+    badge_ocr: "OCR FALLBACK",
+    chip_run: "Run",
+    tab_studio: "1. Studio & Runner",
+    tab_observatory: "2. Twin-World & Sandbox",
+    tab_network: "3. Discourse Network",
+    tab_adjudication: "4. IRR Adjudication",
+    tab_lab: "5. Ablation, Eval & Compare",
+    btn_refresh: "Refresh Ledger",
+    title_ledger: "Provenance ledger",
+    meta_workspace: "Workspace",
+    meta_llm: "LLM",
+    meta_runs: "Runs",
+    empty_runs: "No runs recorded yet.",
+    empty_irb: "IRB name warnings appear here after a run with Warn names enabled.",
+    summary_setup: "Study setup",
+    title_datasets: "Datasets",
+    loading_datasets: "Loading datasets...",
+    empty_dataset_preview: "Select a dataset to view its topic, speaker groups, and codes.",
+    title_run_study: "Run a study",
+    lbl_goal: "Research Goal",
+    lbl_dataset: "Dataset",
+    lbl_topology: "Topology",
+    lbl_dynamics: "Dynamics Model",
+    lbl_intervention: "Intervention",
+    lbl_intervention_strategy: "Intervention Strategy",
+    lbl_ticks: "Ticks",
+    lbl_shock_tick: "Shock Tick",
+    lbl_duration_ticks: "Duration Ticks",
+    lbl_rewire_bridges: "Rewire Bridges",
+    lbl_seed: "Seed",
+    lbl_run: "Run",
+    lbl_resim_dyn: "Re-sim Dynamics",
+    lbl_resim_int: "Re-sim Intervention",
+    lbl_resim_topo: "Re-sim Topology",
+    lbl_left_dyn: "Left Dynamics",
+    lbl_right_dyn: "Right Dynamics",
+    lbl_run_a: "Run A (e.g., Parent)",
+    lbl_run_b: "Run B (e.g., Adjudicated Child)",
+    opt_echo_chamber: "Echo chamber",
+    opt_watts_strogatz: "Watts\u2013Strogatz",
+    opt_barabasi_albert: "Barab\u00e1si\u2013Albert",
+    opt_complete: "Complete",
+    opt_hegselmann_krause: "Hegselmann\u2013Krause",
+    opt_deffuant_weisbuch: "Deffuant\u2013Weisbuch",
+    opt_friedkin_johnsen: "Friedkin\u2013Johnsen",
+    opt_backfire_polarization: "Backfire",
+    opt_framing_shock: "Framing shock",
+    opt_bridge_tie_injection: "Bridge ties",
+    opt_hub_inoculation: "Hub inoculation",
+    opt_norm_broadcast: "Norm broadcast",
+    opt_inherit: "inherit parent",
+    opt_no_runs: "No runs recorded",
+    btn_launch_run: "Execute Verified Pipeline",
+    chk_warn_names: "Warn names (IRB heuristic)",
+    chk_redact_names: "Redact names (opt-in)",
+    status_ready: "Ready. Runs offline with deterministic results by default.",
+    title_param_deck: "Twin-World Parameter Deck",
+    chk_auto_preview: "Auto-preview on change",
+    btn_run_preview: "Run Twin-World Preview",
+    btn_export_traj: "Export Trajectory SVG",
+    status_preview: "Change any parameter or click Run to compare baseline and intervention worlds.",
+    title_trajectory: "Twin-World Polarization Trajectory",
+    empty_trajectory: "Run a preview or open a recorded run to view the polarization trajectory.",
+    title_deliberation: "Paired Deliberation Cards",
+    empty_deliberation: "Deliberation turns appear here after a simulation runs.",
+    title_salience: "\u0394Frame Salience",
+    empty_salience: "Frame salience shifts appear here after a simulation runs.",
+    title_network: "Discourse Belief Network & Agent Inspector",
+    btn_export_net: "Export Network SVG",
+    status_network: "Select a run to inspect its discourse graph and grounded agent profiles.",
+    empty_network: "No discourse network loaded yet. Run or open a study in Studio.",
+    empty_inspector: "Click any actor or frame node, or pick an agent below, to inspect parameters and source quotes.",
+    title_roster: "Grounded Agent Roster",
+    empty_roster: "No grounded agents loaded for the active run.",
+    title_adjudication: "IRR Adjudication Queue & Immutable Re-Simulation",
+    btn_save_adj: "Save Adjudications",
+    btn_resim: "Re-compile & Re-simulate",
+    hint_child_run: "Writes a new child run.",
+    status_adj: "Pick a run to compare Coder A and Coder B labels and resolve disagreements.",
+    empty_adj: "No coding annotations loaded. Run or open a study to begin IRR adjudication.",
+    title_eval: "Coding Evaluation Harness",
+    btn_run_eval: "Run Offline Evaluation",
+    status_eval: "Measures Macro/Micro F1, Cohen's \u03ba, \u03b1, stance MAE, and span fidelity.",
+    title_ablation: "Ablation Study (95% CI & Matrix)",
+    btn_run_ablation: "Run Multi-Seed Ablation",
+    btn_export_ablation: "Export Ablation SVG",
+    status_ablation: "Compares grounded and ungrounded agents across seeds and models.",
+    empty_ablation: "Run an ablation study to view the 95% CI error-bar chart and heatmap.",
+    title_compare_scenarios: "Side-by-Side Scenario Comparison",
+    btn_compare_scenarios: "Compare Scenarios",
+    status_compare_scenarios: "Compare dynamics and intervention branches side by side.",
+    title_compare_runs: "Run-vs-Run / Parent-vs-Child Comparison",
+    btn_compare_runs: "Compare Stored Runs",
+    status_compare_runs: "Select two recorded runs to compare outcomes and provenance lineage."
+  };
+
+  var I18N_ZH = {
+    badge_airgapped: "\u672c\u5730\u79bb\u7ebf",
+    badge_ocr: "OCR \u8865\u5168",
+    chip_run: "\u5f53\u524d\u8fd0\u884c",
+    tab_studio: "1. \u5de5\u4f5c\u53f0\u4e0e\u8fd0\u884c",
+    tab_observatory: "2. \u5e73\u884c\u4e16\u754c\u63a8\u6f14",
+    tab_network: "3. \u8bdd\u8bed\u4fe1\u5ff5\u7f51\u7edc",
+    tab_adjudication: "4. \u7f16\u7801\u4e00\u81f4\u6027\u88c1\u5b9a",
+    tab_lab: "5. \u6d88\u878d\u3001\u8bc4\u4f30\u4e0e\u5bf9\u6bd4",
+    btn_refresh: "\u5237\u65b0\u8d26\u672c",
+    title_ledger: "\u8fd0\u884c\u6eaf\u6e90\u8d26\u672c",
+    meta_workspace: "\u5de5\u4f5c\u76ee\u5f55",
+    meta_llm: "\u6a21\u578b\u72b6\u6001",
+    meta_runs: "\u8fd0\u884c\u6570",
+    empty_runs: "\u8fd8\u6ca1\u6709\u8fd0\u884c\u8bb0\u5f55\u3002",
+    empty_irb: "\u5f00\u542f\u59d3\u540d\u9884\u8b66\u5e76\u5b8c\u6210\u8fd0\u884c\u540e\uff0c\u4f26\u7406\u68c0\u67e5\u63d0\u793a\u4f1a\u663e\u793a\u5728\u8fd9\u91cc\u3002",
+    summary_setup: "\u7814\u7a76\u914d\u7f6e",
+    title_datasets: "\u5185\u7f6e\u6570\u636e\u96c6",
+    loading_datasets: "\u6b63\u5728\u52a0\u8f7d\u6570\u636e\u96c6...",
+    empty_dataset_preview: "\u70b9\u51fb\u4e00\u4e2a\u6570\u636e\u96c6\uff0c\u67e5\u770b\u5b83\u7684\u8bae\u9898\u3001\u53d1\u8a00\u7fa4\u4f53\u548c\u7f16\u7801\u8868\u3002",
+    title_run_study: "\u542f\u52a8\u7814\u7a76",
+    lbl_goal: "\u7814\u7a76\u76ee\u6807",
+    lbl_dataset: "\u6570\u636e\u96c6",
+    lbl_topology: "\u7f51\u7edc\u7ed3\u6784",
+    lbl_dynamics: "\u89c2\u70b9\u6f14\u5316\u6a21\u578b",
+    lbl_intervention: "\u5e72\u9884\u7b56\u7565",
+    lbl_intervention_strategy: "\u5e72\u9884\u7b56\u7565",
+    lbl_ticks: "\u63a8\u6f14\u6b65\u6570",
+    lbl_shock_tick: "\u5e72\u9884\u89e6\u53d1\u6b65",
+    lbl_duration_ticks: "\u6301\u7eed\u6b65\u6570",
+    lbl_rewire_bridges: "\u6865\u63a5\u8fb9\u6570",
+    lbl_seed: "\u968f\u673a\u79cd\u5b50",
+    lbl_run: "\u9009\u62e9\u8fd0\u884c",
+    lbl_resim_dyn: "\u91cd\u8dd1\u6f14\u5316\u6a21\u578b",
+    lbl_resim_int: "\u91cd\u8dd1\u5e72\u9884\u7b56\u7565",
+    lbl_resim_topo: "\u91cd\u8dd1\u7f51\u7edc\u7ed3\u6784",
+    lbl_left_dyn: "\u5de6\u4fa7\u6f14\u5316\u6a21\u578b",
+    lbl_right_dyn: "\u53f3\u4fa7\u6f14\u5316\u6a21\u578b",
+    lbl_run_a: "\u8fd0\u884c A\uff08\u5982\u7236\u8fd0\u884c\uff09",
+    lbl_run_b: "\u8fd0\u884c B\uff08\u5982\u88c1\u5b9a\u540e\u5b50\u8fd0\u884c\uff09",
+    opt_echo_chamber: "\u56de\u97f3\u5ba4\u7f51\u7edc",
+    opt_watts_strogatz: "\u5c0f\u4e16\u754c\u7f51\u7edc (WS)",
+    opt_barabasi_albert: "\u65e0\u6807\u5ea6\u7f51\u7edc (BA)",
+    opt_complete: "\u5168\u8fde\u63a5\u7f51\u7edc",
+    opt_hegselmann_krause: "\u6709\u754c\u4fe1\u4efb\u5747\u503c (HK)",
+    opt_deffuant_weisbuch: "\u6210\u5bf9\u4ea4\u4e92 (DW)",
+    opt_friedkin_johnsen: "\u56fa\u6267\u5ea6\u951a\u5b9a (FJ)",
+    opt_backfire_polarization: "\u9006\u706b\u6781\u5316",
+    opt_framing_shock: "\u6846\u67b6\u51b2\u51fb",
+    opt_bridge_tie_injection: "\u8de8\u7fa4\u6865\u63a5",
+    opt_hub_inoculation: "\u6838\u5fc3\u8282\u70b9\u514d\u75ab",
+    opt_norm_broadcast: "\u89c4\u8303\u5e7f\u64ad",
+    opt_inherit: "\u6cbf\u7528\u7236\u8fd0\u884c\u8bbe\u7f6e",
+    opt_no_runs: "\u6682\u65e0\u8fd0\u884c\u8bb0\u5f55",
+    btn_launch_run: "\u8fd0\u884c\u9a8c\u8bc1\u6d41\u6c34\u7ebf",
+    chk_warn_names: "\u59d3\u540d\u9884\u8b66\uff08\u4f26\u7406\u521d\u7b5b\uff09",
+    chk_redact_names: "\u8131\u654f\u59d3\u540d\uff08\u53ef\u9009\uff09",
+    status_ready: "\u5df2\u5c31\u7eea\u3002\u9ed8\u8ba4\u5728\u672c\u5730\u79bb\u7ebf\u8fd0\u884c\uff0c\u7ed3\u679c\u53ef\u590d\u73b0\u3002",
+    title_param_deck: "\u5e73\u884c\u4e16\u754c\u53c2\u6570\u53f0",
+    chk_auto_preview: "\u6539\u53c2\u6570\u65f6\u81ea\u52a8\u9884\u6f14",
+    btn_run_preview: "\u8fd0\u884c\u5e73\u884c\u4e16\u754c\u9884\u6f14",
+    btn_export_traj: "\u5bfc\u51fa\u8f68\u8ff9 SVG",
+    status_preview: "\u8c03\u6574\u4efb\u610f\u53c2\u6570\u6216\u70b9\u51fb\u8fd0\u884c\uff0c\u5bf9\u6bd4\u57fa\u7ebf\u4e0e\u5e72\u9884\u4e24\u4e2a\u4e16\u754c\u7684\u8d70\u52bf\u3002",
+    title_trajectory: "\u5e73\u884c\u4e16\u754c\u6781\u5316\u8f68\u8ff9",
+    empty_trajectory: "\u8fd0\u884c\u9884\u6f14\u6216\u6253\u5f00\u4e00\u6761\u5386\u53f2\u8bb0\u5f55\uff0c\u5373\u53ef\u67e5\u770b\u6781\u5316\u8f68\u8ff9\u56fe\u3002",
+    title_deliberation: "\u5bf9\u7167\u534f\u5546\u53d1\u8a00\u5361",
+    empty_deliberation: "\u5b8c\u6210\u4e00\u6b21\u63a8\u6f14\u540e\uff0c\u8fd9\u91cc\u4f1a\u663e\u793a\u667a\u80fd\u4f53\u7684\u5bf9\u7167\u53d1\u8a00\u3002",
+    title_salience: "\u6846\u67b6\u663e\u8457\u5ea6\u53d8\u5316 (\u0394)",
+    empty_salience: "\u5b8c\u6210\u4e00\u6b21\u63a8\u6f14\u540e\uff0c\u8fd9\u91cc\u4f1a\u663e\u793a\u5404\u8bdd\u8bed\u6846\u67b6\u7684\u6743\u91cd\u53d8\u5316\u3002",
+    title_network: "\u8bdd\u8bed\u4fe1\u5ff5\u7f51\u7edc\u4e0e\u667a\u80fd\u4f53\u68c0\u67e5\u5668",
+    btn_export_net: "\u5bfc\u51fa\u7f51\u7edc SVG",
+    status_network: "\u9009\u62e9\u4e00\u6b21\u8fd0\u884c\uff0c\u67e5\u770b\u8bdd\u8bed\u56fe\u8c31\u548c\u667a\u80fd\u4f53\u7684\u5b9e\u8bc1\u53c2\u6570\u3002",
+    empty_network: "\u5c1a\u672a\u52a0\u8f7d\u8bdd\u8bed\u7f51\u7edc\u3002\u8bf7\u5148\u5728\u5de5\u4f5c\u53f0\u8fd0\u884c\u6216\u6253\u5f00\u4e00\u9879\u7814\u7a76\u3002",
+    empty_inspector: "\u70b9\u51fb\u56fe\u4e2d\u7684\u53d1\u8a00\u8005\u6216\u6846\u67b6\u8282\u70b9\uff0c\u6216\u5728\u4e0b\u65b9\u9009\u62e9\u667a\u80fd\u4f53\uff0c\u67e5\u770b\u53c2\u6570\u4e0e\u539f\u8bdd\u5f15\u7528\u3002",
+    title_roster: "\u5b9e\u8bc1\u667a\u80fd\u4f53\u540d\u5355",
+    empty_roster: "\u5f53\u524d\u8fd0\u884c\u6ca1\u6709\u52a0\u8f7d\u667a\u80fd\u4f53\u3002",
+    title_adjudication: "\u7f16\u7801\u4e00\u81f4\u6027\u88c1\u5b9a\u4e0e\u4e0d\u53ef\u53d8\u91cd\u8dd1",
+    btn_save_adj: "\u4fdd\u5b58\u88c1\u5b9a\u7ed3\u679c",
+    btn_resim: "\u91cd\u65b0\u7f16\u8bd1\u5e76\u91cd\u8dd1",
+    hint_child_run: "\u4f1a\u751f\u6210\u4e00\u6761\u65b0\u7684\u5b50\u8fd0\u884c\u8bb0\u5f55\u3002",
+    status_adj: "\u9009\u62e9\u4e00\u6b21\u8fd0\u884c\uff0c\u5bf9\u6bd4\u7f16\u7801\u5458 A \u4e0e B \u7684\u6807\u6ce8\u5e76\u88c1\u5b9a\u5206\u6b67\u3002",
+    empty_adj: "\u5c1a\u672a\u52a0\u8f7d\u7f16\u7801\u6807\u6ce8\u3002\u8bf7\u5148\u8fd0\u884c\u6216\u6253\u5f00\u4e00\u9879\u7814\u7a76\u3002",
+    title_eval: "\u7f16\u7801\u8d28\u91cf\u8bc4\u4f30",
+    btn_run_eval: "\u8fd0\u884c\u79bb\u7ebf\u8bc4\u4f30",
+    status_eval: "\u8ba1\u7b97 Macro/Micro F1\u3001Cohen's \u03ba\u3001\u03b1\u3001\u7acb\u573a MAE \u4e0e\u539f\u6587\u6eaf\u6e90\u7387\u3002",
+    title_ablation: "\u6d88\u878d\u5b9e\u9a8c\uff0895% \u7f6e\u4fe1\u533a\u95f4\u4e0e\u77e9\u9635\uff09",
+    btn_run_ablation: "\u8fd0\u884c\u591a\u79cd\u5b50\u6d88\u878d",
+    btn_export_ablation: "\u5bfc\u51fa\u6d88\u878d\u56fe SVG",
+    status_ablation: "\u8de8\u968f\u673a\u79cd\u5b50\u4e0e\u6a21\u578b\u5bf9\u6bd4\u5b9e\u8bc1\u951a\u5b9a\u4e0e\u975e\u951a\u5b9a\u667a\u80fd\u4f53\u3002",
+    empty_ablation: "\u8fd0\u884c\u6d88\u878d\u5b9e\u9a8c\u540e\uff0c\u8fd9\u91cc\u4f1a\u663e\u793a 95% \u7f6e\u4fe1\u533a\u95f4\u8bef\u5dee\u68d2\u56fe\u548c\u70ed\u529b\u56fe\u3002",
+    title_compare_scenarios: "\u53cc\u65b9\u6848\u5e76\u6392\u5bf9\u6bd4",
+    btn_compare_scenarios: "\u5bf9\u6bd4\u65b9\u6848",
+    status_compare_scenarios: "\u5e76\u6392\u5bf9\u6bd4\u4e0d\u540c\u6f14\u5316\u6a21\u578b\u4e0e\u5e72\u9884\u5206\u652f\u7684\u7ed3\u679c\u3002",
+    title_compare_runs: "\u5386\u53f2\u8fd0\u884c / \u7236\u5b50\u8fd0\u884c\u5bf9\u6bd4",
+    btn_compare_runs: "\u5bf9\u6bd4\u5df2\u5b58\u8fd0\u884c",
+    status_compare_runs: "\u9009\u62e9\u4e24\u6761\u5df2\u8bb0\u5f55\u7684\u8fd0\u884c\uff0c\u5bf9\u6bd4\u7ed3\u679c\u4e0e\u6eaf\u6e90\u5173\u7cfb\u3002"
+  };
+
+  function syncThemeButtonLabel() {
+    var themeBtn = document.getElementById("theme-toggle");
+    if (!themeBtn) return;
+    var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    var isZh = document.documentElement.getAttribute("lang") === "zh-CN";
+    if (isZh) {
+      themeBtn.textContent = isDark ? "\u6d45\u8272\u6a21\u5f0f" : "\u6df1\u8272\u6a21\u5f0f";
+    } else {
+      themeBtn.textContent = isDark ? "Light Mode" : "Dark Mode";
+    }
+  }
+
+  function applyLanguage(lang) {
+    var code = lang === "zh" ? "zh" : "en";
+    var dict = code === "zh" ? I18N_ZH : I18N_EN;
+    document.documentElement.setAttribute("lang", code === "zh" ? "zh-CN" : "en");
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      if (key && Object.prototype.hasOwnProperty.call(dict, key)) {
+        el.textContent = dict[key];
+      }
+    });
+    var langBtn = document.getElementById("lang-toggle");
+    if (langBtn) {
+      langBtn.textContent = code === "zh" ? "EN" : "\u4e2d\u6587";
+      langBtn.setAttribute("aria-pressed", code === "zh" ? "true" : "false");
+    }
+    syncThemeButtonLabel();
+    try {
+      window.localStorage.setItem("agoraiq_lang", code);
+    } catch (_err) {
+      // Ignore storage errors in private or sandboxed sessions.
+    }
+  }
+
+  function initLangToggle() {
+    var saved = "en";
+    try {
+      var raw = window.localStorage.getItem("agoraiq_lang");
+      if (raw === "zh") saved = "zh";
+    } catch (_err) {
+      saved = "en";
+    }
+    if (saved === "zh") {
+      applyLanguage("zh");
+    }
+    var btn = document.getElementById("lang-toggle");
+    if (btn) {
+      btn.addEventListener("click", function () {
+        var cur = document.documentElement.getAttribute("lang") === "zh-CN" ? "zh" : "en";
+        applyLanguage(cur === "zh" ? "en" : "zh");
+      });
+    }
+    var themeBtn = document.getElementById("theme-toggle");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", function () {
+        window.setTimeout(syncThemeButtonLabel, 0);
+      });
+    }
+  }
+
   if (window.AgoraCharts && window.AgoraCharts.initThemeToggle) {
     window.AgoraCharts.initThemeToggle(document.getElementById("theme-toggle"));
   }
+  initLangToggle();
   bindTabs();
   bindActions();
   refreshAll().catch(function () {});

@@ -1,10 +1,10 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T13:23:31-06:00`
+- **Last Updated**: `2026-12-01T13:58:49-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` @ `b2711a4` (`#39`)
+- **Branch / HEAD**: `main` (local commit ahead of `origin/main` `f2f9dbf`)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
-- **CI**: `#39` green (ruff, Python 3.12, Python 3.13) before merge.
+- **CI**: `ruff` 0 warnings, `node --check` 0 errors, `tests/test_v040_workbench.py` passing (`6 passed, 4 skipped`), 4-viewport Light/Dark audit 0 errors & 0 overflow.
 
 ## 1. Next
 
@@ -20,12 +20,16 @@ Studio UI. Picks **3** and **4** wait until this pass stops.
 | **3** | Live Exp 5 re-measure | Re-run municipal hearings eval with a live LLM; update benchmark docs only if numbers move | `AGORAIQ_API_BASE` (or keys) + cost approval |
 | **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; further themes need a one-liner | Theme brief |
 
-**Next on the Studio UI:** parameter menus on Observatory, Lab, and
-Adjudication still clip the dataset id and the readable method names
-(`municipal_ai_hear`, `Hegselmann-Krau`). Studio’s dataset field already
-shows the full id. Do that next. After it, the 13.5px inputs (iOS zoom
-on focus) and the 10px flag chips. One Studio UI branch; `#39` is merged,
-so the next edit starts from `main`.
+**Studio UI polish (completed locally):** switched shared design tokens to the
+Waldenburg Monochrome Grotesk visual set (`#1C1917`, `#FCFCFC`, `#E0DED4`,
+`#0B0F15`), fixed dropdown clipping across Observatory, Lab, and Adjudication,
+bumped mobile inputs to `16px` (preventing iOS focus zoom) and `.flag-chip` to
+`11.5px`, removed redundant nested empty-state borders, and added a zero-`innerHTML`
+EN/ZH bilingual toggle with `oil-tone` copy polish.
+
+**Next:** push local `main` (or open PR), sync `README.md` / `README.zh-CN.md`
+copy & refreshed workbench proof screenshot if desired, then proceed to Pick **3**
+or Pick **4**.
 
 **Studio tidy (`#39`, merged):** compact top bar, one title per card,
 human method names, one primary button on adjudication. Memo:

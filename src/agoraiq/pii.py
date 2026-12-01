@@ -347,6 +347,76 @@ def redact_pii_text(text: str) -> tuple[str, dict[str, int]]:
     return sanitized, counts
 
 
+_REDACTED_NAME_TOKEN = "[REDACTED_NAME]"
+
+
+def _find_nonoverlapping_name_spans(
+    text: str, samples: list[str]
+) -> list[tuple[int, int, str]]:
+    """Greedy longest-first non-overlapping name spans in ``text``."""
+    claimed = [False] * len(text)
+    spans: list[tuple[int, int, str]] = []
+    for sample in sorted(samples, key=len, reverse=True):
+        if not sample:
+            continue
+        start = 0
+        while True:
+            idx = text.find(sample, start)
+            if idx < 0:
+                break
+            end = idx + len(sample)
+            if not any(claimed[idx:end]):
+                for pos in range(idx, end):
+                    claimed[pos] = True
+                spans.append((idx, end, sample))
+            start = idx + 1
+    spans.sort(key=lambda item: item[0])
+    return spans
+
+
+def redact_person_names_with_map(
+    text: str,
+) -> tuple[str, int, list[str], list[dict[str, Any]]]:
+    """Replace person-name spans and return a pre/post offset map.
+
+    The map lists each replacement with offsets in the pre-name-redact text
+    (``original_*``) and the rewritten text (``redacted_*``). Coders should
+    ground quotes against the rewritten corpus; the map remaps spans back to
+    the pre-redact view for adjudication.
+    """
+    samples = collect_person_name_warnings(text)
+    if not samples:
+        return text, 0, [], []
+    matches = _find_nonoverlapping_name_spans(text, samples)
+    if not matches:
+        return text, 0, samples, []
+
+    chunks: list[str] = []
+    span_map: list[dict[str, Any]] = []
+    cursor = 0
+    out_len = 0
+    for start, end, sample in matches:
+        chunks.append(text[cursor:start])
+        out_len += start - cursor
+        redacted_start = out_len
+        chunks.append(_REDACTED_NAME_TOKEN)
+        out_len += len(_REDACTED_NAME_TOKEN)
+        span_map.append(
+            {
+                "original_start": start,
+                "original_end": end,
+                "original_text": sample,
+                "redacted_start": redacted_start,
+                "redacted_end": out_len,
+                "placeholder": _REDACTED_NAME_TOKEN,
+            }
+        )
+        cursor = end
+    chunks.append(text[cursor:])
+    rewritten = "".join(chunks)
+    return rewritten, len(matches), samples, span_map
+
+
 def redact_person_names(text: str) -> tuple[str, int, list[str]]:
     """Replace heuristic person-name spans with ``[REDACTED_NAME]``.
 
@@ -354,32 +424,80 @@ def redact_person_names(text: str) -> tuple[str, int, list[str]]:
     first to avoid partial overlaps. Returns rewritten text, replacement
     count, and the unique sample spans that were considered.
     """
-    samples = collect_person_name_warnings(text)
-    if not samples:
-        return text, 0, []
-    rewritten = text
-    replacements = 0
-    for sample in sorted(samples, key=len, reverse=True):
-        if not sample or sample not in rewritten:
-            continue
-        count = rewritten.count(sample)
-        rewritten = rewritten.replace(sample, "[REDACTED_NAME]")
-        replacements += count
+    rewritten, replacements, samples, _span_map = redact_person_names_with_map(
+        text
+    )
     return rewritten, replacements, samples
+
+
+def project_span_through_name_map(
+    start: int,
+    end: int,
+    span_map: list[dict[str, Any]],
+    *,
+    to_redacted: bool = True,
+) -> tuple[int, int]:
+    """Project a half-open char span across a name-redaction map.
+
+    ``to_redacted=True`` maps pre-redact offsets → rewritten offsets;
+    ``False`` maps rewritten → pre-redact. Spans that only partially overlap
+    a replacement are projected to the full replacement interval.
+    """
+    if end < start:
+        msg = "end must be >= start for span projection"
+        raise ValueError(msg)
+    if not span_map:
+        return start, end
+
+    if to_redacted:
+        src_start_key, src_end_key = "original_start", "original_end"
+        dst_start_key, dst_end_key = "redacted_start", "redacted_end"
+    else:
+        src_start_key, src_end_key = "redacted_start", "redacted_end"
+        dst_start_key, dst_end_key = "original_start", "original_end"
+
+    def _map_point(pos: int, *, is_end: bool) -> int:
+        shift = 0
+        for entry in span_map:
+            s0 = int(entry[src_start_key])
+            s1 = int(entry[src_end_key])
+            d0 = int(entry[dst_start_key])
+            d1 = int(entry[dst_end_key])
+            src_len = s1 - s0
+            dst_len = d1 - d0
+            if pos < s0:
+                return pos + shift
+            if pos < s1 or (is_end and pos == s1):
+                # Inside (or end-aligned to) a replacement: snap to dst edge.
+                if is_end and pos == s1:
+                    return d1
+                return d0 if not is_end else d1
+            if pos == s1 and not is_end:
+                return d1
+            shift += dst_len - src_len
+        return pos + shift
+
+    new_start = _map_point(start, is_end=False)
+    new_end = _map_point(end, is_end=True)
+    if new_end < new_start:
+        new_end = new_start
+    return new_start, new_end
 
 
 def _apply_name_policy(
     text: str, options: IngestOptions, counts: dict[str, int]
-) -> tuple[str, list[str]]:
-    """Optionally warn-scan and/or redact names; return text + warn samples."""
+) -> tuple[str, list[str], list[dict[str, Any]]]:
+    """Optionally warn-scan and/or redact names; return text, samples, map."""
     if options.redact_names:
-        rewritten, name_hits, samples = redact_person_names(text)
+        rewritten, name_hits, samples, span_map = (
+            redact_person_names_with_map(text)
+        )
         counts["name"] = counts.get("name", 0) + name_hits
         warn_samples = samples if options.warn_names else []
-        return rewritten, warn_samples
+        return rewritten, warn_samples, span_map
     if options.warn_names:
-        return text, collect_person_name_warnings(text)
-    return text, []
+        return text, collect_person_name_warnings(text), []
+    return text, [], []
 
 
 def _merge_counts(
@@ -493,7 +611,7 @@ def _build_structured_record(
     """Redact a structured row and construct the canonical record dict."""
     prepared = _prepare_text_body(raw_row_text, options)
     sanitized_text, row_counts = redact_pii_text(prepared)
-    sanitized_text, name_samples = _apply_name_policy(
+    sanitized_text, name_samples, name_span_map = _apply_name_policy(
         sanitized_text, options, row_counts
     )
     sanitized_speaker = _redact_optional_str(speaker, row_counts)
@@ -526,6 +644,8 @@ def _build_structured_record(
     }
     if name_samples:
         record["_irb_name_samples"] = name_samples
+    if name_span_map:
+        record["_irb_name_span_map"] = name_span_map
     return record, row_counts
 
 
@@ -877,6 +997,7 @@ def ingest_and_redact_corpus(
     irb_sample_seen: set[str] = set()
     irb_samples: list[str] = []
     irb_by_doc: list[dict[str, Any]] = []
+    irb_span_maps: list[dict[str, Any]] = []
     seen_doc_ids: set[str] = set()
 
     def _accumulate_name_warnings(
@@ -927,16 +1048,24 @@ def ingest_and_redact_corpus(
             _merge_counts(aggregate_counts, file_counts)
             for rec in file_records:
                 samples = list(rec.pop("_irb_name_samples", []) or [])
+                span_map = list(rec.pop("_irb_name_span_map", []) or [])
                 if opts.warn_names:
                     _accumulate_name_warnings(
                         str(rec.get("doc_id", "")), samples
+                    )
+                if span_map:
+                    irb_span_maps.append(
+                        {
+                            "doc_id": str(rec.get("doc_id", "")),
+                            "spans": span_map,
+                        }
                     )
             records.extend(file_records)
             continue
 
         prepared = _prepare_text_body(raw_text, opts)
         sanitized_text, counts = redact_pii_text(prepared)
-        sanitized_text, name_samples = _apply_name_policy(
+        sanitized_text, name_samples, name_span_map = _apply_name_policy(
             sanitized_text, opts, counts
         )
         sanitized_stem, stem_counts = redact_pii_text(file_path.stem)
@@ -957,6 +1086,8 @@ def ingest_and_redact_corpus(
             ocr_doc_ids.append(doc_id)
         if opts.warn_names:
             _accumulate_name_warnings(doc_id, name_samples)
+        if name_span_map:
+            irb_span_maps.append({"doc_id": doc_id, "spans": name_span_map})
 
     total_redactions = sum(aggregate_counts.values())
     payload: dict[str, Any] = {
@@ -976,6 +1107,8 @@ def ingest_and_redact_corpus(
             "samples": irb_samples,
             "by_doc": irb_by_doc,
         }
+    if irb_span_maps:
+        payload["irb_name_span_map"] = irb_span_maps
     return payload
 
 
@@ -997,6 +1130,46 @@ def write_irb_name_candidates_jsonl(
             rows.append(
                 json.dumps(
                     {"doc_id": doc_id, "sample": str(sample)},
+                    ensure_ascii=False,
+                )
+            )
+    out_path.write_text(
+        ("\n".join(rows) + ("\n" if rows else "")),
+        encoding="utf-8",
+    )
+    return out_path
+
+
+def write_irb_name_span_map_jsonl(
+    destination: Path | str,
+    span_maps: list[dict[str, Any]],
+) -> Path:
+    """Write per-replacement name-redaction span alignments as JSONL.
+
+    Each row is one replacement: ``doc_id`` plus original/redacted offsets and
+    texts. Primary fieldwork files remain untouched.
+    """
+    out_path = Path(destination)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    rows: list[str] = []
+    for entry in span_maps:
+        doc_id = str(entry.get("doc_id", ""))
+        for span in entry.get("spans") or []:
+            if not isinstance(span, dict):
+                continue
+            rows.append(
+                json.dumps(
+                    {
+                        "doc_id": doc_id,
+                        "original_start": int(span["original_start"]),
+                        "original_end": int(span["original_end"]),
+                        "original_text": str(span["original_text"]),
+                        "redacted_start": int(span["redacted_start"]),
+                        "redacted_end": int(span["redacted_end"]),
+                        "placeholder": str(
+                            span.get("placeholder", _REDACTED_NAME_TOKEN)
+                        ),
+                    },
                     ensure_ascii=False,
                 )
             )

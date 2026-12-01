@@ -236,8 +236,7 @@
 
 ## 2026-11-30 — Workbench IRB surface (theme B)
 
-- **Status**: `READY TO MERGE` on `cursor/workbench-irb-surface-7e5d`
-  (PR `#15`, CI green, rebased onto `main` after `#14`).
+- **Status**: `COMPLETED` (merged `#15` → `main` @ `f438c98`).
 - **Delivered**:
   1. Ingest writes `irb_ingest_meta.json`; API attaches `irb_warnings` /
      `irb_flags`; candidates download endpoint.
@@ -245,3 +244,17 @@
 - **Verification**: `ruff` / `node --check` clean; `CI=true pytest
   --cov-fail-under=90` → **464 passed**, **13 skipped**, **~95%** coverage;
   GitHub CI Lint + Test 3.12/3.13 green.
+
+---
+
+## 2026-12-01 — Span grounding under `--redact-names` (theme A)
+
+- **Status**: `IN PROGRESS` on `cursor/span-grounding-redact-7e5d`.
+- **Delivered**:
+  1. `redact_person_names_with_map` + `project_span_through_name_map`.
+  2. Ingest/`tools` write `irb_name_span_map.jsonl`; meta path recorded.
+  3. `_llm_code_document` prompt: `[REDACTED_NAME]` verbatim grounding.
+  4. Tests: map round-trip, ingest artifact, dual-pass fidelity under redact.
+- **Verification**: `ruff` clean; `CI=true pytest --cov-fail-under=90` →
+  **468 passed**, **13 skipped**, **~94%** coverage.
+- **Next after merge**: theme **C**, then **D**.

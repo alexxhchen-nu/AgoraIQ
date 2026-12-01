@@ -80,7 +80,7 @@ To confirm the check can fail, temporarily edit `src/agoraiq/dynamics.py` `_clam
 | `src/agoraiq/dynamics.py:_clamp_opinion` | Bound enforcement |
 | `src/agoraiq/dynamics.py:get_intervention_handler` | Counterfactual-only shocks |
 
-**Sync commit:** update after each intentional verification change (see WORKLOG / git history for the commit that last proved PASS on clean tree and FAIL under the clamp fault).
+**Sync commit:** `ecbec4a` — last proved PASS on clean tree and FAIL under `_clamp_opinion` fault injection.
 
 ## Maintenance
 

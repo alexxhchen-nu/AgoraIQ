@@ -169,6 +169,34 @@ def test_workbench_app_js_non_regression_and_syntax(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr
 
 
+def test_workbench_irb_panel_expands_samples_by_document(
+    tmp_path: Path,
+) -> None:
+    """IRB Studio panel must use expandable per-document sample rows."""
+    app = _make_app(tmp_path)
+    client = TestClient(app)
+    js = client.get("/static/app.js").text
+    css = client.get("/static/styles.css").text
+
+    assert 'mkEl("details"' in js
+    assert 'mkEl("summary"' in js
+    assert "irb-doc-details" in js
+    assert "irb-doc-summary" in js
+    assert "irb-doc-samples" in js
+    # Flat one-line by-doc join is replaced by expandable bodies.
+    assert 'entry.samples.slice(0, 3).join(", ")' not in js
+    assert "irb-doc-details" in css
+    assert "irb-doc-summary" in css
+
+    proc = subprocess.run(
+        ["node", "--check", str(STATIC_DIR / "app.js")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+
 # ---------------------------------------------------------------------------
 # 2. FastAPI TestClient integration flow
 # ---------------------------------------------------------------------------

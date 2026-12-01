@@ -294,6 +294,35 @@ table.data-table tr.row-selected td {
   margin-bottom: 2px;
 }
 
+.irb-doc-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.irb-doc-details {
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.irb-doc-summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink);
+  list-style: none;
+}
+
+.irb-doc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.irb-doc-samples {
+  margin-top: 6px;
+  margin-bottom: 2px;
+}
+
 .flag-chip {
   display: inline-block;
   font-family: var(--mono);

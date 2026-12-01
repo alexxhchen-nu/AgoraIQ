@@ -27,7 +27,10 @@ _SUPPORTED_SUFFIXES = {
     ".jsonl",
     ".html",
     ".htm",
+    ".pdf",
+    ".docx",
 }
+_RICH_DOC_SUFFIXES = {".pdf", ".docx"}
 _TEXT_FIELD_CANDIDATES = ("text", "utterance", "content", "body")
 _DOC_ID_CANDIDATES = ("doc_id", "id")
 _SPEAKER_FIELD_CANDIDATES = ("speaker",)
@@ -159,6 +162,21 @@ def sanitize_markup_noise(text: str) -> str:
         blank_run = 0
         lines.append(collapsed)
     return "\n".join(lines).strip(" \t\f\v\n")
+
+
+def _extract_rich_document_text(file_path: Path, suffix: str) -> str:
+    """Extract plain text from optional PDF/DOCX fieldwork files."""
+    from agoraiq.docs_extract import (
+        extract_text_from_docx,
+        extract_text_from_pdf,
+    )
+
+    if suffix == ".pdf":
+        return extract_text_from_pdf(file_path)
+    if suffix == ".docx":
+        return extract_text_from_docx(file_path)
+    msg = f"Unsupported rich document suffix: {suffix}"
+    raise ValueError(msg)
 
 
 def _prepare_text_body(raw_text: str, options: IngestOptions) -> str:
@@ -674,11 +692,13 @@ def ingest_and_redact_corpus(
     or ``body``, or an ``IngestOptions.text_column`` override) are expanded
     into per-row records with optional ``speaker``, ``group``, ``timestamp``,
     ``metadata``, and ``gold_codes`` fields. Files lacking recognized structure
-    (or ``.txt``/``.md``/``.json``/``.html``/``.htm``) fall back to flat
-    single-document ingestion.
+    (or ``.txt``/``.md``/``.json``/``.html``/``.htm``/``.pdf``/``.docx``)
+    fall back to flat single-document ingestion.
 
     Text bodies are markup-sanitized (when enabled) then PII-redacted. Spans
     ground against the sanitized copies. Primary raw files are never modified.
+    ``.pdf``/``.docx`` require optional ``agoraiq[docs]`` extractors; SHA-256
+    hashes still cover the raw on-disk bytes.
     """
     opts = _resolve_options(structured, options)
     corpus_path = Path(target_dir).expanduser().resolve()
@@ -707,8 +727,11 @@ def ingest_and_redact_corpus(
     for file_path in candidate_files:
         raw_bytes = file_path.read_bytes()
         sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
-        raw_text = raw_bytes.decode("utf-8", errors="replace")
         suffix = file_path.suffix.lower()
+        if suffix in _RICH_DOC_SUFFIXES:
+            raw_text = _extract_rich_document_text(file_path, suffix)
+        else:
+            raw_text = raw_bytes.decode("utf-8", errors="replace")
 
         structured_result: (
             tuple[list[dict[str, Any]], dict[str, int]] | None

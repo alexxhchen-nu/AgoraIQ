@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -754,3 +755,82 @@ def test_cli_code_honors_custom_column_overrides(
     assert rows[0]["sanitized_text"] == "Public oversight builds trust."
 
 
+
+
+def test_pdf_ingest_extracts_text_redacts_pii_and_keeps_bytes(
+    tmp_path: Path,
+) -> None:
+    """PDF ingest uses extractor then PII redact; primary bytes unchanged."""
+    import importlib.util
+    import shutil
+
+    if importlib.util.find_spec("pypdf") is None:
+        pytest.skip("agoraiq[docs] / pypdf not installed")
+
+    fixture = Path(__file__).resolve().parent / "fixtures" / "minimal_text.pdf"
+    target = tmp_path / "hearing.pdf"
+    shutil.copy(fixture, target)
+    # Fixture has no email; assert quote text and immutable primary bytes.
+    before = target.read_bytes()
+    result = ingest_and_redact_corpus(tmp_path)
+    assert before == target.read_bytes()
+    assert result["document_count"] == 1
+    text = result["records"][0]["sanitized_text"]
+    assert "Civic hearing quote" in text
+    assert result["records"][0]["sha256"] == hashlib.sha256(before).hexdigest()
+
+
+def test_docx_ingest_extracts_text_and_keeps_primary_bytes(
+    tmp_path: Path,
+) -> None:
+    """DOCX ingest extracts paragraphs then runs sanitize+redact pipeline."""
+    import importlib.util
+
+    if importlib.util.find_spec("docx") is None:
+        pytest.skip("agoraiq[docs] / python-docx not installed")
+
+    from docx import Document
+
+    doc = Document()
+    doc.add_paragraph(
+        "Contact maria.lopez@university.edu about zoning."
+    )
+    path = tmp_path / "notes.docx"
+    doc.save(path)
+    before = path.read_bytes()
+    result = ingest_and_redact_corpus(tmp_path)
+    assert before == path.read_bytes()
+    text = result["records"][0]["sanitized_text"]
+    assert "maria.lopez@university.edu" not in text
+    assert "[REDACTED_EMAIL]" in text
+    assert "zoning" in text
+
+
+def test_pdf_ingest_without_docs_extra_raises_hint(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Missing [docs] during PDF ingest surfaces DocsExtraMissingError."""
+    from agoraiq import docs_extract
+    from agoraiq.docs_extract import DocsExtraMissingError
+
+    pdf = tmp_path / "x.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+
+    def _boom(_path: Path | str) -> str:
+        raise DocsExtraMissingError(
+            f"Optional dependency 'pypdf' is required. "
+            f"Install with: {docs_extract.DOCS_INSTALL_HINT}"
+        )
+
+    monkeypatch.setattr(docs_extract, "extract_text_from_pdf", _boom)
+    # Also patch the symbol used by pii if imported by name
+    monkeypatch.setattr(
+        "agoraiq.pii.extract_text_from_pdf", _boom, raising=False
+    )
+    with pytest.raises(DocsExtraMissingError) as exc_info:
+        # Force suffix handling even if extract is patched on module
+        import agoraiq.pii as pii_mod
+
+        monkeypatch.setattr(pii_mod, "extract_text_from_pdf", _boom)
+        pii_mod.ingest_and_redact_corpus(tmp_path)
+    assert docs_extract.DOCS_INSTALL_HINT in str(exc_info.value)

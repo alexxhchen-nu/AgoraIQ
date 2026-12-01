@@ -1,15 +1,16 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T11:21:55-06:00`
+- **Last Updated**: `2026-12-01T11:36:47-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` @ `9bd50b1`
+- **Branch / HEAD**: `main` @ `095591b`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
-- **CI**: `#36` green before merge
+- **CI**: `#36` / `#37` green before merge
 
 ## 1. Next — operator pick (reply with a number)
 
 Picks **1**, **2**, Workbench wedge of **4**, Studio **UI polish** (`#34`),
-and bilingual **README sync** (`#36`) are **done**. Choose the next track:
+bilingual **README sync** (`#36`), and post-merge **handoff** (`#37`) are
+**done**. Choose the next track:
 
 | # | Next step | What it means | Needs |
 |---|-----------|---------------|-------|
@@ -24,12 +25,20 @@ Reply **`3`** or another **`4 <theme>`** one-liner.
 skip flat corpus samples when `by_doc` exists. Memo:
 [`docs/designs/2026-12-01-workbench-ui-polish.md`](./docs/designs/2026-12-01-workbench-ui-polish.md).
 
+**Pick 4 wedge (Workbench):** Studio IRB panel expands **per-document**
+name samples. Memo:
+[`docs/designs/2026-12-01-workbench-irb-by-doc-expand.md`](./docs/designs/2026-12-01-workbench-irb-by-doc-expand.md).
+
+**Pick 1 review:** open-gov `--warn-names` → high FP rate; keep
+`--redact-names` off for Agenda Packets. Memo:
+[`docs/designs/2026-12-01-pick1-name-warn-review.md`](./docs/designs/2026-12-01-pick1-name-warn-review.md).
+
 **Agent skill stack:** under `/poteto-mode`, **gstack → Superpowers →
 Impeccable** (UI only). See `AGENTS.md` §4.
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#36`):
+Shipped on `main` (`#15`–`#37`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.
@@ -37,7 +46,7 @@ Shipped on `main` (`#15`–`#36`):
 - Warn-only cues for empty / garbled / weak-extract documents.
 - Offline coding benchmarks re-checked (unchanged).
 - Fieldwork locator playbook + pick **1**/**2** ops reviews.
-- Workbench IRB panel: expandable **by-document** name samples.
+- Workbench IRB panel: expandable **by-document** name samples (`#32`).
 - Studio ledger: quieter FLAGS + collapsed Export menu (`#34`).
 - Operator READMEs synced with those Studio cues (`#36`).
 
@@ -46,6 +55,8 @@ Shipped on `main` (`#15`–`#36`):
 - Operator README: `README.md` / `README.zh-CN.md`
 - Workbench IRB UI: `src/agoraiq/web/static/app.js`, `styles.css`
 - UI polish memo: `docs/designs/2026-12-01-workbench-ui-polish.md`
+- Pick 4 wedge memo: `docs/designs/2026-12-01-workbench-irb-by-doc-expand.md`
+- Pick 1 name-warn memo: `docs/designs/2026-12-01-pick1-name-warn-review.md`
 - Locator playbook: `docs/fieldwork-input-sources.md` §2
 - Span map / name heuristics: `src/agoraiq/pii.py`
 - Quality: `src/agoraiq/quality.py`

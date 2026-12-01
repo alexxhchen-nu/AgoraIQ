@@ -50,7 +50,7 @@ from agoraiq.models import (
     StepStatus,
 )
 from agoraiq.orchestrator import WorkflowOrchestrator
-from agoraiq.pii import ingest_and_redact_corpus
+from agoraiq.pii import ingest_and_redact_corpus, ingest_options_from_mapping
 from agoraiq.report_html import render_observatory_html
 from agoraiq.simulator import compile_grounded_agents, run_social_simulation
 from agoraiq.storage import ProvenanceStorage
@@ -600,8 +600,11 @@ def create_app(
                 )
             dest_dir.mkdir(parents=True, exist_ok=True)
             materialize_dataset(req.dataset_id, dest_dir)
+            ingest_opts = ingest_options_from_mapping(
+                req.model_dump(), structured=req.structured
+            )
             ingested = ingest_and_redact_corpus(
-                dest_dir, structured=req.structured
+                dest_dir, options=ingest_opts
             )
             return IngestDatasetResponse(
                 dataset_id=req.dataset_id,
@@ -622,8 +625,11 @@ def create_app(
         safe_dir = _resolve_safe_path(root, req.target_directory)
         _assert_no_escaping_symlinks(safe_dir, root)
         try:
+            ingest_opts = ingest_options_from_mapping(
+                req.model_dump(), structured=req.structured
+            )
             ingested = ingest_and_redact_corpus(
-                safe_dir, structured=req.structured
+                safe_dir, options=ingest_opts
             )
         except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1113,7 +1119,8 @@ def create_app(
             materialize_dataset(_DEFAULT_DATASET, target_dir)
         else:
             try:
-                ingest_and_redact_corpus(target_dir)
+                ingest_opts = ingest_options_from_mapping(req.model_dump())
+                ingest_and_redact_corpus(target_dir, options=ingest_opts)
             except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -1127,6 +1134,16 @@ def create_app(
             extra_params["codebook_path"] = cb_str
         if req.inductive:
             extra_params["inductive"] = True
+        for key in (
+            "text_column",
+            "speaker_column",
+            "group_column",
+            "id_column",
+            "sanitize_html",
+        ):
+            value = getattr(req, key, None)
+            if value is not None:
+                extra_params[key] = value
 
         orchestrator = WorkflowOrchestrator(
             storage=storage,

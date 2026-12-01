@@ -32,7 +32,7 @@ from agoraiq.models import (
     WorkflowStep,
 )
 from agoraiq.orchestrator import WorkflowOrchestrator
-from agoraiq.pii import ingest_and_redact_corpus
+from agoraiq.pii import ingest_and_redact_corpus, ingest_options_from_mapping
 from agoraiq.planner import WorkflowPlanner
 from agoraiq.storage import ProvenanceStorage
 from agoraiq.tools import ParameterizedWorkflowPlanner, execute_step_action
@@ -117,6 +117,10 @@ def _build_extra_params(
     intervention: InterventionStrategy = InterventionStrategy.FRAMING_SHOCK,
     duration_ticks: int = 1,
     rewire_bridges: int = 3,
+    text_column: str | None = None,
+    speaker_column: str | None = None,
+    group_column: str | None = None,
+    id_column: str | None = None,
 ) -> dict[str, Any]:
     """Validate and assemble v0.3.0 step parameters for pipeline execution."""
     if dataset is not None:
@@ -138,7 +142,45 @@ def _build_extra_params(
         params["codebook_path"] = cb_str
     if inductive:
         params["inductive"] = True
+    if text_column is not None:
+        params["text_column"] = text_column
+    if speaker_column is not None:
+        params["speaker_column"] = speaker_column
+    if group_column is not None:
+        params["group_column"] = group_column
+    if id_column is not None:
+        params["id_column"] = id_column
     return params
+
+
+TextColumnOpt = Annotated[
+    str | None,
+    typer.Option(
+        "--text-column",
+        help="CSV/JSONL text field name override.",
+    ),
+]
+SpeakerColumnOpt = Annotated[
+    str | None,
+    typer.Option(
+        "--speaker-column",
+        help="CSV/JSONL speaker field name override.",
+    ),
+]
+GroupColumnOpt = Annotated[
+    str | None,
+    typer.Option(
+        "--group-column",
+        help="CSV/JSONL group field name override.",
+    ),
+]
+IdColumnOpt = Annotated[
+    str | None,
+    typer.Option(
+        "--id-column",
+        help="CSV/JSONL document id field name override.",
+    ),
+]
 
 
 def _parse_csv_tokens(raw: str) -> list[str]:
@@ -232,6 +274,10 @@ def run_cmd(
         bool,
         typer.Option("--offline", help="Force deterministic offline engine."),
     ] = False,
+    text_column: TextColumnOpt = None,
+    speaker_column: SpeakerColumnOpt = None,
+    group_column: GroupColumnOpt = None,
+    id_column: IdColumnOpt = None,
 ) -> None:
     """Execute the full 5-stage empirical-to-simulation CSS workflow."""
     ui = TerminalUI()
@@ -244,6 +290,10 @@ def run_cmd(
             intervention=intervention,
             duration_ticks=duration_ticks,
             rewire_bridges=rewire_bridges,
+            text_column=text_column,
+            speaker_column=speaker_column,
+            group_column=group_column,
+            id_column=id_column,
         )
     except Exception as exc:
         ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
@@ -322,6 +372,10 @@ def demo_cmd(
         bool,
         typer.Option("--offline", help="Force deterministic offline engine."),
     ] = True,
+    text_column: TextColumnOpt = None,
+    speaker_column: SpeakerColumnOpt = None,
+    group_column: GroupColumnOpt = None,
+    id_column: IdColumnOpt = None,
 ) -> None:
     """Provision 5 sample CSS transcripts and run the full pipeline."""
     ui = TerminalUI()
@@ -335,6 +389,10 @@ def demo_cmd(
             intervention=intervention,
             duration_ticks=duration_ticks,
             rewire_bridges=rewire_bridges,
+            text_column=text_column,
+            speaker_column=speaker_column,
+            group_column=group_column,
+            id_column=id_column,
         )
     except Exception as exc:
         ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
@@ -392,6 +450,10 @@ def code_cmd(
         bool,
         typer.Option("--offline", help="Force deterministic offline coder."),
     ] = False,
+    text_column: TextColumnOpt = None,
+    speaker_column: SpeakerColumnOpt = None,
+    group_column: GroupColumnOpt = None,
+    id_column: IdColumnOpt = None,
 ) -> None:
     """Run PII redaction + dual-pass qualitative coding and Cohen's kappa."""
     ui = TerminalUI()
@@ -400,6 +462,10 @@ def code_cmd(
             dataset=dataset,
             codebook=codebook,
             inductive=inductive,
+            text_column=text_column,
+            speaker_column=speaker_column,
+            group_column=group_column,
+            id_column=id_column,
         )
     except Exception as exc:
         ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
@@ -544,6 +610,10 @@ def eval_cmd(
         str | None,
         typer.Option("--model", help="Optional LLM model override."),
     ] = None,
+    text_column: TextColumnOpt = None,
+    speaker_column: SpeakerColumnOpt = None,
+    group_column: GroupColumnOpt = None,
+    id_column: IdColumnOpt = None,
 ) -> None:
     """Evaluate qualitative coding quality against gold labels & spans."""
     ui = TerminalUI()
@@ -552,7 +622,17 @@ def eval_cmd(
         if dataset is not None:
             records = get_builtin_dataset(dataset)
         else:
-            records = ingest_and_redact_corpus(resolved_dir)["records"]
+            ingest_opts = ingest_options_from_mapping(
+                {
+                    "text_column": text_column,
+                    "speaker_column": speaker_column,
+                    "group_column": group_column,
+                    "id_column": id_column,
+                }
+            )
+            records = ingest_and_redact_corpus(
+                resolved_dir, options=ingest_opts
+            )["records"]
 
         if codebook is not None:
             cb = load_codebook(codebook)
@@ -633,6 +713,10 @@ def ablate_cmd(
         bool,
         typer.Option("--offline/--live", help="Force offline coding/sim."),
     ] = True,
+    text_column: TextColumnOpt = None,
+    speaker_column: SpeakerColumnOpt = None,
+    group_column: GroupColumnOpt = None,
+    id_column: IdColumnOpt = None,
 ) -> None:
     """Run factorial multi-seed & grounded-vs-ungrounded ablation sweeps."""
     ui = TerminalUI()
@@ -658,7 +742,17 @@ def ablate_cmd(
         if dataset is not None:
             records = get_builtin_dataset(dataset)
         else:
-            records = ingest_and_redact_corpus(resolved_dir)["records"]
+            ingest_opts = ingest_options_from_mapping(
+                {
+                    "text_column": text_column,
+                    "speaker_column": speaker_column,
+                    "group_column": group_column,
+                    "id_column": id_column,
+                }
+            )
+            records = ingest_and_redact_corpus(
+                resolved_dir, options=ingest_opts
+            )["records"]
     except Exception as exc:
         ui.console.print(f"[bold red]Ablation failed:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc

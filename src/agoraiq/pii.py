@@ -7,6 +7,8 @@ import hashlib
 import io
 import json
 import re
+from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -17,12 +19,196 @@ _PHONE_RE = re.compile(
 )
 _HANDLE_RE = re.compile(r"(?<![A-Za-z0-9._%+-])@[A-Za-z0-9_]{3,30}\b")
 
-_SUPPORTED_SUFFIXES = {".txt", ".md", ".csv", ".json", ".jsonl"}
+_SUPPORTED_SUFFIXES = {
+    ".txt",
+    ".md",
+    ".csv",
+    ".json",
+    ".jsonl",
+    ".html",
+    ".htm",
+}
 _TEXT_FIELD_CANDIDATES = ("text", "utterance", "content", "body")
 _DOC_ID_CANDIDATES = ("doc_id", "id")
+_SPEAKER_FIELD_CANDIDATES = ("speaker",)
+_GROUP_FIELD_CANDIDATES = ("group",)
 _OPTIONAL_FIELDS = frozenset(
     {"speaker", "group", "timestamp", "gold_codes", "metadata"}
 )
+_SKIP_MARKUP_TAGS = frozenset({"script", "style"})
+_BLOCK_MARKUP_TAGS = frozenset(
+    {
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "br",
+        "div",
+        "footer",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "tr",
+        "ul",
+    }
+)
+_MULTI_SPACE_RE = re.compile(r"[ \t\f\v]+")
+
+
+@dataclass(frozen=True)
+class IngestOptions:
+    """Frozen knobs for fieldwork corpus ingestion and markup cleanup."""
+
+    structured: bool = True
+    text_column: str | None = None
+    speaker_column: str | None = None
+    group_column: str | None = None
+    id_column: str | None = None
+    sanitize_html: bool = True
+
+
+class _MarkupNoiseStripper(HTMLParser):
+    """Collect visible text while dropping tags and script/style blocks."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._chunks: list[str] = []
+        self._skip_depth = 0
+
+    def _emit_break(self) -> None:
+        """Insert a newline so adjacent blocks do not glue tokens."""
+        if self._skip_depth == 0:
+            self._chunks.append("\n")
+
+    def handle_starttag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        _ = attrs
+        lowered = tag.lower()
+        if lowered in _SKIP_MARKUP_TAGS:
+            self._skip_depth += 1
+            return
+        if lowered in _BLOCK_MARKUP_TAGS:
+            self._emit_break()
+
+    def handle_endtag(self, tag: str) -> None:
+        lowered = tag.lower()
+        if lowered in _SKIP_MARKUP_TAGS and self._skip_depth > 0:
+            self._skip_depth -= 1
+            return
+        if lowered in _BLOCK_MARKUP_TAGS:
+            self._emit_break()
+
+    def handle_startendtag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        _ = attrs
+        if tag.lower() in _BLOCK_MARKUP_TAGS:
+            self._emit_break()
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth == 0:
+            self._chunks.append(data)
+
+    def get_text(self) -> str:
+        """Return concatenated visible text chunks."""
+        return "".join(self._chunks)
+
+
+def sanitize_markup_noise(text: str) -> str:
+    """Strip HTML/script noise and decode entities with stdlib only.
+
+    Preserves meaningful newlines for transcript-like content while collapsing
+    runs of horizontal whitespace and excessive blank lines.
+    """
+    stripper = _MarkupNoiseStripper()
+    try:
+        stripper.feed(text)
+        stripper.close()
+    except Exception:  # noqa: BLE001 - malformed markup falls back to text
+        stripper = _MarkupNoiseStripper()
+        stripper.feed(re.sub(r"<[^>]+>", " ", text))
+        stripper.close()
+    visible = stripper.get_text()
+
+    # Split only on LF/CR so Unicode LS/PS (U+2028/U+2029) survive for
+    # downstream JSONL escaping. Avoid str.splitlines()/str.strip().
+    normalized = visible.replace("\r\n", "\n").replace("\r", "\n")
+    lines: list[str] = []
+    blank_run = 0
+    for raw_line in normalized.split("\n"):
+        collapsed = _MULTI_SPACE_RE.sub(" ", raw_line).strip(" \t\f\v")
+        if not collapsed:
+            blank_run += 1
+            if blank_run <= 1:
+                lines.append("")
+            continue
+        blank_run = 0
+        lines.append(collapsed)
+    return "\n".join(lines).strip(" \t\f\v\n")
+
+
+def _prepare_text_body(raw_text: str, options: IngestOptions) -> str:
+    """Apply optional markup sanitize before PII redaction."""
+    if options.sanitize_html:
+        return sanitize_markup_noise(raw_text)
+    return raw_text
+
+
+def _override_candidates(
+    override: str | None, defaults: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Prefer an explicit column override; else keep built-in candidates."""
+    if override is None:
+        return defaults
+    cleaned = override.strip().lower()
+    return (cleaned,) if cleaned else defaults
+
+
+def _resolve_options(
+    structured: bool,
+    options: IngestOptions | None,
+) -> IngestOptions:
+    """Map legacy ``structured=`` into ``IngestOptions`` when needed."""
+    if options is not None:
+        return options
+    return IngestOptions(structured=structured)
+
+
+def ingest_options_from_mapping(
+    params: dict[str, Any] | None = None,
+    *,
+    structured: bool | None = None,
+) -> IngestOptions:
+    """Build ``IngestOptions`` from CLI/API/step parameter dictionaries."""
+    raw = params or {}
+    structured_flag = (
+        bool(structured)
+        if structured is not None
+        else bool(raw.get("structured", True))
+    )
+    sanitize_raw = raw.get("sanitize_html", True)
+    return IngestOptions(
+        structured=structured_flag,
+        text_column=_clean_optional_str(raw.get("text_column")),
+        speaker_column=_clean_optional_str(raw.get("speaker_column")),
+        group_column=_clean_optional_str(raw.get("group_column")),
+        id_column=_clean_optional_str(raw.get("id_column")),
+        sanitize_html=bool(sanitize_raw),
+    )
 
 
 def redact_pii_text(text: str) -> tuple[str, dict[str, int]]:
@@ -144,9 +330,11 @@ def _build_structured_record(
     gold_codes: list[str],
     metadata: dict[str, Any],
     seen_doc_ids: set[str],
+    options: IngestOptions,
 ) -> tuple[dict[str, Any], dict[str, int]]:
     """Redact a structured row and construct the canonical record dict."""
-    sanitized_text, row_counts = redact_pii_text(raw_row_text)
+    prepared = _prepare_text_body(raw_row_text, options)
+    sanitized_text, row_counts = redact_pii_text(prepared)
     sanitized_speaker = _redact_optional_str(speaker, row_counts)
     sanitized_group = _redact_optional_str(group, row_counts)
     sanitized_timestamp = _redact_optional_str(timestamp, row_counts)
@@ -178,11 +366,23 @@ def _build_structured_record(
     return record, row_counts
 
 
+def _pick_mapped_column(
+    norm_to_orig: dict[str, str],
+    candidates: tuple[str, ...],
+) -> str | None:
+    """Return the original column name matching the first candidate."""
+    for candidate in candidates:
+        if candidate in norm_to_orig:
+            return norm_to_orig[candidate]
+    return None
+
+
 def _ingest_structured_csv(
     file_path: Path,
     raw_text: str,
     sha256_hex: str,
     seen_doc_ids: set[str],
+    options: IngestOptions,
 ) -> tuple[list[dict[str, Any]], dict[str, int]] | None:
     """Parse a CSV file into per-row records, or return None to fall back."""
     cleaned_text = raw_text.lstrip("\ufeff")
@@ -202,23 +402,35 @@ def _ingest_structured_csv(
         if norm and norm not in norm_to_orig:
             norm_to_orig[norm] = field
 
-    text_col: str | None = None
-    for candidate in _TEXT_FIELD_CANDIDATES:
-        if candidate in norm_to_orig:
-            text_col = norm_to_orig[candidate]
-            break
+    text_candidates = _override_candidates(
+        options.text_column, _TEXT_FIELD_CANDIDATES
+    )
+    text_col = _pick_mapped_column(norm_to_orig, text_candidates)
     if text_col is None:
         return None
 
-    doc_id_col: str | None = None
-    for candidate in _DOC_ID_CANDIDATES:
-        if candidate in norm_to_orig:
-            doc_id_col = norm_to_orig[candidate]
-            break
+    id_candidates = _override_candidates(
+        options.id_column, _DOC_ID_CANDIDATES
+    )
+    doc_id_col = _pick_mapped_column(norm_to_orig, id_candidates)
+
+    speaker_candidates = _override_candidates(
+        options.speaker_column, _SPEAKER_FIELD_CANDIDATES
+    )
+    speaker_col = _pick_mapped_column(norm_to_orig, speaker_candidates)
+
+    group_candidates = _override_candidates(
+        options.group_column, _GROUP_FIELD_CANDIDATES
+    )
+    group_col = _pick_mapped_column(norm_to_orig, group_candidates)
 
     reserved_orig = {text_col}
     if doc_id_col is not None:
         reserved_orig.add(doc_id_col)
+    if speaker_col is not None:
+        reserved_orig.add(speaker_col)
+    if group_col is not None:
+        reserved_orig.add(group_col)
     for opt in _OPTIONAL_FIELDS:
         if opt in norm_to_orig:
             reserved_orig.add(norm_to_orig[opt])
@@ -241,14 +453,10 @@ def _ingest_structured_csv(
             candidate_doc_id = raw_doc_id or f"{file_path.stem}_row{row_idx}"
 
             speaker = _clean_optional_str(
-                row.get(norm_to_orig["speaker"])
-                if "speaker" in norm_to_orig
-                else None
+                row.get(speaker_col) if speaker_col is not None else None
             )
             group = _clean_optional_str(
-                row.get(norm_to_orig["group"])
-                if "group" in norm_to_orig
-                else None
+                row.get(group_col) if group_col is not None else None
             )
             timestamp = _clean_optional_str(
                 row.get(norm_to_orig["timestamp"])
@@ -296,6 +504,7 @@ def _ingest_structured_csv(
                 gold_codes=gold_codes,
                 metadata=metadata,
                 seen_doc_ids=local_seen,
+                options=options,
             )
             rows_out.append(record)
             _merge_counts(file_counts, row_counts)
@@ -314,6 +523,7 @@ def _ingest_structured_jsonl(
     raw_text: str,
     sha256_hex: str,
     seen_doc_ids: set[str],
+    options: IngestOptions,
 ) -> tuple[list[dict[str, Any]], dict[str, int]] | None:
     """Parse a JSONL file into per-row records, or return None to fall back."""
     lines = [
@@ -334,14 +544,27 @@ def _ingest_structured_jsonl(
             return None
         parsed_rows.append(obj)
 
+    text_candidates = _override_candidates(
+        options.text_column, _TEXT_FIELD_CANDIDATES
+    )
     has_text_field = False
     for obj in parsed_rows:
         norm_keys = {str(k).strip().lower() for k in obj}
-        if any(cand in norm_keys for cand in _TEXT_FIELD_CANDIDATES):
+        if any(cand in norm_keys for cand in text_candidates):
             has_text_field = True
             break
     if not has_text_field:
         return None
+
+    id_candidates = _override_candidates(
+        options.id_column, _DOC_ID_CANDIDATES
+    )
+    speaker_candidates = _override_candidates(
+        options.speaker_column, _SPEAKER_FIELD_CANDIDATES
+    )
+    group_candidates = _override_candidates(
+        options.group_column, _GROUP_FIELD_CANDIDATES
+    )
 
     rows_out: list[dict[str, Any]] = []
     file_counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
@@ -354,11 +577,7 @@ def _ingest_structured_jsonl(
             if norm and norm not in norm_to_orig:
                 norm_to_orig[norm] = k
 
-        text_key: str | None = None
-        for cand in _TEXT_FIELD_CANDIDATES:
-            if cand in norm_to_orig:
-                text_key = norm_to_orig[cand]
-                break
+        text_key = _pick_mapped_column(norm_to_orig, text_candidates)
         if text_key is None:
             continue
 
@@ -367,11 +586,7 @@ def _ingest_structured_jsonl(
         if not raw_row_text.strip():
             continue
 
-        doc_id_key: str | None = None
-        for cand in _DOC_ID_CANDIDATES:
-            if cand in norm_to_orig:
-                doc_id_key = norm_to_orig[cand]
-                break
+        doc_id_key = _pick_mapped_column(norm_to_orig, id_candidates)
         raw_doc_id = (
             _clean_optional_str(obj.get(doc_id_key))
             if doc_id_key is not None
@@ -379,15 +594,13 @@ def _ingest_structured_jsonl(
         )
         candidate_doc_id = raw_doc_id or f"{file_path.stem}_row{row_idx}"
 
+        speaker_key = _pick_mapped_column(norm_to_orig, speaker_candidates)
+        group_key = _pick_mapped_column(norm_to_orig, group_candidates)
         speaker = _clean_optional_str(
-            obj.get(norm_to_orig["speaker"])
-            if "speaker" in norm_to_orig
-            else None
+            obj.get(speaker_key) if speaker_key is not None else None
         )
         group = _clean_optional_str(
-            obj.get(norm_to_orig["group"])
-            if "group" in norm_to_orig
-            else None
+            obj.get(group_key) if group_key is not None else None
         )
         timestamp = _clean_optional_str(
             obj.get(norm_to_orig["timestamp"])
@@ -403,6 +616,10 @@ def _ingest_structured_jsonl(
         reserved_orig = {text_key}
         if doc_id_key is not None:
             reserved_orig.add(doc_id_key)
+        if speaker_key is not None:
+            reserved_orig.add(speaker_key)
+        if group_key is not None:
+            reserved_orig.add(group_key)
         for opt in _OPTIONAL_FIELDS:
             if opt in norm_to_orig:
                 reserved_orig.add(norm_to_orig[opt])
@@ -433,6 +650,7 @@ def _ingest_structured_jsonl(
             gold_codes=gold_codes,
             metadata=metadata,
             seen_doc_ids=local_seen,
+            options=options,
         )
         rows_out.append(record)
         _merge_counts(file_counts, row_counts)
@@ -447,18 +665,22 @@ def _ingest_structured_jsonl(
 def ingest_and_redact_corpus(
     target_dir: Path | str,
     structured: bool = True,
+    options: IngestOptions | None = None,
 ) -> dict[str, Any]:
     """Read supported fieldwork files and return sanitized copies with hashes.
 
-    When ``structured=True`` (default), ``.csv`` and ``.jsonl`` files with a
-    recognized text column/field (``text``, ``utterance``, ``content``, or
-    ``body``) are expanded into per-row records with optional ``speaker``,
-    ``group``, ``timestamp``, ``metadata``, and ``gold_codes`` fields. Files
-    lacking recognized structure (or ``.txt``/``.md``/``.json``) fall back to
-    flat single-document ingestion.
+    When structured mode is enabled (default), ``.csv`` and ``.jsonl`` files
+    with a recognized text column/field (``text``, ``utterance``, ``content``,
+    or ``body``, or an ``IngestOptions.text_column`` override) are expanded
+    into per-row records with optional ``speaker``, ``group``, ``timestamp``,
+    ``metadata``, and ``gold_codes`` fields. Files lacking recognized structure
+    (or ``.txt``/``.md``/``.json``/``.html``/``.htm``) fall back to flat
+    single-document ingestion.
 
-    Primary raw files on disk are strictly read-only and never modified.
+    Text bodies are markup-sanitized (when enabled) then PII-redacted. Spans
+    ground against the sanitized copies. Primary raw files are never modified.
     """
+    opts = _resolve_options(structured, options)
     corpus_path = Path(target_dir).expanduser().resolve()
     if not corpus_path.exists():
         msg = f"Target corpus directory does not exist: {corpus_path}"
@@ -491,13 +713,13 @@ def ingest_and_redact_corpus(
         structured_result: (
             tuple[list[dict[str, Any]], dict[str, int]] | None
         ) = None
-        if structured and suffix == ".csv":
+        if opts.structured and suffix == ".csv":
             structured_result = _ingest_structured_csv(
-                file_path, raw_text, sha256_hex, seen_doc_ids
+                file_path, raw_text, sha256_hex, seen_doc_ids, opts
             )
-        elif structured and suffix == ".jsonl":
+        elif opts.structured and suffix == ".jsonl":
             structured_result = _ingest_structured_jsonl(
-                file_path, raw_text, sha256_hex, seen_doc_ids
+                file_path, raw_text, sha256_hex, seen_doc_ids, opts
             )
 
         if structured_result is not None:
@@ -506,7 +728,8 @@ def ingest_and_redact_corpus(
             _merge_counts(aggregate_counts, file_counts)
             continue
 
-        sanitized_text, counts = redact_pii_text(raw_text)
+        prepared = _prepare_text_body(raw_text, opts)
+        sanitized_text, counts = redact_pii_text(prepared)
         sanitized_stem, stem_counts = redact_pii_text(file_path.stem)
         _merge_counts(counts, stem_counts)
         _merge_counts(aggregate_counts, counts)

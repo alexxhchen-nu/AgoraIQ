@@ -108,6 +108,28 @@ def test_datasets_list_ingest_and_path_traversal_guard(tmp_path: Path) -> None:
     assert resp_local.json()["doc_count"] == 1
     assert resp_local.json()["total_redactions"] >= 1
 
+    # Custom CSV column overrides on ingest
+    custom_dir = workspace / "custom_cols"
+    custom_dir.mkdir()
+    (custom_dir / "comments.csv").write_text(
+        "uid,author,cohort,comment\n"
+        "u1,Alex,north,Public oversight builds trust.\n",
+        encoding="utf-8",
+    )
+    resp_cols = client.post(
+        "/api/datasets/ingest",
+        json={
+            "target_directory": "custom_cols",
+            "text_column": "comment",
+            "speaker_column": "author",
+            "group_column": "cohort",
+            "id_column": "uid",
+        },
+    )
+    assert resp_cols.status_code == 200
+    assert resp_cols.json()["doc_count"] == 1
+    assert resp_cols.json()["sample_doc_ids"] == ["u1"]
+
     # Path traversal rejected
     resp_trav = client.post(
         "/api/datasets/ingest", json={"target_directory": "../../etc/passwd"}

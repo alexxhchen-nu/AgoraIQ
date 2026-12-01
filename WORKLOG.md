@@ -89,5 +89,26 @@
   2. **Complete Verified Benchmark Suite (`docs/benchmark-results.md`)**: Recorded verified empirical results for Experiments 1–5, including Experiment 1 (80-run grounded vs. ungrounded ablation), Experiment 2 (6-cell policy deliberation & backfire stress test), Experiment 3 (3-dataset coding accuracy & inductive discovery), Experiment 4 (human-in-the-loop IRR adjudication sensitivity), and Experiment 5 (offline vs. live LLM parity test on `municipal_ai_hearings` via `openai/google/gemini-3.1-pro-preview`: Macro F1 `0.9815`, Micro F1 `0.9796`, Cohen's $\kappa$ `0.9712`, Krippendorff's $\alpha$ `0.9714`, `100.00%` verbatim span grounding across `51` live annotations and `28` zero-fallback calls).
   3. **Release Hygiene**: Bumped version to `0.4.1` across `pyproject.toml`, `src/agoraiq/__init__.py`, `report_html.py`, `web/static/index.html`, tests, and bilingual READMEs; verified full `pytest` coverage gate (`>=90%`) and `ruff` 80-col lint check.
 
+---
+
+## 2026-12-01 — Dirty-Data Ingestion Hardening (HTML sanitize + custom columns)
+
+- **Status**: `COMPLETED` on branch `cursor/dirty-data-ingestion-7e5d` (PR by parent).
+- **Delivered**:
+  1. **`IngestOptions` + `sanitize_markup_noise` (`src/agoraiq/pii.py`)**: Frozen
+     options dataclass; stdlib-only HTML/`<script>`/`<style>` strip + entity
+     decode; markup sanitize → PII redact pipeline; `.html`/`.htm` flat ingest;
+     primary files never mutated; Unicode LS/PS preserved for JSONL escaping.
+  2. **Custom column overrides**: case-insensitive `text_column` / `speaker_column`
+     / `group_column` / `id_column` for CSV/JSONL; CLI flags on `run`/`demo`/
+     `code`/`eval`/`ablate`; threaded via `tools.py` and
+     `POST /api/datasets/ingest` + `POST /api/runs`.
+  3. **Tests**: extended `tests/test_pii_and_codebook.py` + web ingest coverage in
+     `tests/test_web_api.py`.
+- **Verification**: `ruff check src tests` clean; `CI=true pytest --cov=src/agoraiq
+  --cov-fail-under=90` → **444 passed**, **13 skipped**, **95.29%** coverage.
+- **Still open**: optional `.pdf`/`.docx` extraction and stricter IRB name-redaction
+  guidance (explicitly deferred).
+
 
 

@@ -1243,6 +1243,29 @@
     });
   }
 
+  function updateOcrBadge(source) {
+    var badge = document.getElementById("ocr-badge");
+    if (!badge) return;
+    var count = 0;
+    if (source && source.ocr_fallback) {
+      count = Number(source.ocr_fallback.document_count) || 0;
+    } else if (source && Array.isArray(source.corpus)) {
+      count = source.corpus.filter(function (rec) {
+        return rec && rec.extract_method === "pdf_ocr";
+      }).length;
+    }
+    if (count > 0) {
+      badge.hidden = false;
+      badge.textContent = "OCR FALLBACK (" + count + ")";
+      badge.title =
+        count +
+        " PDF(s) used Indra OCR because the embedded text layer was empty or near-empty";
+    } else {
+      badge.hidden = true;
+      badge.textContent = "OCR FALLBACK";
+    }
+  }
+
   async function selectRun(runId) {
     if (!runId) return null;
     var run = await apiJson("/api/runs/" + encodeURIComponent(runId));
@@ -1251,6 +1274,7 @@
     state.activeRun = run;
 
     updateTopbarActiveRun(run);
+    updateOcrBadge(run);
     populateRunSelects(state.runs);
     renderRunsTable(state.runs);
 
@@ -1296,6 +1320,7 @@
       state.activeRunId = null;
       state.activeRun = null;
       updateTopbarActiveRun(null);
+      updateOcrBadge(null);
       renderNetworkView(null);
       renderAdjudicationView(null, []);
     }
@@ -1358,7 +1383,14 @@
               st.textContent +=
                 " (Name redaction enabled; spans replaced with [REDACTED_NAME].)";
             }
+            var ocrCount =
+              res.ocr_fallback && Number(res.ocr_fallback.document_count);
+            if (ocrCount > 0) {
+              st.textContent +=
+                " (OCR fallback on " + ocrCount + " PDF(s); see topbar badge).";
+            }
           }
+          updateOcrBadge(res);
           await refreshRunsOnly();
           await selectRun(res.run_id);
         } catch (err) {

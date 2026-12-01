@@ -406,6 +406,13 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             f"{ingested['total_redactions']} PII redactions -> "
             f"{corpus_path.name}"
         )
+        ocr_fallback = ingested.get("ocr_fallback") or {
+            "document_count": 0,
+            "doc_ids": [],
+        }
+        ocr_count = int(ocr_fallback.get("document_count", 0))
+        if ocr_count:
+            summary += f"; OCR fallback (Indra): {ocr_count} PDF(s)"
         irb_warnings = ingested.get("irb_warnings")
         candidates_path: Path | None = None
         if irb_warnings:
@@ -427,6 +434,7 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             "document_count": ingested["document_count"],
             "total_redactions": ingested["total_redactions"],
             "summary": summary,
+            "ocr_fallback": ocr_fallback,
         }
         if irb_warnings is not None:
             payload["irb_warnings"] = irb_warnings

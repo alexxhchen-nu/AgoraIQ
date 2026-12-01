@@ -165,12 +165,21 @@ def test_pdf_ocr_raises_without_indra(
 )
 def test_text_layer_pdf_unchanged_without_ocr_call() -> None:
     """Text-layer fixture still extracts via pypdf without needing OCR."""
-    from agoraiq.docs_extract import extract_text_from_pdf
+    from agoraiq.docs_extract import (
+        extract_pdf_with_meta,
+        extract_text_from_pdf,
+    )
 
     text = extract_text_from_pdf(
         FIXTURES / "minimal_text.pdf", allow_ocr=False
     )
     assert "Civic hearing quote" in text
+    # Fixture body is short (< min layer chars); force no OCR for meta.
+    meta = extract_pdf_with_meta(
+        FIXTURES / "minimal_text.pdf", allow_ocr=False
+    )
+    assert "Civic hearing quote" in meta.text
+    assert meta.used_ocr is False
 
 
 @pytest.mark.skipif(
@@ -182,7 +191,10 @@ def test_scanned_pdf_ocr_fallback_extracts_plain_text() -> None:
     """Image-only fixture is empty for pypdf and recovers text via Indra."""
     from pypdf import PdfReader
 
-    from agoraiq.docs_extract import extract_text_from_pdf
+    from agoraiq.docs_extract import (
+        extract_pdf_with_meta,
+        extract_text_from_pdf,
+    )
 
     scan = FIXTURES / "minimal_scan.pdf"
     layer = "\n".join(
@@ -193,6 +205,9 @@ def test_scanned_pdf_ocr_fallback_extracts_plain_text() -> None:
     text = extract_text_from_pdf(scan)
     assert "Scanned civic hearing quote" in text
     assert scan.read_bytes() == before
+    meta = extract_pdf_with_meta(scan)
+    assert meta.used_ocr is True
+    assert "Scanned civic hearing quote" in meta.text
 
 
 @pytest.mark.skipif(

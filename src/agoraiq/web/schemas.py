@@ -54,6 +54,13 @@ class IrbWarningsPayload(BaseModel):
     by_doc: list[IrbDocNameWarning] = Field(default_factory=list)
 
 
+class OcrFallbackPayload(BaseModel):
+    """Documents whose PDF text came from Indra OCR fallback."""
+
+    document_count: int = Field(ge=0, default=0)
+    doc_ids: list[str] = Field(default_factory=list)
+
+
 class IngestDatasetResponse(BaseModel):
     """Summary returned after ingesting a dataset or local corpus."""
 
@@ -64,6 +71,7 @@ class IngestDatasetResponse(BaseModel):
     redaction_counts: dict[str, int] = Field(default_factory=dict)
     sample_doc_ids: list[str] = Field(default_factory=list)
     irb_warnings: IrbWarningsPayload | None = None
+    ocr_fallback: OcrFallbackPayload | None = None
 
 
 class InterventionPayload(BaseModel):

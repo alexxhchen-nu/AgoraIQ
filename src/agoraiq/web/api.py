@@ -74,6 +74,7 @@ from agoraiq.web.schemas import (
     IngestDatasetRequest,
     IngestDatasetResponse,
     IrbWarningsPayload,
+    OcrFallbackPayload,
     ResimulateRequest,
     ResimulateResponse,
     RunRequest,
@@ -83,6 +84,37 @@ from agoraiq.web.schemas import (
 _DEFAULT_DATASET = "municipal_ai_hearings"
 _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 _NO_STORE_HEADERS = {"Cache-Control": "no-store"}
+
+
+def _ocr_fallback_from_ingested(
+    ingested: dict[str, Any],
+) -> OcrFallbackPayload | None:
+    """Map ingest payload OCR stats into the API DTO (omit when unused)."""
+    raw = ingested.get("ocr_fallback")
+    if not isinstance(raw, dict):
+        return None
+    count = int(raw.get("document_count", 0) or 0)
+    if count <= 0:
+        return None
+    doc_ids = [str(d) for d in (raw.get("doc_ids") or [])]
+    return OcrFallbackPayload(document_count=count, doc_ids=doc_ids)
+
+
+def _ocr_fallback_from_corpus(
+    records: list[dict[str, Any]] | None,
+) -> dict[str, Any] | None:
+    """Derive OCR badge payload from corpus ``extract_method`` fields."""
+    if not records:
+        return None
+    ocr_ids = [
+        str(rec.get("doc_id", ""))
+        for rec in records
+        if str(rec.get("extract_method", "")) == "pdf_ocr"
+    ]
+    ocr_ids = [d for d in ocr_ids if d]
+    if not ocr_ids:
+        return None
+    return {"document_count": len(ocr_ids), "doc_ids": ocr_ids}
 
 
 def _safe_csv_cell(val: Any) -> str:
@@ -623,6 +655,7 @@ def create_app(
                     if ingested.get("irb_warnings") is not None
                     else None
                 ),
+                ocr_fallback=_ocr_fallback_from_ingested(ingested),
             )
 
         if not req.target_directory:
@@ -653,6 +686,7 @@ def create_app(
                 if ingested.get("irb_warnings") is not None
                 else None
             ),
+            ocr_fallback=_ocr_fallback_from_ingested(ingested),
         )
 
     @app.get("/api/runs")
@@ -675,6 +709,13 @@ def create_app(
         artifacts["corpus"] = _load_workspace_jsonl(
             target_dir, "sanitized_corpus.jsonl", root
         )
+        ocr_from_corpus = _ocr_fallback_from_corpus(
+            artifacts.get("corpus")
+            if isinstance(artifacts.get("corpus"), list)
+            else None
+        )
+        if ocr_from_corpus is not None:
+            artifacts["ocr_fallback"] = ocr_from_corpus
         artifacts["annotations"] = _load_workspace_jsonl(
             target_dir, "qualitative_annotations.jsonl", root
         )
@@ -1191,6 +1232,15 @@ def create_app(
             raise HTTPException(
                 status_code=500, detail="Run completed but not found in DB."
             )
+        target_dir = run_artifacts.get("target_directory")
+        corpus = _load_workspace_jsonl(
+            target_dir, "sanitized_corpus.jsonl", root
+        )
+        ocr_from_corpus = _ocr_fallback_from_corpus(
+            corpus if isinstance(corpus, list) else None
+        )
+        if ocr_from_corpus is not None:
+            run_artifacts["ocr_fallback"] = ocr_from_corpus
         return run_artifacts
 
     @app.post("/api/simulate/preview")

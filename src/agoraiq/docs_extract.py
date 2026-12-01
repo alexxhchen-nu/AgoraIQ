@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 DOCS_INSTALL_HINT = 'pip install "agoraiq[docs]"'
@@ -11,6 +12,14 @@ DOCS_OCR_INSTALL_HINT = 'pip install "agoraiq[docs-ocr]"'
 _TEXT_LAYER_MIN_CHARS = 40
 
 _indra_converter: object | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PdfExtractResult:
+    """Plain text from a PDF plus whether Indra OCR fallback ran."""
+
+    text: str
+    used_ocr: bool = False
 
 
 class DocsExtraMissingError(ImportError):
@@ -87,12 +96,12 @@ def extract_text_from_pdf_ocr(path: Path | str) -> str:
     return "\n".join(chunks).strip()
 
 
-def extract_text_from_pdf(
+def extract_pdf_with_meta(
     path: Path | str,
     *,
     allow_ocr: bool = True,
-) -> str:
-    """Extract plain text from a PDF (text layer, optional Indra OCR fallback).
+) -> PdfExtractResult:
+    """Extract PDF text and report whether Indra OCR fallback was used.
 
     Requires ``pypdf`` from ``agoraiq[docs]``. When the text layer is empty or
     near-empty and ``allow_ocr`` is true, attempts Indra OCR if
@@ -102,12 +111,23 @@ def extract_text_from_pdf(
     pdf_path = Path(path)
     layer = _extract_pdf_text_layer(pdf_path)
     if len(layer) >= _TEXT_LAYER_MIN_CHARS or not allow_ocr:
-        return layer
+        return PdfExtractResult(text=layer, used_ocr=False)
     try:
         ocr_text = extract_text_from_pdf_ocr(pdf_path)
     except DocsOcrExtraMissingError:
-        return layer
-    return ocr_text if ocr_text else layer
+        return PdfExtractResult(text=layer, used_ocr=False)
+    if ocr_text:
+        return PdfExtractResult(text=ocr_text, used_ocr=True)
+    return PdfExtractResult(text=layer, used_ocr=False)
+
+
+def extract_text_from_pdf(
+    path: Path | str,
+    *,
+    allow_ocr: bool = True,
+) -> str:
+    """Extract plain text from a PDF (layer first, optional OCR)."""
+    return extract_pdf_with_meta(path, allow_ocr=allow_ocr).text
 
 
 def extract_text_from_docx(path: Path | str) -> str:

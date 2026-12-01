@@ -57,10 +57,10 @@ Candidate directions (pick **one** before coding):
 
 ## Product calls (operator)
 
-1. Accept OCR engine choice (e.g. `ocrmypdf`/`pytesseract` vs cloud OCR — prefer
-   offline/local for IRB air-gap).
-2. Which PR-F direction (1 / 2 / 3) for the next IRB hardening step.
-3. Whether Workbench needs an OCR status badge when extract falls back.
+1. Accept OCR engine choice — **done** (Indra via `[docs-ocr]`).
+2. PR-F directions 1 / 2 / 3 — **done**.
+3. Workbench OCR status badge when extract falls back — **done** in `v0.5.2`
+   (`#ocr-badge`, `extract_method` / `ocr_fallback`).
 
 ## Out of scope until a later plan
 

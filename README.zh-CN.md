@@ -7,7 +7,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
-  <img src="https://img.shields.io/badge/version-v0.5.1-7b2cbf.svg" alt="AgoraIQ v0.5.1">
+  <img src="https://img.shields.io/badge/version-v0.5.2-7b2cbf.svg" alt="AgoraIQ v0.5.2">
   <img src="https://img.shields.io/badge/IRB%20隐私合规-零泄露-0ea5e9.svg" alt="IRB Zero PII Leak">
   <a href="https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
   <a href="https://kaggle.com/kernels/welcome?src=https://github.com/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://kaggle.com/static/images/open-in-kaggle.svg" alt="Open In Kaggle"></a>
@@ -23,7 +23,7 @@
 
 ## 🔭 双研究界面：统一气隙观测站（`explorer.html`）与五视图本地研究工作台（`agora serve`）
 
-AgoraIQ `v0.5.1` 以零外部 CDN、零 Node 构建的方式，通过共享的 **Warm Editorial Lab 设计系统（`tokens.css`）**、持久化 **亮/暗色主题切换** 及纯原生 JS **SVG 可视化引擎（`charts.js`）** 统一两套交互式研究界面：
+AgoraIQ `v0.5.2` 以零外部 CDN、零 Node 构建的方式，通过共享的 **Warm Editorial Lab 设计系统（`tokens.css`）**、持久化 **亮/暗色主题切换** 及纯原生 JS **SVG 可视化引擎（`charts.js`）** 统一两套交互式研究界面：
 
 1. **界面 A — 气隙离线单文件观测站（`agoraiq_output/explorer.html`）**：完整内联 `tokens.css` 与 `charts.js` 的单文件 HTML 复现产物，内置 4 个交互标签页：
    - **双生世界观测台**：支持悬停十字准星与提示框、播放/暂停与可拖动时间步滑块、冲击窗口阴影、动力学/干预徽章、双生世界对照协商卡片及 $\Delta\text{Frame Salience}$ 框架偏移条形图。
@@ -52,7 +52,7 @@ AgoraIQ `v0.5.1` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
 如果要向完全不懂代码的同事、评审专家或合作方介绍 AgoraIQ，最直白的比喻是：
 
 > **第一代 AI 工具（如 NeurIQ）** 像是在请 AI **“凭印象演一场即兴舞台剧”**；  
-> **AgoraIQ（`v0.5.1`）** 则像是在建一座 **“有真凭实据、能反复做对照实验的社会科学实验室”**。
+> **AgoraIQ（`v0.5.2`）** 则像是在建一座 **“有真凭实据、能反复做对照实验的社会科学实验室”**。
 
 - **虚拟受访者从哪来？** 不允许 AI 靠一句话提示词凭空编人设（避免刻板印象），而是直接从真实访谈记录或问卷中提炼每个人的立场强弱、顽固程度与原话档案。
 - **AI 打的标签靠不靠谱？** 不是黑盒单次打标，而是由两位独立“质检员”背靠背标注、精确锁定原文证据句并计算一致率；出现分歧时，研究者可在网页里对照高亮原文亲自拍板并一键重演。
@@ -63,7 +63,7 @@ AgoraIQ `v0.5.1` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
 
 ### 核心方法论：解决第一代 AI 工具无法克服的 CSS 瓶颈
 
-第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ `v0.5.1`** 以数学与严密质性方法为基石，打通田野实证语料与多智能体社会仿真的鸿沟：
+第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ `v0.5.2`** 以数学与严密质性方法为基石，打通田野实证语料与多智能体社会仿真的鸿沟：
 
 | 第一代 AI 工具瓶颈 | AgoraIQ 实证解决方法论 | 产出科研物料 |
 | :--- | :--- | :--- |
@@ -81,7 +81,7 @@ AgoraIQ `v0.5.1` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
   <img src="./assets/readme/pipeline.svg" width="100%" alt="AgoraIQ 五阶段科学流水线 - 语料摄入脱敏、双盲质性编码、话语网络编译、双生世界仿真与复现包归档">
 </p>
 
-1. **结构化语料摄入与 PII 脱敏（`pii.py`, `datasets.py`）**：解析 `.txt`、`.md`、`.html`/`.htm`、可选 `.pdf`/`.docx`（extras `[docs]`；扫描件在文本层为空时可用 `[docs-ocr]` / Indra CPU OCR）、`.json` 及逐行结构化 `.csv`/`.jsonl` 语料（或内置 CC0 基准集）。HTML 噪声在 PII 脱敏前清洗；可用列名覆盖指定 CSV/JSONL 的文本/发言人/分组/ID 字段。可选 `--warn-names` 仅统计疑似人名跨度、不改写脱敏文本；另有独立可选 `--redact-names`（默认关闭）在邮箱/证件/电话/账号脱敏之后将疑似人名替换为 `[REDACTED_NAME]`（启发式误报可能影响 span 锚定——请先审阅样本）。原始田野文件只读，并记录 SHA-256 哈希。
+1. **结构化语料摄入与 PII 脱敏（`pii.py`, `datasets.py`）**：解析 `.txt`、`.md`、`.html`/`.htm`、可选 `.pdf`/`.docx`（extras `[docs]`；扫描件在文本层为空时可用 `[docs-ocr]` / Indra CPU OCR）、`.json` 及逐行结构化 `.csv`/`.jsonl` 语料（或内置 CC0 基准集）。HTML 噪声在 PII 脱敏前清洗；可用列名覆盖指定 CSV/JSONL 的文本/发言人/分组/ID 字段。可选 `--warn-names` 仅统计疑似人名跨度、不改写脱敏文本；另有独立可选 `--redact-names`（默认关闭）在邮箱/证件/电话/账号脱敏之后将疑似人名替换为 `[REDACTED_NAME]`（启发式误报可能影响 span 锚定——请先审阅样本）。记录含 `extract_method`（`pdf_text` / `pdf_ocr` / `docx` / `plain`）；Workbench 在使用 Indra OCR 时显示 **OCR FALLBACK** 徽章。原始田野文件只读，并记录 SHA-256 哈希。
 2. **演绎/归纳双盲质性编码与评估（`codebook.py`, `evaluation.py`）**：使用默认、自定义或归纳生成的编码簿完成双通道字符级标注，并计算 Macro/Micro F1、Cohen's $\kappa$、Krippendorff's $\alpha$ 与原文保真度。
 3. **话语信念网络与实证编译器（`discourse.py`, `models.py`）**：抽取二分背书与共现网络、计算中心性，并数学编译实证 `SocialAgentProfile` 群体。
 4. **可插拔双生世界仿真与消融实验（`dynamics.py`, `simulator.py`, `ablation.py`, `deliberation.py`）**：运行多种社会动力学与多时间步结构干预、里程碑符号-大模型协商，以及多种子因子消融扫描。

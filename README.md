@@ -7,7 +7,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
-  <img src="https://img.shields.io/badge/version-v0.5.1-7b2cbf.svg" alt="AgoraIQ v0.5.1">
+  <img src="https://img.shields.io/badge/version-v0.5.2-7b2cbf.svg" alt="AgoraIQ v0.5.2">
   <img src="https://img.shields.io/badge/IRB%20Privacy-zero%20PII%20leak-0ea5e9.svg" alt="IRB Zero PII Leak">
   <a href="https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
   <a href="https://kaggle.com/kernels/welcome?src=https://github.com/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://kaggle.com/static/images/open-in-kaggle.svg" alt="Open In Kaggle"></a>
@@ -23,7 +23,7 @@
 
 ## 🔭 Dual Research Surfaces: Unified Air-Gapped Observatory (`explorer.html`) & 5-View Local Workbench (`agora serve`)
 
-AgoraIQ `v0.5.1` unifies both zero-CDN, zero-Node-build research surfaces under a shared **Warm Editorial Lab design system (`tokens.css`)**, a persistent **Light / Dark theme toggle**, and a shared pure-vanilla-JS **SVG visualization suite (`charts.js`)**:
+AgoraIQ `v0.5.2` unifies both zero-CDN, zero-Node-build research surfaces under a shared **Warm Editorial Lab design system (`tokens.css`)**, a persistent **Light / Dark theme toggle**, and a shared pure-vanilla-JS **SVG visualization suite (`charts.js`)**:
 
 1. **Surface A — Air-Gapped Single-File Observatory (`agoraiq_output/explorer.html`)**: Self-contained HTML artifact inlining `tokens.css` & `charts.js` verbatim for peer-review replication packages with 4 interactive tabs:
    - **Twin-World Observatory**: Interactive SVG opinion polarization trajectories with hover crosshair/tooltips, play/pause + scrubbable tick timeline, shock-window shading, dynamics/intervention badges, paired deliberation cards, and $\Delta\text{Frame Salience}$ bars.
@@ -52,7 +52,7 @@ AgoraIQ `v0.5.1` unifies both zero-CDN, zero-Node-build research surfaces under 
 If you are explaining AgoraIQ to a non-technical colleague, reviewer, or stakeholder, the simplest analogy is:
 
 > **First-generation AI tools (like NeurIQ)** ask an AI to **improvise a stage play from memory**;  
-> **AgoraIQ (`v0.5.1`)** builds a **transparent social science lab backed by real transcripts and controlled experiments**.
+> **AgoraIQ (`v0.5.2`)** builds a **transparent social science lab backed by real transcripts and controlled experiments**.
 
 - **Where do the virtual people come from?** Instead of inventing personas from a one-line prompt (which invites stereotypes), AgoraIQ extracts each virtual participant's stance, conviction, openness, and verbatim quotes directly from real interviews or survey transcripts.
 - **Can we trust the AI's labels?** Instead of a single black-box label, AgoraIQ runs two independent coders back-to-back, pinpoints the exact quoted sentence for every tag, scores their agreement, and lets a human researcher adjudicate disagreements right in the browser and re-run the simulation.
@@ -63,7 +63,7 @@ If you are explaining AgoraIQ to a non-technical colleague, reviewer, or stakeho
 
 ### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 
-First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.5.1`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:
+First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.5.2`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:
 
 | Bottleneck in First-Gen AI | AgoraIQ Methodological Solution | Scientific Artifact |
 | :--- | :--- | :--- |
@@ -81,7 +81,7 @@ First-generation LLM wrappers and role-play frameworks invent agent personas fro
   <img src="./assets/readme/pipeline.svg" width="100%" alt="AgoraIQ 5-Stage Scientific Pipeline - Ingestion, Dual-Pass Coding, Discourse Compilation, Twin-World Lab, and Replication Artifacts">
 </p>
 
-1. **Structured Ingest & PII Redaction (`pii.py`, `datasets.py`)**: Parses `.txt`, `.md`, `.html`/`.htm`, optional `.pdf`/`.docx` (extras `[docs]`; scanned PDFs via `[docs-ocr]` / Indra CPU OCR when the text layer is empty), `.json`, and structured `.csv`/`.jsonl` corpora (or built-in CC0 benchmarks). HTML markup noise is stripped before PII redaction; CSV/JSONL text/speaker/group/id columns can be overridden. Opt-in `--warn-names` counts person-name-like spans without rewriting text; separately, opt-in `--redact-names` (default off) replaces those spans with `[REDACTED_NAME]` after email/ID/phone/handle masking (heuristic false positives can harm span grounding—review samples first). Primary files stay read-only with SHA-256 provenance.
+1. **Structured Ingest & PII Redaction (`pii.py`, `datasets.py`)**: Parses `.txt`, `.md`, `.html`/`.htm`, optional `.pdf`/`.docx` (extras `[docs]`; scanned PDFs via `[docs-ocr]` / Indra CPU OCR when the text layer is empty), `.json`, and structured `.csv`/`.jsonl` corpora (or built-in CC0 benchmarks). HTML markup noise is stripped before PII redaction; CSV/JSONL text/speaker/group/id columns can be overridden. Opt-in `--warn-names` counts person-name-like spans without rewriting text; separately, opt-in `--redact-names` (default off) replaces those spans with `[REDACTED_NAME]` after email/ID/phone/handle masking (heuristic false positives can harm span grounding—review samples first). Records store `extract_method` (`pdf_text` / `pdf_ocr` / `docx` / `plain`); Workbench shows an **OCR FALLBACK** badge when Indra OCR was used. Primary files stay read-only with SHA-256 provenance.
 2. **Deductive or Inductive Qualitative Coding (`codebook.py`, `evaluation.py`)**: Runs dual-pass span-grounded coding with default, custom, or inductively discovered codebooks; evaluates Macro/Micro F1, Cohen's $\kappa$, Krippendorff's $\alpha$, and span fidelity.
 3. **Discourse Belief Networks & Agent Compiler (`discourse.py`, `models.py`)**: Builds bipartite actor-frame graphs, computes centrality, and compiles grounded `SocialAgentProfile` populations.
 4. **Seeded Twin-World Simulation & Ablation (`dynamics.py`, `simulator.py`, `ablation.py`, `deliberation.py`)**: Executes pluggable dynamics and multi-tick structural interventions across 4 topologies, milestone symbolic-LLM deliberation, and multi-seed factorial ablation sweeps.

@@ -236,10 +236,12 @@
 
 ## 2026-11-30 — Workbench IRB surface (theme B)
 
-- **Status**: `IN PROGRESS` on `cursor/workbench-irb-surface-7e5d`.
+- **Status**: `READY TO MERGE` on `cursor/workbench-irb-surface-7e5d`
+  (PR `#15`, CI green, rebased onto `main` after `#14`).
 - **Delivered**:
   1. Ingest writes `irb_ingest_meta.json`; API attaches `irb_warnings` /
      `irb_flags`; candidates download endpoint.
   2. Studio `#irb-panel-host` + ledger Flags chips; verify skill recipe update.
 - **Verification**: `ruff` / `node --check` clean; `CI=true pytest
-  --cov-fail-under=90` → **464 passed**, **13 skipped**, **~95%** coverage.
+  --cov-fail-under=90` → **464 passed**, **13 skipped**, **~95%** coverage;
+  GitHub CI Lint + Test 3.12/3.13 green.

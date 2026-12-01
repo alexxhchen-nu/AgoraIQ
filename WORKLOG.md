@@ -262,7 +262,7 @@
 
 ## 2026-12-01 — Dirty-corpus quality signals (theme C)
 
-- **Status**: `IN PROGRESS` on `cursor/dirty-corpus-signals-7e5d`.
+- **Status**: `COMPLETED` (merged `#18` → `main` @ `3cc7d6b`).
 - **Delivered**:
   1. `quality.py`: empty/near-empty, mojibake, replacement chars,
      low-alpha, OCR/short text-layer signals (warn-only).
@@ -271,4 +271,18 @@
   3. `PdfExtractResult.text_layer_chars` for OCR telemetry.
 - **Verification**: `ruff` / `node --check` clean; `CI=true pytest
   --cov-fail-under=90` → **473 passed**, **13 skipped**, **~94%** coverage.
-- **Next after merge**: theme **D**.
+
+---
+
+## 2026-12-01 — Offline eval refresh / live parity note (theme D)
+
+- **Status**: `IN PROGRESS` on `cursor/live-eval-parity-7e5d`.
+- **Delivered**:
+  1. Re-ran Exp 5 offline + Exp 3 offline on three CC0 corpora at `v0.5.2`
+     — metrics unchanged (all `1.0000` F1/κ/span).
+  2. Confirmed `--warn-names --redact-names` offline Exp 5 still perfect.
+  3. Documented §5.5 refresh; live re-run deferred (no credentials).
+  4. Added `test_exp5_offline_parity_lock_municipal_ai_hearings`.
+- **Verification**: local `agora eval --offline` scratch runs; `ruff` clean;
+  `CI=true pytest --cov-fail-under=90` → **474 passed**, **13 skipped**,
+  **~94%** coverage.

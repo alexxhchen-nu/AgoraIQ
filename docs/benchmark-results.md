@@ -1,6 +1,8 @@
-# AgoraIQ v0.4.x — Empirical Benchmark Results (Experiments 1–5)
+# AgoraIQ — Empirical Benchmark Results (Experiments 1–5)
 
 > Verified empirical results for **Experiment 1** (Grounded vs. Ungrounded Persona Ablation), **Experiment 2** (Public Policy Deliberation & Backfire Stress Test), **Experiment 3** (Automated Qualitative Coding Accuracy & Inter-Coder Reliability Benchmark), **Experiment 4** (Human-in-the-Loop IRR Adjudication Sensitivity Study), and **Experiment 5** (Offline Air-Gapped Baseline vs. Live LLM Parity Test), following the canonical protocols in [Benchmark Protocols & Canonical Use Cases](./benchmarks-and-use-cases.md).
+>
+> **v0.5.2 refresh (theme D, 2026-12-01 America/Chicago):** offline Experiment 3 + Experiment 5 baselines re-run on `main` after OCR/name-policy/IRB Workbench/span-map/quality-signal merges. Live LLM cell not re-executed in this environment (no `AGORAIQ_API_BASE` / provider credentials); historical live numbers below remain the last verified live parity snapshot.
 
 ---
 
@@ -8,9 +10,9 @@
 
 | Property | Value |
 | :--- | :--- |
-| **Package Version** | `AgoraIQ v0.4.0` / `v0.4.1` |
-| **Python Runtime** | `Python 3.12.16` (CI verified on Python `3.12` & `3.13`) |
-| **Execution Mode** | Deterministic offline (`--offline --yes` / `--offline`, zero external LLM API calls) |
+| **Package Version** | Original suite: `AgoraIQ v0.4.0` / `v0.4.1`; offline refresh: **`v0.5.2`** |
+| **Python Runtime** | `Python 3.12` (CI verified on Python `3.12` & `3.13`) |
+| **Execution Mode** | Deterministic offline (`--offline --yes` / `--offline`, zero external LLM API calls); live Exp 5 historically via custom OpenAI-compatible endpoint |
 | **Repository Hygiene** | Executed in isolated temporary scratch space; zero untracked run directories in repository root |
 
 ---
@@ -292,5 +294,18 @@ agora eval --dataset municipal_ai_hearings --live --dir ./bench_exp5_live
 1. **Near-Perfect Live-vs-Offline Coding Parity**: Across all 14 transcripts, live `gemini-3.1-pro-preview` achieved **`0.9815` Macro F1**, **`0.9796` Micro F1**, **`0.9712` Cohen's $\kappa$**, and **`0.9714` Krippendorff's $\alpha$**, matching the gold reference perfectly (`1.0000` F1) on 5 of 6 constructs and `0.8889` F1 on `ELITE_SKEPTICISM`.
 2. **Zero-Hallucination Verbatim Span Grounding (`100.00%`)**: All `51` live LLM annotations passed exact character-offset and substring verification (`span_grounding_fidelity = 1.0000`), demonstrating that AgoraIQ's citation verifier eliminates quote hallucination even under live generative models.
 3. **Production-Ready Custom Endpoint & Telemetry Auditing**: Every live call completed with `0` fallbacks and full per-call latency, token, and USD cost telemetry (`$0.005305` total), proving that researchers can switch seamlessly between air-gapped offline reproducibility and live OAuth / custom-endpoint LLMs.
+
+### 5.5 v0.5.2 Offline Refresh (theme D)
+
+Re-ran air-gapped baselines after the v0.5.x ingest / IRB / OCR / quality line (`v0.5.2` @ `main`, America/Chicago `2026-12-01`). Scratch dirs under `/tmp`; no repository artifacts retained.
+
+| Check | Command / Scope | Result |
+| :--- | :--- | :--- |
+| Exp 5 offline baseline | `agora eval --dataset municipal_ai_hearings --offline` | Macro/Micro F1 `1.0000`, κ `1.0000`, α `1.0000`, span fidelity `1.0000`, `14` docs / `48` anns — **unchanged** vs §5.2 |
+| Exp 5 + `--warn-names --redact-names` | same dataset, name policy on | Same perfect offline metrics (`1.0000` / `48` anns); span fidelity still `1.0000` |
+| Exp 3 offline (3 corpora) | `municipal_ai_hearings`, `climate_grid_forum`, `civic_housing_survey` | Each: Macro F1 `1.0000`, κ `1.0000`, span fidelity `1.0000`, `48` anns — **unchanged** vs §3.1 |
+| Live LLM re-run | `agora eval --dataset municipal_ai_hearings --live` | **Deferred** — no live endpoint / credentials in this agent environment; keep §5.2–5.4 as last verified live snapshot |
+
+**Finding**: Offline coding accuracy and span grounding are bit-stable through the v0.5.x name-redaction, OCR badge, Workbench IRB, span-map, and quality-signal merges. A live parity re-measure still needs operator-provided `AGORAIQ_API_BASE` (or equivalent) and cost approval.
 
 

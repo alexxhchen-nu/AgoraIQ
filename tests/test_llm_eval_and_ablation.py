@@ -518,6 +518,23 @@ def test_evaluate_coding_builtin_dataset_and_determinism() -> None:
     assert rep1.model_dump() == rep2.model_dump()
 
 
+def test_exp5_offline_parity_lock_municipal_ai_hearings() -> None:
+    """Theme D: Exp 5 offline baseline stays perfect on municipal hearings."""
+    records = get_builtin_dataset("municipal_ai_hearings")
+    report = evaluate_coding(
+        records, dataset_id="municipal_ai_hearings", force_offline=True
+    )
+    assert report.num_docs == 14
+    assert report.num_annotations == 48
+    assert report.macro_f1 == pytest.approx(1.0)
+    assert report.micro_f1 == pytest.approx(1.0)
+    assert report.cohens_kappa == pytest.approx(1.0)
+    assert report.krippendorffs_alpha == pytest.approx(1.0)
+    assert report.span_grounding_fidelity == pytest.approx(1.0)
+    for code_id, score in report.per_code_f1.items():
+        assert score == pytest.approx(1.0), code_id
+
+
 def test_evaluate_coding_edge_cases_and_live_telemetry(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -102,6 +102,9 @@ pip install -e ".[dev]"
 
 # Core + developer tools + optional Local FastAPI Web Workbench
 pip install -e ".[dev,web]"
+
+# Optional PDF / DOCX fieldwork extraction (kept out of the default install)
+pip install -e ".[docs]"
 ```
 
 ### Authentication & Model Endpoints (Offline, API Key, OAuth, or Custom Endpoint)

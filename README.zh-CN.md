@@ -102,6 +102,9 @@ pip install -e ".[dev]"
 
 # 核心环境 + 开发测试 + 可选本地 FastAPI Web 工作台
 pip install -e ".[dev,web]"
+
+# 可选：PDF / DOCX 田野文档抽取（不进入默认安装）
+pip install -e ".[docs]"
 ```
 
 ### 认证与模型端点（离线 / API Key / OAuth / 自定义端点）

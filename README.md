@@ -31,7 +31,7 @@ AgoraIQ `v0.5.2` unifies both zero-CDN, zero-Node-build research surfaces under 
    - **IRR Adjudication Queue**: Inspect dual-pass coder disagreements with verbatim character-span highlighting and client-side JSON adjudication export.
    - **Ablation & Evaluation Matrix**: Interactive 95% CI error-bar & topology $\times$ dynamics heatmap charts, coding F1/$\kappa$/$\alpha$ KPIs, and client-side CSV/SVG export.
 2. **Surface B — 5-View Local Research Workbench (`agora serve`)**: Optional `[web]` extra launching a localhost-only (`127.0.0.1:8765`) editorial SPA backed by FastAPI REST APIs:
-   - **Studio & Runner**: Dataset previews, pipeline execution, and Run Ledger with immutable parent/child lineage.
+   - **Studio & Runner**: Dataset previews, pipeline execution, and Run Ledger with immutable parent/child lineage. IRB cues stay quiet until they matter: FLAGS show **active-only** chips (empty → em dash), export formats collapse under one **Export** control, and name-warning samples expand **per document** when `by_doc` is present.
    - **Twin-World Observatory & Live Counterfactual Parameter Sandbox**: Real-time parameter deck wired to `/api/simulate/preview` for live Baseline vs. Counterfactual trajectories and $\Delta\text{Polarization}$ updates.
    - **Discourse Network & Agent Inspector**: Interactive zoom/pan SVG graph with grounded agent inspection and verbatim quote grounding.
    - **End-to-End IRR Adjudication Loop**: Persistent Coder A vs. Coder B adjudication queue (SQLite `adjudications` table + synced `adjudications.json`) with one-click **"Re-compile & Re-simulate"** creating a linked immutable child run (`parent_run_id`).
@@ -70,7 +70,7 @@ Real studies rarely arrive as clean text files. Researchers bring **PDFs, scans,
 1. **Bring messier documents in** — optional PDF/DOCX support, and scanned PDFs can fall back to on-device OCR when the text layer is empty (with a clear “OCR was used” cue in the Workbench).
 2. **Treat names carefully** — first *list* name-like spans for review; only *replace* them if you turn that option on (it stays off by default because over-redaction can hide useful quotes).
 3. **Keep quote evidence trustworthy after name masking** — when names become placeholders, AgoraIQ keeps a map of what changed and teaches live coding not to invent the original names back into quotes.
-4. **See IRB / privacy status in the browser** — after a run, the Workbench can show name-warning samples, a download of candidates for offline review, and simple flags (warn / redact / OCR / names).
+4. **See IRB / privacy status in the browser** — after a run, Studio shows an IRB ingest summary with **expandable per-document** name samples, a download of candidates for offline review, and ledger FLAGS that appear only when warn / redact / OCR / names / quality signals are actually on.
 5. **Get early warnings on dirty text** — empty files, garbled encoding, and short/weak PDF text layers raise **warn-only** quality signals so you notice problems before you trust a full study.
 6. **Trust that offline scoring still holds** — we re-checked the built-in offline coding benchmarks after these changes; the air-gapped scores stayed the same. A fresh *live* LLM re-measure is optional and needs your own model endpoint.
 
@@ -78,17 +78,17 @@ Real studies rarely arrive as clean text files. Researchers bring **PDFs, scans,
 
 | # | Plain-language next step |
 | :---: | :--- |
-| **1** | On a small real corpus: turn on name *warnings*, review the sample list, then decide whether name *replacement* is appropriate for your IRB protocol. |
-| **2** | Run a study folder that includes a few PDFs (and one scan if you use OCR); confirm the Workbench flags and quality cues match what you expect. |
+| **1** | ~~Done~~ — open-gov name-warn review: keep *warnings* on for Agenda Packets; keep name *replacement* off unless IRB-private after sample review ([memo](./docs/designs/2026-12-01-pick1-name-warn-review.md)). |
+| **2** | ~~Done~~ — mixed PDF / OCR smoke via locator playbook ([fieldwork sources](./docs/fieldwork-input-sources.md) §2). |
 | **3** | Optional: if you use live LLM coding, re-run the municipal hearings eval against your endpoint and update [benchmark results](./docs/benchmark-results.md) only if numbers move. |
-| **4** | Pick a *new* product theme outside this fieldwork/privacy track (for example richer policy narratives, multi-language corpora, or classroom teaching packs). |
+| **4** | Pick a *new* product theme (Workbench IRB-by-doc expand + Studio UI polish already shipped — [#32](https://github.com/alexxhchen-nu/AgoraIQ/pull/32), [#34](https://github.com/alexxhchen-nu/AgoraIQ/pull/34)). |
 
-More detail for maintainers: [post-OCR themes plan](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md) (closed A–D) and [HANDOVER.md](./HANDOVER.md) §1.
+More detail for maintainers: [Workbench UI polish](./docs/designs/2026-12-01-workbench-ui-polish.md), [post-OCR themes plan](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md) (closed A–D), and [HANDOVER.md](./HANDOVER.md) §1.
 
 ### Where to get real inputs (open sites, OpenAlex, Firecrawl)
 
 AgoraIQ’s built-in sets are **JSONL transcripts**, not a big PDF dump. For
-real folders (pick **2**), start here:
+real folders (pick **2** smoke path), start here:
 
 | Kind | Examples | Role |
 | :--- | :--- | :--- |

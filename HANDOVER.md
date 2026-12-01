@@ -1,35 +1,32 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T11:06:30-06:00`
+- **Last Updated**: `2026-12-01T11:10:47-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/workbench-ui-polish-7e5d` (PR pending) off `main` @ `e6c1ed4`
+- **Branch / HEAD**: `main` @ `3dea2e0`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
-- **CI**: local `ruff` + `pytest` 489 / cov **94.47%** green before push
+- **CI**: `#34` green before merge
 
 ## 1. Next — operator pick (reply with a number)
 
-Picks **1**, **2**, and Workbench wedge of **4** are **done** (`#32`).
-Studio ledger / IRB **UI polish** is in flight on this branch (Impeccable
-`polish`, Operate mode).
-
-Choose the next track after merge:
+Picks **1**, **2**, Workbench wedge of **4**, and Studio **UI polish**
+(`#34`) are **done**. Choose the next track:
 
 | # | Next step | What it means | Needs |
 |---|-----------|---------------|-------|
 | **1** | Real small-corpus name review | ~~DONE~~ (open-gov: warn on, redact off) | — |
 | **2** | Mixed PDF / OCR smoke | ~~DONE~~ | — |
 | **3** | Live Exp 5 re-measure | Re-run municipal hearings eval with a live LLM; update benchmark docs only if numbers move | `AGORAIQ_API_BASE` (or keys) + cost approval |
-| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; further themes need a one-liner | Theme brief |
+| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; further themes need a one-liner | Theme brief |
 
-Reply **`3`** or another **`4 <theme>`** one-liner. Optional follow-up:
+Reply **`3`** or another **`4 <theme>`** one-liner. Optional:
 `/impeccable init` to capture PRODUCT.md / DESIGN.md for Studio.
 
-**Workbench UI polish (this branch):** active-only FLAGS chips; Export
-`<details>` menu; skip flat corpus samples when `by_doc` exists. Memo:
+**Workbench UI polish:** active-only FLAGS chips; Export `<details>` menu;
+skip flat corpus samples when `by_doc` exists. Memo:
 [`docs/designs/2026-12-01-workbench-ui-polish.md`](./docs/designs/2026-12-01-workbench-ui-polish.md).
 
 **Pick 4 wedge (Workbench):** Studio IRB panel expands **per-document**
-name samples via `<details>`/`<summary>` (no full Workbench redesign). Memo:
+name samples via `<details>`/`<summary>`. Memo:
 [`docs/designs/2026-12-01-workbench-irb-by-doc-expand.md`](./docs/designs/2026-12-01-workbench-irb-by-doc-expand.md).
 
 **Pick 1 review:** open-gov `--warn-names` → high FP rate; keep
@@ -41,7 +38,7 @@ Impeccable** (UI only). See `AGENTS.md` §4.
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#33`):
+Shipped on `main` (`#15`–`#34`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.
@@ -49,9 +46,8 @@ Shipped on `main` (`#15`–`#33`):
 - Warn-only cues for empty / garbled / weak-extract documents.
 - Offline coding benchmarks re-checked (unchanged).
 - Fieldwork locator playbook + pick **1**/**2** ops reviews.
-- Workbench IRB panel: expandable **by-document** name samples (narrow UI wedge).
-
-In progress on `cursor/workbench-ui-polish-7e5d`: quieter FLAGS + Export menu.
+- Workbench IRB panel: expandable **by-document** name samples.
+- Studio ledger: quieter FLAGS + collapsed Export menu (`#34`).
 
 ## 3. Key Paths (maintainers)
 

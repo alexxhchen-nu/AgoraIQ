@@ -318,3 +318,14 @@
 - **Note**: docs-only — clarifies OpenAlex = scholarly graph, Firecrawl =
   fetch tool, open-gov portals = primary PDF mines. Still waiting on
   operator reply `1`/`2`/`3`/`4`.
+
+---
+
+## 2026-12-01 — Skill stack order under poteto (gstack / Superpowers / Impeccable)
+
+- **Status**: `IN PROGRESS` on `cursor/skill-stack-order-7e5d`.
+- **Delivered**: `AGENTS.md` §4 encodes phase order under `/poteto-mode`:
+  **gstack** (plan / review / ship) → **Superpowers** (implement) →
+  **Impeccable** (UI craft only). HANDOVER points maintainers at §4.
+- **Note**: docs-only. Chose AGENTS.md over a new skill because
+  `writing-skills` routes project conventions to the instructions file.

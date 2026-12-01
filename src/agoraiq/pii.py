@@ -144,10 +144,13 @@ def sanitize_markup_noise(text: str) -> str:
         stripper.close()
     visible = stripper.get_text()
 
+    # Split only on LF/CR so Unicode LS/PS (U+2028/U+2029) survive for
+    # downstream JSONL escaping. Avoid str.splitlines()/str.strip().
+    normalized = visible.replace("\r\n", "\n").replace("\r", "\n")
     lines: list[str] = []
     blank_run = 0
-    for raw_line in visible.splitlines():
-        collapsed = _MULTI_SPACE_RE.sub(" ", raw_line).strip()
+    for raw_line in normalized.split("\n"):
+        collapsed = _MULTI_SPACE_RE.sub(" ", raw_line).strip(" \t\f\v")
         if not collapsed:
             blank_run += 1
             if blank_run <= 1:
@@ -155,7 +158,7 @@ def sanitize_markup_noise(text: str) -> str:
             continue
         blank_run = 0
         lines.append(collapsed)
-    return "\n".join(lines).strip()
+    return "\n".join(lines).strip(" \t\f\v\n")
 
 
 def _prepare_text_body(raw_text: str, options: IngestOptions) -> str:
@@ -183,6 +186,29 @@ def _resolve_options(
     if options is not None:
         return options
     return IngestOptions(structured=structured)
+
+
+def ingest_options_from_mapping(
+    params: dict[str, Any] | None = None,
+    *,
+    structured: bool | None = None,
+) -> IngestOptions:
+    """Build ``IngestOptions`` from CLI/API/step parameter dictionaries."""
+    raw = params or {}
+    structured_flag = (
+        bool(structured)
+        if structured is not None
+        else bool(raw.get("structured", True))
+    )
+    sanitize_raw = raw.get("sanitize_html", True)
+    return IngestOptions(
+        structured=structured_flag,
+        text_column=_clean_optional_str(raw.get("text_column")),
+        speaker_column=_clean_optional_str(raw.get("speaker_column")),
+        group_column=_clean_optional_str(raw.get("group_column")),
+        id_column=_clean_optional_str(raw.get("id_column")),
+        sanitize_html=bool(sanitize_raw),
+    )
 
 
 def redact_pii_text(text: str) -> tuple[str, dict[str, int]]:

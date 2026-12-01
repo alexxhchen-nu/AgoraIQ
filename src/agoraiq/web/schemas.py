@@ -29,6 +29,11 @@ class IngestDatasetRequest(BaseModel):
     dataset_id: str | None = None
     target_directory: str | None = None
     structured: bool = True
+    text_column: str | None = None
+    speaker_column: str | None = None
+    group_column: str | None = None
+    id_column: str | None = None
+    sanitize_html: bool = True
 
 
 class IngestDatasetResponse(BaseModel):
@@ -88,6 +93,11 @@ class RunRequest(BaseModel):
     ticks: int = Field(default=15, ge=1)
     seed: int = 42
     offline: bool = True
+    text_column: str | None = None
+    speaker_column: str | None = None
+    group_column: str | None = None
+    id_column: str | None = None
+    sanitize_html: bool = True
 
 
 class SimulatePreviewRequest(BaseModel):

@@ -29,7 +29,7 @@ from agoraiq.models import (
     WorkflowPlan,
     WorkflowStep,
 )
-from agoraiq.pii import ingest_and_redact_corpus
+from agoraiq.pii import ingest_and_redact_corpus, ingest_options_from_mapping
 from agoraiq.planner import WorkflowPlanner
 from agoraiq.report_html import render_observatory_html
 from agoraiq.simulator import (
@@ -386,7 +386,8 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             target_dir.mkdir(parents=True, exist_ok=True)
             if not (target_dir / f"{ds_id}.jsonl").exists():
                 materialize_dataset(str(ds_id), target_dir)
-        ingested = ingest_and_redact_corpus(target_dir)
+        ingest_opts = ingest_options_from_mapping(step.parameters)
+        ingested = ingest_and_redact_corpus(target_dir, options=ingest_opts)
         out_dir.mkdir(parents=True, exist_ok=True)
         corpus_path = resolve_collision_safe_path(
             out_dir / "sanitized_corpus.jsonl"
@@ -418,7 +419,10 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
                 target_dir.mkdir(parents=True, exist_ok=True)
                 if not (target_dir / f"{ds_id}.jsonl").exists():
                     materialize_dataset(str(ds_id), target_dir)
-            ingested = ingest_and_redact_corpus(target_dir)
+            ingest_opts = ingest_options_from_mapping(step.parameters)
+            ingested = ingest_and_redact_corpus(
+                target_dir, options=ingest_opts
+            )
             corpus_path.write_text(
                 "\n".join(
                     _escape_jsonl_line(json.dumps(r, ensure_ascii=False))

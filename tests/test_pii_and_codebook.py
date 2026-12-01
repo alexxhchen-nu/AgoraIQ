@@ -8,7 +8,9 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+from typer.testing import CliRunner
 
+from agoraiq.cli import app as cli_app
 from agoraiq.codebook import (
     compute_cohens_kappa,
     default_css_codebook,
@@ -575,6 +577,15 @@ def test_sanitize_markup_noise_strips_script_style_tags_and_entities() -> None:
     assert "Public oversight & audits" in clean
     assert "preserve spacing" in clean
 
+    with_seps = (
+        "Transparent public oversight\u2028and citizen assemblies"
+        "\u2029strengthen institutional trust."
+    )
+    kept = sanitize_markup_noise(with_seps)
+    assert "\u2028" in kept
+    assert "\u2029" in kept
+    assert "Transparent public oversight" in kept
+
 
 def test_html_file_ingest_sanitizes_pii_and_preserves_primary_bytes(
     tmp_path: Path,
@@ -622,5 +633,124 @@ def test_ingest_options_can_disable_html_sanitize(tmp_path: Path) -> None:
     rec = ingest_and_redact_corpus(corpus_dir, options=opts)["records"][0]
     assert "<p>" in rec["sanitized_text"]
     assert "[REDACTED_EMAIL]" in rec["sanitized_text"]
+
+
+def test_custom_columns_without_options_fall_back_to_flat(
+    tmp_path: Path,
+) -> None:
+    """Nonstandard CSV/JSONL columns stay flat without IngestOptions."""
+    (tmp_path / "comments.csv").write_text(
+        "uid,author,cohort,comment\n"
+        "u1,Alice,north,Public oversight builds trust.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "comments.jsonl").write_text(
+        json.dumps(
+            {
+                "uid": "u2",
+                "author": "Bob",
+                "cohort": "south",
+                "comment": "Automation layoffs worry workers.",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    result = ingest_and_redact_corpus(tmp_path, structured=True)
+    assert result["document_count"] == 2
+    for rec in result["records"]:
+        assert "speaker" not in rec
+        assert "group" not in rec
+        assert "comment" in rec["sanitized_text"].lower() or "uid" in rec[
+            "sanitized_text"
+        ].lower()
+
+
+def test_custom_column_options_map_structured_csv_and_jsonl(
+    tmp_path: Path,
+) -> None:
+    """IngestOptions column overrides produce structured speaker/group/id."""
+    (tmp_path / "comments.csv").write_text(
+        "UID,Author,Cohort,Comment\n"
+        "u1,Alice,north,Public oversight builds trust.\n"
+        "u2,Bob,south,Transparent audits restore trust.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "comments.jsonl").write_text(
+        json.dumps(
+            {
+                "uid": "j1",
+                "author": "Cara",
+                "cohort": "east",
+                "comment": "Citizen assemblies empower communities.",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    opts = IngestOptions(
+        text_column="comment",
+        speaker_column="author",
+        group_column="cohort",
+        id_column="uid",
+    )
+    result = ingest_and_redact_corpus(tmp_path, options=opts)
+    assert result["document_count"] == 3
+    by_id = {r["doc_id"]: r for r in result["records"]}
+    assert by_id["u1"]["speaker"] == "Alice"
+    assert by_id["u1"]["group"] == "north"
+    assert by_id["u1"]["sanitized_text"] == (
+        "Public oversight builds trust."
+    )
+    assert by_id["u2"]["speaker"] == "Bob"
+    assert by_id["u2"]["group"] == "south"
+    assert by_id["j1"]["speaker"] == "Cara"
+    assert by_id["j1"]["group"] == "east"
+    assert "Citizen assemblies" in by_id["j1"]["sanitized_text"]
+
+
+def test_cli_code_honors_custom_column_overrides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``agora code`` threads --*-column flags into structured ingest."""
+    monkeypatch.setenv("AGORAIQ_DB_PATH", str(tmp_path / "cli_cols.db"))
+    corpus = tmp_path / "cols_corpus"
+    corpus.mkdir()
+    (corpus / "comments.csv").write_text(
+        "uid,author,cohort,comment\n"
+        "u9,Dana,west,Public oversight builds trust.\n",
+        encoding="utf-8",
+    )
+    runner = CliRunner()
+    result = runner.invoke(
+        cli_app,
+        [
+            "code",
+            "--dir",
+            str(corpus),
+            "--offline",
+            "--text-column",
+            "comment",
+            "--speaker-column",
+            "author",
+            "--group-column",
+            "cohort",
+            "--id-column",
+            "uid",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    corpus_out = corpus / "agoraiq_output" / "sanitized_corpus.jsonl"
+    assert corpus_out.exists()
+    rows = [
+        json.loads(line)
+        for line in corpus_out.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(rows) == 1
+    assert rows[0]["doc_id"] == "u9"
+    assert rows[0]["speaker"] == "Dana"
+    assert rows[0]["group"] == "west"
+    assert rows[0]["sanitized_text"] == "Public oversight builds trust."
 
 

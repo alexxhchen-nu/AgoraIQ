@@ -7,7 +7,7 @@
 
 ## 1. Next — operator pick (reply with a number)
 
-Picks **1**, **2**, and Workbench wedge of **4** are **done** (this PR).
+Picks **1**, **2**, and Workbench wedge of **4** are **done** (`#32`).
 Choose the next track:
 
 | # | Next step | What it means | Needs |
@@ -15,7 +15,7 @@ Choose the next track:
 | **1** | Real small-corpus name review | ~~DONE~~ (open-gov: warn on, redact off) | — |
 | **2** | Mixed PDF / OCR smoke | ~~DONE~~ | — |
 | **3** | Live Exp 5 re-measure | Re-run municipal hearings eval with a live LLM; update benchmark docs only if numbers move | `AGORAIQ_API_BASE` (or keys) + cost approval |
-| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (this PR)~~; further themes need a one-liner | Theme brief |
+| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; further themes need a one-liner | Theme brief |
 
 Reply **`3`** or another **`4 <theme>`** one-liner.
 

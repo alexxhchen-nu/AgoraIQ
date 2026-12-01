@@ -345,7 +345,8 @@
 
 ## 2026-12-01 — Pick 2 mixed PDF / OCR smoke (locator-built)
 
-- **Status**: `COMPLETED` (merged `#28` → `main` @ `cdb78c4`).
+- **Status**: `COMPLETED` (merged `#28` → `main` @ `cdb78c4`; handoff
+  pointer `#29` @ `cb67aef`).
 - **Corpus**: fixtures + SF Legistar gateway board packets + Milwaukee
   Housing Authority / Zoning committee agendas (Legistar Web API
   `EventAgendaFile` URLs). Scratch dir only — not committed.
@@ -353,4 +354,18 @@
   `[docs]` + `[docs-ocr]`. 6 SHA-256 records; macro κ≈0.822.
 - **Signals**: MKE agendas `pdf_text`; SF packets + fixtures `pdf_ocr` with
   `ocr_fallback`; tiny fixtures also `near_empty` warn. Originals unchanged.
-- **Next**: operator picks **1** / **3** / **4**.
+
+---
+
+## 2026-12-01 — Pick 1 name-warn review (open-gov)
+
+- **Status**: `IN PROGRESS` on `cursor/pick1-name-warn-review-7e5d`.
+- **Run**: locator open-gov folder + `--warn-names` (no `--redact-names`);
+  control `municipal_ai_hearings` → 0 hits.
+- **Finding**: 200 name-like warnings; many FPs (`O. Box`, `Committee Item`,
+  `Live Stream`) plus public-official names; dry redact would rewrite ~80
+  spans on one agenda and drop useful `Chair` context.
+- **Decision**: open-gov → warn-only; keep redact off unless IRB-private
+  corpus after sample review. Memo
+  `docs/designs/2026-12-01-pick1-name-warn-review.md`.
+- **Next**: operator picks **3** / **4**.

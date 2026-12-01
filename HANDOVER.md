@@ -1,6 +1,6 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T10:08:20-06:00`
+- **Last Updated**: `2026-12-01T10:12:40-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
 - **Branch / HEAD**: `cursor/skill-stack-order-7e5d` (off `main` @ `35bd97a`)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
@@ -39,7 +39,9 @@ Shipped on `main` (`#15`–`#25`):
 - Bilingual README + next picks **1–4** in handoff.
 - Fieldwork input sources guide (gov sites + OpenAlex + Firecrawl) — `#24`.
 - Handoff pointer refresh after sources merge — `#25`.
-- **This PR:** encode gstack / Superpowers / Impeccable order in `AGENTS.md` §4.
+
+In flight (`#26`): encode gstack / Superpowers / Impeccable order in
+`AGENTS.md` §4 (this branch).
 
 ## 3. Key Paths (maintainers)
 

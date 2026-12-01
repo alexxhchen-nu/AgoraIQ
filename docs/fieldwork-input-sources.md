@@ -129,6 +129,10 @@ Workbench: point a run at the same directory; check OCR / QUALITY / name flags.
 ## 7. IRB & license checklist (short)
 
 - Open government ≠ “do anything”: still review names and local rules.
+- For Agenda Packet / hearing PDFs, prefer `--warn-names` and keep
+  `--redact-names` off unless your protocol covers private identifiers —
+  see the pick **1** review memo
+  [`docs/designs/2026-12-01-pick1-name-warn-review.md`](./designs/2026-12-01-pick1-name-warn-review.md).
 - Scholarly PDFs: check OA license before redistributing copies in a package.
 - AgoraIQ never overwrites your originals; working copies are sanitized
   artifacts under `agoraiq_output/`.

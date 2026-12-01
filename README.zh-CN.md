@@ -96,8 +96,10 @@ AgoraIQ `v0.5.2` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
 | **OpenAlex** | [openalex.org](https://openalex.org) | 开放**学术**目录（论文 / OA 链接）—适合背景文献，不能替代市政议程包 |
 | **Firecrawl** | [firecrawl.dev](https://www.firecrawl.dev) | 从上述门户**检索并抓取**页面/PDF 到本地文件夹（工具，不是语料库） |
 
-完整说明（下载 → 放入 `--dir` → IRB 注意）：
-[docs/fieldwork-input-sources.md](./docs/fieldwork-input-sources.md)。
+完整说明（定位顺序 → 下载 → `--dir` → IRB 注意）：
+[docs/fieldwork-input-sources.md](./docs/fieldwork-input-sources.md)
+（§2 定位剧本）。设计备忘：
+[docs/designs/2026-12-01-fieldwork-source-locators.md](./docs/designs/2026-12-01-fieldwork-source-locators.md)。
 
 ### 核心方法论：解决第一代 AI 工具无法克服的 CSS 瓶颈
 

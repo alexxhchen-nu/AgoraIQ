@@ -97,8 +97,10 @@ real folders (pick **2**), start here:
 | **OpenAlex** | [openalex.org](https://openalex.org) | Open **scholarly** catalog (papers/OA links)—great for background literature, not a substitute for council packets |
 | **Firecrawl** | [firecrawl.dev](https://www.firecrawl.dev) | **Find & fetch** pages/PDFs from those portals into a local folder (tool, not a corpus host) |
 
-Full guide (how to download → drop into `--dir` → IRB notes):
-[docs/fieldwork-input-sources.md](./docs/fieldwork-input-sources.md).
+Full guide (locator order → download → `--dir` → IRB notes):
+[docs/fieldwork-input-sources.md](./docs/fieldwork-input-sources.md)
+(§2 locator playbook). Design memo:
+[docs/designs/2026-12-01-fieldwork-source-locators.md](./docs/designs/2026-12-01-fieldwork-source-locators.md).
 
 ### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 

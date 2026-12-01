@@ -37,6 +37,22 @@ class IngestDatasetRequest(BaseModel):
     warn_names: bool = False
 
 
+class IrbDocNameWarning(BaseModel):
+    """Per-document person-name-like warning samples (warn-only)."""
+
+    doc_id: str
+    count: int = Field(ge=0)
+    samples: list[str] = Field(default_factory=list)
+
+
+class IrbWarningsPayload(BaseModel):
+    """Corpus-level IRB heuristic warnings (never rewrites sanitized text)."""
+
+    person_name_like: int = Field(ge=0)
+    samples: list[str] = Field(default_factory=list)
+    by_doc: list[IrbDocNameWarning] = Field(default_factory=list)
+
+
 class IngestDatasetResponse(BaseModel):
     """Summary returned after ingesting a dataset or local corpus."""
 
@@ -46,7 +62,7 @@ class IngestDatasetResponse(BaseModel):
     total_redactions: int = Field(ge=0)
     redaction_counts: dict[str, int] = Field(default_factory=dict)
     sample_doc_ids: list[str] = Field(default_factory=list)
-    irb_warnings: dict[str, int] | None = None
+    irb_warnings: IrbWarningsPayload | None = None
 
 
 class InterventionPayload(BaseModel):

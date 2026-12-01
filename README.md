@@ -154,7 +154,7 @@ agora code --dir ./my_fieldwork_corpus --codebook ./my_codebook.json --offline
 agora code --dir ./regs_dot_gov_export --offline \
   --text-column comment --speaker-column author \
   --group-column cohort --id-column uid
-#    Optional IRB heuristic: count person-name-like spans (warn-only; no rewrite)
+#    Optional IRB heuristic: count + sample person-name-like spans (warn-only)
 agora code --dir ./my_fieldwork_corpus --warn-names --offline
 
 # 4. Run standalone twin-world simulation

@@ -72,27 +72,41 @@ _MULTI_SPACE_RE = re.compile(r"[ \t\f\v]+")
 
 
 _HONORIFIC_NAME_RE = re.compile(
-    r"\b(?:Mr|Ms|Mrs|Dr|Prof)\.?\s+[A-Z][a-z]+"
-    r"(?:\s+[A-Z][a-z]+)?\b"
+    r"\b(?:Mr|Ms|Mrs|Mx|Dr|Prof|Rev|Hon|Rep|Sen|Gov|Mayor|"
+    r"Judge|Senator|Congressman|Congresswoman)\.?\s+"
+    r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b"
 )
+_INITIAL_NAME_RE = re.compile(r"\b[A-Z]\.\s+[A-Z][a-z]{2,}\b")
 _PAIR_NAME_RE = re.compile(r"\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b")
 _NAME_DENYLIST = frozenset(
     {
         "united states",
+        "united kingdom",
         "new york",
+        "new jersey",
         "los angeles",
         "san francisco",
+        "san diego",
         "north america",
         "south america",
         "european union",
         "supreme court",
         "city council",
+        "school board",
         "public health",
         "climate change",
         "artificial intelligence",
         "machine learning",
+        "social media",
+        "open source",
+        "white house",
+        "city hall",
+        "community board",
+        "housing authority",
     }
 )
+_IRB_SAMPLE_CAP = 12
+_IRB_DOC_SAMPLE_CAP = 5
 
 
 @dataclass(frozen=True)
@@ -211,20 +225,57 @@ def _prepare_text_body(raw_text: str, options: IngestOptions) -> str:
     return raw_text
 
 
+def collect_person_name_warnings(text: str) -> list[str]:
+    """Return ordered unique person-name-like spans (warn-only; no rewrite)."""
+    samples: list[str] = []
+    seen: set[str] = set()
+
+    def _add(raw: str) -> None:
+        cleaned = raw.strip()
+        key = cleaned.lower()
+        if not cleaned or key in seen or key in _NAME_DENYLIST:
+            return
+        # Skip shorter spans already covered by a longer honorific sample.
+        if any(key in existing.lower() for existing in samples):
+            return
+        seen.add(key)
+        samples.append(cleaned)
+
+    for match in _HONORIFIC_NAME_RE.finditer(text):
+        _add(match.group(0))
+    for match in _INITIAL_NAME_RE.finditer(text):
+        _add(match.group(0))
+    for match in _PAIR_NAME_RE.finditer(text):
+        phrase = match.group(0)
+        if _HONORIFIC_NAME_RE.search(phrase):
+            continue
+        if _INITIAL_NAME_RE.search(phrase):
+            continue
+        _add(phrase)
+    return samples
+
+
 def scan_person_name_warnings(text: str) -> int:
     """Count heuristic person-name-like spans (warn-only; never rewrites)."""
-    hits = 0
-    for match in _HONORIFIC_NAME_RE.finditer(text):
-        hits += 1
-    for match in _PAIR_NAME_RE.finditer(text):
-        phrase = match.group(0).strip().lower()
-        if phrase in _NAME_DENYLIST:
-            continue
-        # Skip spans already counted via honorific overlap.
-        if _HONORIFIC_NAME_RE.search(match.group(0)):
-            continue
-        hits += 1
-    return hits
+    return len(collect_person_name_warnings(text))
+
+
+def _merge_irb_doc_warning(
+    by_doc: list[dict[str, Any]],
+    *,
+    doc_id: str,
+    samples: list[str],
+) -> None:
+    """Append a capped per-document warning entry when samples exist."""
+    if not samples:
+        return
+    by_doc.append(
+        {
+            "doc_id": doc_id,
+            "count": len(samples),
+            "samples": samples[:_IRB_DOC_SAMPLE_CAP],
+        }
+    )
 
 
 def _override_candidates(
@@ -766,7 +817,26 @@ def ingest_and_redact_corpus(
     records: list[dict[str, Any]] = []
     aggregate_counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
     irb_name_hits = 0
+    irb_sample_seen: set[str] = set()
+    irb_samples: list[str] = []
+    irb_by_doc: list[dict[str, Any]] = []
     seen_doc_ids: set[str] = set()
+
+    def _accumulate_name_warnings(doc_id: str, text: str) -> None:
+        nonlocal irb_name_hits
+        samples = collect_person_name_warnings(text)
+        if not samples:
+            return
+        irb_name_hits += len(samples)
+        _merge_irb_doc_warning(irb_by_doc, doc_id=doc_id, samples=samples)
+        for sample in samples:
+            key = sample.lower()
+            if key in irb_sample_seen:
+                continue
+            if len(irb_samples) >= _IRB_SAMPLE_CAP:
+                break
+            irb_sample_seen.add(key)
+            irb_samples.append(sample)
 
     for file_path in candidate_files:
         raw_bytes = file_path.read_bytes()
@@ -795,8 +865,9 @@ def ingest_and_redact_corpus(
             _merge_counts(aggregate_counts, file_counts)
             if opts.warn_names:
                 for rec in file_records:
-                    irb_name_hits += scan_person_name_warnings(
-                        str(rec.get("sanitized_text", ""))
+                    _accumulate_name_warnings(
+                        str(rec.get("doc_id", "")),
+                        str(rec.get("sanitized_text", "")),
                     )
             continue
 
@@ -817,7 +888,7 @@ def ingest_and_redact_corpus(
             }
         )
         if opts.warn_names:
-            irb_name_hits += scan_person_name_warnings(sanitized_text)
+            _accumulate_name_warnings(doc_id, sanitized_text)
 
     total_redactions = sum(aggregate_counts.values())
     payload: dict[str, Any] = {
@@ -828,5 +899,9 @@ def ingest_and_redact_corpus(
         "records": records,
     }
     if opts.warn_names:
-        payload["irb_warnings"] = {"person_name_like": irb_name_hits}
+        payload["irb_warnings"] = {
+            "person_name_like": irb_name_hits,
+            "samples": irb_samples,
+            "by_doc": irb_by_doc,
+        }
     return payload

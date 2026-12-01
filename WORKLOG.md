@@ -172,3 +172,12 @@
   1. `pyproject.toml` extra `[docs-ocr]` (`indra-ocr` + docs deps).
   2. `docs_extract.extract_text_from_pdf` text-layer first, Indra OCR fallback.
   3. Scan fixture `tests/fixtures/minimal_scan.pdf`; bilingual README notes.
+
+---
+
+## 2026-11-30 — Richer IRB name warnings (PR-F direction 1)
+
+- **Status**: `IN PROGRESS` on `cursor/stricter-name-warnings-7e5d`.
+- **Delivered**: expanded honorifics/denylist + `J. Last` pattern; ingest
+  `irb_warnings.samples` / `by_doc`; CLI/API/Workbench status surfacing;
+  still warn-only (no text rewrite).

@@ -144,6 +144,8 @@ def test_datasets_list_ingest_and_path_traversal_guard(tmp_path: Path) -> None:
     assert resp_warn.status_code == 200
     body_warn = resp_warn.json()
     assert body_warn["irb_warnings"]["person_name_like"] >= 1
+    assert "Jordan Lee" in body_warn["irb_warnings"]["samples"]
+    assert body_warn["irb_warnings"]["by_doc"]
     resp_default = client.post(
         "/api/datasets/ingest",
         json={"target_directory": "name_warn_corpus"},

@@ -276,7 +276,7 @@
 
 ## 2026-12-01 — Offline eval refresh / live parity note (theme D)
 
-- **Status**: `IN PROGRESS` on `cursor/live-eval-parity-7e5d`.
+- **Status**: `COMPLETED` (merged `#19` → `main` @ `631d8d7`).
 - **Delivered**:
   1. Re-ran Exp 5 offline + Exp 3 offline on three CC0 corpora at `v0.5.2`
      — metrics unchanged (all `1.0000` F1/κ/span).
@@ -286,3 +286,4 @@
 - **Verification**: local `agora eval --offline` scratch runs; `ruff` clean;
   `CI=true pytest --cov-fail-under=90` → **474 passed**, **13 skipped**,
   **~94%** coverage.
+- **Themes A–D**: all merged; post-OCR plan closed.

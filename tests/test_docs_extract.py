@@ -180,6 +180,7 @@ def test_text_layer_pdf_unchanged_without_ocr_call() -> None:
     )
     assert "Civic hearing quote" in meta.text
     assert meta.used_ocr is False
+    assert meta.text_layer_chars == len(meta.text)
 
 
 @pytest.mark.skipif(
@@ -208,6 +209,7 @@ def test_scanned_pdf_ocr_fallback_extracts_plain_text() -> None:
     meta = extract_pdf_with_meta(scan)
     assert meta.used_ocr is True
     assert "Scanned civic hearing quote" in meta.text
+    assert meta.text_layer_chars == 0
 
 
 @pytest.mark.skipif(

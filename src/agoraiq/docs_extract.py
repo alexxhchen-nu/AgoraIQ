@@ -20,6 +20,7 @@ class PdfExtractResult:
 
     text: str
     used_ocr: bool = False
+    text_layer_chars: int = 0
 
 
 class DocsExtraMissingError(ImportError):
@@ -110,15 +111,24 @@ def extract_pdf_with_meta(
     """
     pdf_path = Path(path)
     layer = _extract_pdf_text_layer(pdf_path)
-    if len(layer) >= _TEXT_LAYER_MIN_CHARS or not allow_ocr:
-        return PdfExtractResult(text=layer, used_ocr=False)
+    layer_chars = len(layer)
+    if layer_chars >= _TEXT_LAYER_MIN_CHARS or not allow_ocr:
+        return PdfExtractResult(
+            text=layer, used_ocr=False, text_layer_chars=layer_chars
+        )
     try:
         ocr_text = extract_text_from_pdf_ocr(pdf_path)
     except DocsOcrExtraMissingError:
-        return PdfExtractResult(text=layer, used_ocr=False)
+        return PdfExtractResult(
+            text=layer, used_ocr=False, text_layer_chars=layer_chars
+        )
     if ocr_text:
-        return PdfExtractResult(text=ocr_text, used_ocr=True)
-    return PdfExtractResult(text=layer, used_ocr=False)
+        return PdfExtractResult(
+            text=ocr_text, used_ocr=True, text_layer_chars=layer_chars
+        )
+    return PdfExtractResult(
+        text=layer, used_ocr=False, text_layer_chars=layer_chars
+    )
 
 
 def extract_text_from_pdf(

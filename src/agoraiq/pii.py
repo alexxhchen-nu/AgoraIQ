@@ -12,6 +12,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+from agoraiq.quality import (
+    aggregate_corpus_quality,
+    assess_text_quality,
+)
+
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _ID_RE = re.compile(r"(?<![A-Za-z0-9])\d{3}-\d{2}-\d{4}(?![A-Za-z0-9])")
 _PHONE_RE = re.compile(
@@ -206,11 +211,13 @@ def sanitize_markup_noise(text: str) -> str:
 
 def _extract_rich_document_text(
     file_path: Path, suffix: str
-) -> tuple[str, str]:
+) -> tuple[str, str, int | None]:
     """Extract plain text from optional PDF/DOCX fieldwork files.
 
-    Returns ``(text, extract_method)`` where ``extract_method`` is one of
-    ``pdf_text``, ``pdf_ocr``, or ``docx``.
+    Returns ``(text, extract_method, text_layer_chars)`` where
+    ``extract_method`` is one of ``pdf_text``, ``pdf_ocr``, or ``docx``.
+    ``text_layer_chars`` is set for PDFs (pre-OCR layer length) else
+    ``None``.
     """
     from agoraiq.docs_extract import (
         extract_pdf_with_meta,
@@ -220,9 +227,9 @@ def _extract_rich_document_text(
     if suffix == ".pdf":
         result = extract_pdf_with_meta(file_path)
         method = "pdf_ocr" if result.used_ocr else "pdf_text"
-        return result.text, method
+        return result.text, method, int(result.text_layer_chars)
     if suffix == ".docx":
-        return extract_text_from_docx(file_path), "docx"
+        return extract_text_from_docx(file_path), "docx", None
     msg = f"Unsupported rich document suffix: {suffix}"
     raise ValueError(msg)
 
@@ -998,6 +1005,7 @@ def ingest_and_redact_corpus(
     irb_samples: list[str] = []
     irb_by_doc: list[dict[str, Any]] = []
     irb_span_maps: list[dict[str, Any]] = []
+    quality_by_doc: list[dict[str, Any]] = []
     seen_doc_ids: set[str] = set()
 
     def _accumulate_name_warnings(
@@ -1024,9 +1032,10 @@ def ingest_and_redact_corpus(
         sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
         suffix = file_path.suffix.lower()
         extract_method = "plain"
+        text_layer_chars: int | None = None
         if suffix in _RICH_DOC_SUFFIXES:
-            raw_text, extract_method = _extract_rich_document_text(
-                file_path, suffix
+            raw_text, extract_method, text_layer_chars = (
+                _extract_rich_document_text(file_path, suffix)
             )
         else:
             raw_text = raw_bytes.decode("utf-8", errors="replace")
@@ -1060,6 +1069,18 @@ def ingest_and_redact_corpus(
                             "spans": span_map,
                         }
                     )
+                q_signals = assess_text_quality(
+                    str(rec.get("sanitized_text", "") or ""),
+                    extract_method="plain",
+                )
+                if q_signals:
+                    rec["quality_signals"] = q_signals
+                    quality_by_doc.append(
+                        {
+                            "doc_id": str(rec.get("doc_id", "")),
+                            "signals": q_signals,
+                        }
+                    )
             records.extend(file_records)
             continue
 
@@ -1072,6 +1093,11 @@ def ingest_and_redact_corpus(
         _merge_counts(counts, stem_counts)
         _merge_counts(aggregate_counts, counts)
         doc_id = _ensure_unique_doc_id(sanitized_stem, seen_doc_ids)
+        q_signals = assess_text_quality(
+            sanitized_text,
+            extract_method=extract_method,
+            text_layer_chars=text_layer_chars,
+        )
         record: dict[str, Any] = {
             "doc_id": doc_id,
             "filename": file_path.name,
@@ -1081,6 +1107,11 @@ def ingest_and_redact_corpus(
             "sanitized_text": sanitized_text,
             "extract_method": extract_method,
         }
+        if text_layer_chars is not None:
+            record["text_layer_chars"] = text_layer_chars
+        if q_signals:
+            record["quality_signals"] = q_signals
+            quality_by_doc.append({"doc_id": doc_id, "signals": q_signals})
         records.append(record)
         if extract_method == "pdf_ocr":
             ocr_doc_ids.append(doc_id)
@@ -1109,6 +1140,8 @@ def ingest_and_redact_corpus(
         }
     if irb_span_maps:
         payload["irb_name_span_map"] = irb_span_maps
+    if quality_by_doc:
+        payload["corpus_quality"] = aggregate_corpus_quality(quality_by_doc)
     return payload
 
 

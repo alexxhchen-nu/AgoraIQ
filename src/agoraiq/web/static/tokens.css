@@ -54,6 +54,14 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 36px;
+
+  /* Motion tokens (generated via oil-motion-effect spring.mjs) */
+  --spring-snap: linear(0, 0.0543, 0.1756, 0.3201, 0.4626, 0.59, 0.697, 0.7828, 0.8491, 0.8987, 0.9346, 0.9598, 0.977, 0.9883, 1);
+  --spring-snap-duration: 229ms;
+  --spring-glide: linear(0, 0.0246, 0.0841, 0.1626, 0.2493, 0.3371, 0.4216, 0.5002, 0.5716, 0.6352, 0.6912, 0.7399, 0.7819, 0.8178, 0.8483, 0.8741, 0.8958, 0.9139, 0.9291, 0.9417, 0.9521, 0.9608, 0.9679, 0.9738, 0.9786, 0.9826, 0.9858, 0.9885, 0.9906, 0.9924, 0.9939, 1);
+  --spring-glide-duration: 497ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
 }
 
 [data-theme="dark"] {
@@ -113,7 +121,7 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
-  transition: background-color 180ms ease, color 180ms ease;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
 }
 
 :focus-visible {
@@ -210,13 +218,17 @@ header.topbar {
   cursor: pointer;
   white-space: nowrap;
   box-shadow: var(--shadow-sm);
-  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform var(--spring-snap-duration) var(--spring-snap);
 }
 
 .theme-toggle-btn:hover {
   border-color: var(--cf);
   color: var(--cf);
   background: var(--cf-soft);
+}
+
+.theme-toggle-btn:active {
+  transform: scale(0.97);
 }
 
 /* Badges */
@@ -293,12 +305,16 @@ button.tab-btn {
   margin-bottom: -1px;
   border-radius: 0;
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease;
+  transition: color 140ms var(--ease-out), border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), transform var(--spring-snap-duration) var(--spring-snap);
 }
 
 button.tab-btn:hover {
   color: var(--ink);
   border-bottom-color: var(--rule);
+}
+
+button.tab-btn:active {
+  transform: scale(0.97);
 }
 
 button.tab-btn.active {
@@ -320,11 +336,15 @@ button.primary-btn {
   min-height: 36px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: opacity 150ms ease, transform 120ms ease;
+  transition: opacity 150ms var(--ease-out), transform var(--spring-snap-duration) var(--spring-snap);
 }
 
 button.primary-btn:hover {
-  opacity: 0.92;
+  opacity: 0.90;
+}
+
+button.primary-btn:active {
+  transform: scale(0.97);
 }
 
 button.primary-btn:disabled {
@@ -343,12 +363,16 @@ button.exp-btn {
   padding: 6px 10px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out), background-color 150ms var(--ease-out), transform var(--spring-snap-duration) var(--spring-snap);
 }
 
 button.exp-btn:hover {
   border-color: var(--cf);
   color: var(--cf);
+}
+
+button.exp-btn:active {
+  transform: scale(0.97);
 }
 
 button.ms-btn,

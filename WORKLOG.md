@@ -426,6 +426,9 @@
   visual review found no task blocker. Pre-existing 13.5px inputs and
   10px flag chips left as-is.
 - **Memo**: `docs/designs/2026-12-01-studio-oil-pro-tidy.md`.
+- **CI**: mobile overflow test expected the raw method ids in the
+  preview cards. It now checks the ids on the controls and the readable
+  names on the cards.
 
 ---
 

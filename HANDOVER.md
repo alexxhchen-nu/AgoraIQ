@@ -1,10 +1,11 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T11:52:00-06:00`
+- **Last Updated**: `2026-12-01T11:54:49-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
 - **Branch / HEAD**: `cursor/workbench-oil-pro-studio-8454` off `main` @ `b1e93a1`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
-- **CI**: `#36` / `#37` green before merge
+- **CI**: `#36` / `#37` green on `main`. This branch: mobile preview
+  assertion now expects readable method names, ids stay on the controls.
 
 ## 1. Next — operator pick (reply with a number)
 

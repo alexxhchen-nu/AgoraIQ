@@ -1,7 +1,7 @@
 # AgoraIQ — OCR PDFs & Stricter Name Policy (follow-up)
 
-**Status:** PR-E merged (`#9`). PR-E/F-dir1 merged; F-dir2 (candidates JSONL) in this cut; F-dir3 redact deferred.  
-**Depends on:** `main` at/after `v0.5.0` (rich-doc ingest + warn-only IRB names).
+**Status:** PR-E `#9`, F-dir1 `#10`, F-dir2 `#11` merged. F-dir3 opt-in `--redact-names` in progress.  
+**Depends on:** `main` at/after `v0.5.1` (rich-doc ingest + warn-only IRB names + candidates export).
 
 ## Why
 
@@ -51,8 +51,9 @@ Candidate directions (pick **one** before coding):
    `--warn-names`; default off; require operator acceptance of FP impact on
    span grounding.
 
-- [ ] Do **not** auto-enable name redaction in default ingest.
-- [ ] Update bilingual README IRB section + verification skill recipes.
+- [x] Do **not** auto-enable name redaction in default ingest.
+- [x] Update bilingual README IRB section + verification skill recipes.
+- [x] CLI / API / Workbench wiring; warn samples collected before rewrite.
 
 ## Product calls (operator)
 

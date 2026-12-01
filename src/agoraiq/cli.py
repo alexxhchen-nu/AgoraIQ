@@ -130,6 +130,7 @@ def _build_extra_params(
     group_column: str | None = None,
     id_column: str | None = None,
     warn_names: bool = False,
+    redact_names: bool = False,
 ) -> dict[str, Any]:
     """Validate and assemble v0.3.0 step parameters for pipeline execution."""
     if dataset is not None:
@@ -161,6 +162,8 @@ def _build_extra_params(
         params["id_column"] = id_column
     if warn_names:
         params["warn_names"] = True
+    if redact_names:
+        params["redact_names"] = True
     return params
 
 
@@ -199,6 +202,17 @@ WarnNamesOpt = Annotated[
         help=(
             "Opt-in IRB heuristic: count person-name-like spans "
             "without rewriting sanitized text."
+        ),
+    ),
+]
+RedactNamesOpt = Annotated[
+    bool,
+    typer.Option(
+        "--redact-names",
+        help=(
+            "Opt-in: replace person-name-like spans with "
+            "[REDACTED_NAME] after PII masking. Separate from "
+            "--warn-names; default off (false-positive risk)."
         ),
     ),
 ]
@@ -341,6 +355,7 @@ def run_cmd(
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
     warn_names: WarnNamesOpt = False,
+    redact_names: RedactNamesOpt = False,
 ) -> None:
     """Execute the full 5-stage empirical-to-simulation CSS workflow."""
     ui = TerminalUI()
@@ -358,6 +373,7 @@ def run_cmd(
             group_column=group_column,
             id_column=id_column,
             warn_names=warn_names,
+            redact_names=redact_names,
         )
     except Exception as exc:
         ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
@@ -441,6 +457,7 @@ def demo_cmd(
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
     warn_names: WarnNamesOpt = False,
+    redact_names: RedactNamesOpt = False,
 ) -> None:
     """Provision 5 sample CSS transcripts and run the full pipeline."""
     ui = TerminalUI()
@@ -459,6 +476,7 @@ def demo_cmd(
             group_column=group_column,
             id_column=id_column,
             warn_names=warn_names,
+            redact_names=redact_names,
         )
     except Exception as exc:
         ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
@@ -521,6 +539,7 @@ def code_cmd(
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
     warn_names: WarnNamesOpt = False,
+    redact_names: RedactNamesOpt = False,
 ) -> None:
     """Run PII redaction + dual-pass qualitative coding and Cohen's kappa."""
     ui = TerminalUI()
@@ -534,6 +553,7 @@ def code_cmd(
             group_column=group_column,
             id_column=id_column,
             warn_names=warn_names,
+            redact_names=redact_names,
         )
     except Exception as exc:
         ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
@@ -690,6 +710,7 @@ def eval_cmd(
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
     warn_names: WarnNamesOpt = False,
+    redact_names: RedactNamesOpt = False,
 ) -> None:
     """Evaluate qualitative coding quality against gold labels & spans."""
     ui = TerminalUI()
@@ -705,6 +726,7 @@ def eval_cmd(
                     "group_column": group_column,
                     "id_column": id_column,
                     "warn_names": warn_names,
+                    "redact_names": redact_names,
                 }
             )
             ingested = ingest_and_redact_corpus(
@@ -803,6 +825,7 @@ def ablate_cmd(
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
     warn_names: WarnNamesOpt = False,
+    redact_names: RedactNamesOpt = False,
 ) -> None:
     """Run factorial multi-seed & grounded-vs-ungrounded ablation sweeps."""
     ui = TerminalUI()
@@ -835,6 +858,7 @@ def ablate_cmd(
                     "group_column": group_column,
                     "id_column": id_column,
                     "warn_names": warn_names,
+                    "redact_names": redact_names,
                 }
             )
             ingested = ingest_and_redact_corpus(

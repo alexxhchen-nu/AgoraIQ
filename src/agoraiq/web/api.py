@@ -1154,6 +1154,7 @@ def create_app(
             "id_column",
             "sanitize_html",
             "warn_names",
+            "redact_names",
         ):
             value = getattr(req, key, None)
             if value is not None:

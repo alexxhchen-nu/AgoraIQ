@@ -1329,6 +1329,8 @@
           var goalEl = document.getElementById("run-goal");
           var warnNamesEl = document.getElementById("run-warn-names");
           var warnNamesOn = !!(warnNamesEl && warnNamesEl.checked);
+          var redactNamesEl = document.getElementById("run-redact-names");
+          var redactNamesOn = !!(redactNamesEl && redactNamesEl.checked);
           var payload = {
             goal: (goalEl && goalEl.value.trim()) || "Workbench pipeline study",
             dataset_id: document.getElementById("run-dataset").value,
@@ -1338,7 +1340,8 @@
             ticks: parseIntOr("run-ticks", 12),
             seed: parseIntOr("run-seed", 42),
             offline: true,
-            warn_names: warnNamesOn
+            warn_names: warnNamesOn,
+            redact_names: redactNamesOn
           };
           var res = await apiJson("/api/runs", {
             method: "POST",
@@ -1350,6 +1353,10 @@
             if (warnNamesOn) {
               st.textContent +=
                 " (IRB name warnings enabled; sample spans are in the ingest step summary / CLI).";
+            }
+            if (redactNamesOn) {
+              st.textContent +=
+                " (Name redaction enabled; spans replaced with [REDACTED_NAME].)";
             }
           }
           await refreshRunsOnly();

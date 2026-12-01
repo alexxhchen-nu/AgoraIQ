@@ -153,6 +153,18 @@ def test_datasets_list_ingest_and_path_traversal_guard(tmp_path: Path) -> None:
     assert resp_default.status_code == 200
     assert resp_default.json().get("irb_warnings") is None
 
+    resp_redact = client.post(
+        "/api/datasets/ingest",
+        json={
+            "target_directory": "name_warn_corpus",
+            "redact_names": True,
+        },
+    )
+    assert resp_redact.status_code == 200
+    body_redact = resp_redact.json()
+    assert body_redact["redaction_counts"].get("name", 0) >= 1
+    assert body_redact.get("irb_warnings") is None
+
     # Path traversal rejected
     resp_trav = client.post(
         "/api/datasets/ingest", json={"target_directory": "../../etc/passwd"}

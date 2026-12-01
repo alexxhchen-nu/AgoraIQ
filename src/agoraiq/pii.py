@@ -120,6 +120,7 @@ class IngestOptions:
     id_column: str | None = None
     sanitize_html: bool = True
     warn_names: bool = False
+    redact_names: bool = False
 
 
 class _MarkupNoiseStripper(HTMLParser):
@@ -312,6 +313,7 @@ def ingest_options_from_mapping(
     )
     sanitize_raw = raw.get("sanitize_html", True)
     warn_raw = raw.get("warn_names", False)
+    redact_raw = raw.get("redact_names", False)
     return IngestOptions(
         structured=structured_flag,
         text_column=_clean_optional_str(raw.get("text_column")),
@@ -320,12 +322,13 @@ def ingest_options_from_mapping(
         id_column=_clean_optional_str(raw.get("id_column")),
         sanitize_html=bool(sanitize_raw),
         warn_names=bool(warn_raw),
+        redact_names=bool(redact_raw),
     )
 
 
 def redact_pii_text(text: str) -> tuple[str, dict[str, int]]:
     """Mask emails, IDs, phone numbers, and social handles in text."""
-    counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
+    counts = {"email": 0, "id": 0, "phone": 0, "handle": 0, "name": 0}
 
     sanitized, counts["email"] = _EMAIL_RE.subn("[REDACTED_EMAIL]", text)
     sanitized, counts["id"] = _ID_RE.subn("[REDACTED_ID]", sanitized)
@@ -336,12 +339,47 @@ def redact_pii_text(text: str) -> tuple[str, dict[str, int]]:
     return sanitized, counts
 
 
+def redact_person_names(text: str) -> tuple[str, int, list[str]]:
+    """Replace heuristic person-name spans with ``[REDACTED_NAME]``.
+
+    Opt-in only (``IngestOptions.redact_names``). Longer spans are replaced
+    first to avoid partial overlaps. Returns rewritten text, replacement
+    count, and the unique sample spans that were considered.
+    """
+    samples = collect_person_name_warnings(text)
+    if not samples:
+        return text, 0, []
+    rewritten = text
+    replacements = 0
+    for sample in sorted(samples, key=len, reverse=True):
+        if not sample or sample not in rewritten:
+            continue
+        count = rewritten.count(sample)
+        rewritten = rewritten.replace(sample, "[REDACTED_NAME]")
+        replacements += count
+    return rewritten, replacements, samples
+
+
+def _apply_name_policy(
+    text: str, options: IngestOptions, counts: dict[str, int]
+) -> tuple[str, list[str]]:
+    """Optionally warn-scan and/or redact names; return text + warn samples."""
+    if options.redact_names:
+        rewritten, name_hits, samples = redact_person_names(text)
+        counts["name"] = counts.get("name", 0) + name_hits
+        warn_samples = samples if options.warn_names else []
+        return rewritten, warn_samples
+    if options.warn_names:
+        return text, collect_person_name_warnings(text)
+    return text, []
+
+
 def _merge_counts(
     target: dict[str, int], addition: dict[str, int]
 ) -> None:
     """Accumulate per-category PII redaction counts in place."""
     for key, value in addition.items():
-        target[key] += value
+        target[key] = target.get(key, 0) + value
 
 
 def _redact_metadata_value(
@@ -447,6 +485,9 @@ def _build_structured_record(
     """Redact a structured row and construct the canonical record dict."""
     prepared = _prepare_text_body(raw_row_text, options)
     sanitized_text, row_counts = redact_pii_text(prepared)
+    sanitized_text, name_samples = _apply_name_policy(
+        sanitized_text, options, row_counts
+    )
     sanitized_speaker = _redact_optional_str(speaker, row_counts)
     sanitized_group = _redact_optional_str(group, row_counts)
     sanitized_timestamp = _redact_optional_str(timestamp, row_counts)
@@ -475,6 +516,8 @@ def _build_structured_record(
         "metadata": sanitized_metadata,
         "gold_codes": sanitized_gold_codes,
     }
+    if name_samples:
+        record["_irb_name_samples"] = name_samples
     return record, row_counts
 
 
@@ -815,16 +858,23 @@ def ingest_and_redact_corpus(
         raise ValueError(msg)
 
     records: list[dict[str, Any]] = []
-    aggregate_counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
+    aggregate_counts = {
+        "email": 0,
+        "id": 0,
+        "phone": 0,
+        "handle": 0,
+        "name": 0,
+    }
     irb_name_hits = 0
     irb_sample_seen: set[str] = set()
     irb_samples: list[str] = []
     irb_by_doc: list[dict[str, Any]] = []
     seen_doc_ids: set[str] = set()
 
-    def _accumulate_name_warnings(doc_id: str, text: str) -> None:
+    def _accumulate_name_warnings(
+        doc_id: str, samples: list[str]
+    ) -> None:
         nonlocal irb_name_hits
-        samples = collect_person_name_warnings(text)
         if not samples:
             return
         irb_name_hits += len(samples)
@@ -861,18 +911,21 @@ def ingest_and_redact_corpus(
 
         if structured_result is not None:
             file_records, file_counts = structured_result
-            records.extend(file_records)
             _merge_counts(aggregate_counts, file_counts)
-            if opts.warn_names:
-                for rec in file_records:
+            for rec in file_records:
+                samples = list(rec.pop("_irb_name_samples", []) or [])
+                if opts.warn_names:
                     _accumulate_name_warnings(
-                        str(rec.get("doc_id", "")),
-                        str(rec.get("sanitized_text", "")),
+                        str(rec.get("doc_id", "")), samples
                     )
+            records.extend(file_records)
             continue
 
         prepared = _prepare_text_body(raw_text, opts)
         sanitized_text, counts = redact_pii_text(prepared)
+        sanitized_text, name_samples = _apply_name_policy(
+            sanitized_text, opts, counts
+        )
         sanitized_stem, stem_counts = redact_pii_text(file_path.stem)
         _merge_counts(counts, stem_counts)
         _merge_counts(aggregate_counts, counts)
@@ -888,7 +941,7 @@ def ingest_and_redact_corpus(
             }
         )
         if opts.warn_names:
-            _accumulate_name_warnings(doc_id, sanitized_text)
+            _accumulate_name_warnings(doc_id, name_samples)
 
     total_redactions = sum(aggregate_counts.values())
     payload: dict[str, Any] = {

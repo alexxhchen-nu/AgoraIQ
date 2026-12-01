@@ -85,6 +85,21 @@ Real studies rarely arrive as clean text files. Researchers bring **PDFs, scans,
 
 More detail for maintainers: [post-OCR themes plan](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md) (closed A–D) and [HANDOVER.md](./HANDOVER.md) §1.
 
+### Where to get real inputs (open sites, OpenAlex, Firecrawl)
+
+AgoraIQ’s built-in sets are **JSONL transcripts**, not a big PDF dump. For
+real folders (pick **2**), start here:
+
+| Kind | Examples | Role |
+| :--- | :--- | :--- |
+| **In-repo** | Built-in CC0 datasets; `tests/fixtures/minimal_*.pdf` | Instant offline / OCR smoke |
+| **Open government** | [Regulations.gov](https://www.regulations.gov), [GovInfo](https://www.govinfo.gov), city Legistar / clerk portals, [Data.gov](https://www.data.gov) | Primary mine for hearing / agenda / comment **PDFs** |
+| **OpenAlex** | [openalex.org](https://openalex.org) | Open **scholarly** catalog (papers/OA links)—great for background literature, not a substitute for council packets |
+| **Firecrawl** | [firecrawl.dev](https://www.firecrawl.dev) | **Find & fetch** pages/PDFs from those portals into a local folder (tool, not a corpus host) |
+
+Full guide (how to download → drop into `--dir` → IRB notes):
+[docs/fieldwork-input-sources.md](./docs/fieldwork-input-sources.md).
+
 ### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 
 First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.5.2`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:

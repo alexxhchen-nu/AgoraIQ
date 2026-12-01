@@ -1,10 +1,9 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T00:15:39-06:00`
+- **Last Updated**: `2026-12-01T00:20:08-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/handoff-after-readme-7e5d` (off `main` @ `826c7bd`)
+- **Branch / HEAD**: `main` @ `af6f2da`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
-- **CI / PR**: handoff refresh on `#22`
 
 ## 1. Next — operator pick (reply with a number)
 
@@ -21,7 +20,7 @@ Reply **`1` / `2` / `3` / `4`** (or a custom theme one-liner).
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#21`):
+Shipped on `main` (`#15`–`#22`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.
@@ -30,6 +29,7 @@ Shipped on `main` (`#15`–`#21`):
 - Offline coding benchmarks re-checked (unchanged).
 - Bilingual README: “What the recent fieldwork & privacy work was for” /
   「这轮田野与隐私改动是为了什么」.
+- Handoff lists next picks **1–4** first (`#22`).
 
 | Theme | PR | One-line purpose |
 |-------|-----|------------------|
@@ -38,6 +38,7 @@ Shipped on `main` (`#15`–`#21`):
 | **C** Quality signals | `#18` | Early warn on dirty text |
 | **D** Eval refresh | `#19` | Offline scores re-checked; live optional |
 | Docs (plain language) | `#21` | README / handoff for operators |
+| Docs (next picks 1–4) | `#22` | HANDOVER §1 operator menu |
 
 ## 3. Key Paths (maintainers)
 

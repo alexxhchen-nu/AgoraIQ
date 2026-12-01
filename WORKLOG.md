@@ -302,7 +302,7 @@
 
 ## 2026-12-01 — Handoff lists next picks 1–4
 
-- **Status**: `IN PROGRESS` on `cursor/handoff-after-readme-7e5d` (PR `#22`).
+- **Status**: `COMPLETED` (merged `#22` → `main` @ `af6f2da`).
 - **Delivered**: `HANDOVER.md` §1 is an operator pick table (**1** name
   review, **2** PDF/OCR smoke, **3** live eval, **4** new theme); README /
   plan cross-links use the same numbering.

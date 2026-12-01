@@ -236,8 +236,7 @@
 
 ## 2026-11-30 — Workbench IRB surface (theme B)
 
-- **Status**: `READY TO MERGE` on `cursor/workbench-irb-surface-7e5d`
-  (PR `#15`, CI green, rebased onto `main` after `#14`).
+- **Status**: `COMPLETED` (merged `#15` → `main` @ `f438c98`).
 - **Delivered**:
   1. Ingest writes `irb_ingest_meta.json`; API attaches `irb_warnings` /
      `irb_flags`; candidates download endpoint.
@@ -245,3 +244,4 @@
 - **Verification**: `ruff` / `node --check` clean; `CI=true pytest
   --cov-fail-under=90` → **464 passed**, **13 skipped**, **~95%** coverage;
   GitHub CI Lint + Test 3.12/3.13 green.
+- **Next**: operator picks remaining theme **A** / **C** / **D**.

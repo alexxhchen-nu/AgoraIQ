@@ -1,7 +1,7 @@
 # AgoraIQ — Post OCR / Name-Policy Themes (operator pick)
 
-**Status:** Theme **B** in progress (`cursor/workbench-irb-surface-7e5d`).  
-**Depends on:** `main` at/after `v0.5.2` (`--redact-names`, OCR badge, candidates JSONL).
+**Status:** Theme **B** done (`#15`). Pick **A** / **C** / **D**.  
+**Depends on:** `main` at/after `v0.5.2` + Workbench IRB surface.
 
 ## Why
 
@@ -15,14 +15,14 @@ The rich-doc + IRB name track is shipped:
 | `irb_name_candidates.jsonl` | done (`#11`) |
 | Opt-in `--redact-names` | done (`#12`) |
 | Workbench OCR FALLBACK badge | done (`#13` / `v0.5.2`) |
-| Workbench IRB surface | **in progress** (theme B) |
+| Workbench IRB surface | done (`#15`, theme B) |
 
 ## Candidate themes
 
 | ID | Theme | Status |
 |----|-------|--------|
 | A | Span grounding under `--redact-names` | open |
-| B | Workbench IRB surface (samples, download, flags) | **in progress** |
+| B | Workbench IRB surface (samples, download, flags) | **done** (`#15`) |
 | C | Dirty-corpus quality signals | open |
 | D | Live-LLM parity / eval refresh | open |
 
@@ -36,7 +36,7 @@ quote anchors that contained person names.
 - Tests: dual-pass κ / span fidelity on a fixture with known name quotes.
 - Risk: medium; touches `codebook.py` / eval metrics.
 
-### B — Workbench IRB surface (this PR)
+### B — Workbench IRB surface — done
 
 - Persist `irb_ingest_meta.json` on ingest.
 - Expose `irb_warnings` / `irb_flags` on run list + detail.
@@ -58,6 +58,10 @@ Re-run Experiment 5-style parity on `municipal_ai_hearings` after the
 `v0.5.x` ingest changes; update `docs/benchmark-results.md` if deltas appear.
 
 - Risk: low for offline; live path needs credentials / cost approval.
+
+## Product call
+
+Reply with **A** / **C** / **D**. Suggested default if unsure: **C**.
 
 ## Out of scope (unchanged)
 

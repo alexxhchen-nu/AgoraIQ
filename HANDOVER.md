@@ -1,10 +1,11 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T11:36:47-06:00`
+- **Last Updated**: `2026-12-01T11:54:49-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` @ `095591b`
+- **Branch / HEAD**: `cursor/workbench-oil-pro-studio-8454` off `main` @ `b1e93a1`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
-- **CI**: `#36` / `#37` green before merge
+- **CI**: `#36` / `#37` green on `main`. This branch: mobile preview
+  assertion now expects readable method names, ids stay on the controls.
 
 ## 1. Next — operator pick (reply with a number)
 
@@ -20,6 +21,10 @@ bilingual **README sync** (`#36`), and post-merge **handoff** (`#37`) are
 | **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; further themes need a one-liner | Theme brief |
 
 Reply **`3`** or another **`4 <theme>`** one-liner.
+
+**Studio tidy (this branch):** compact top bar, one title per card,
+human method names, one primary button on adjudication. Memo:
+[`docs/designs/2026-12-01-studio-oil-pro-tidy.md`](./docs/designs/2026-12-01-studio-oil-pro-tidy.md).
 
 **Workbench UI polish:** active-only FLAGS chips; Export `<details>` menu;
 skip flat corpus samples when `by_doc` exists. Memo:

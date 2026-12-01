@@ -405,6 +405,33 @@
 
 ---
 
+## 2026-12-01 — Studio tidy (Oil UI Pro + Uizze)
+
+- **Status**: `IN PR` (`cursor/workbench-oil-pro-studio-8454`).
+- **Intent**: tidy Studio only. Warm Editorial Lab tokens stay.
+- **Reference**: Uizze closest screens were yr.no’s forecast table and
+  Appwrite’s member table (one identity row, one primary action, table
+  first when data exists). No direct research-workbench match.
+- **Delivered**: compact top bar (name, version, active run, theme);
+  workspace / LLM / run count on the ledger; one title per card on all
+  five views; pipeline button on its own row with name toggles below;
+  setup open and first when there are no runs, ledger + IRB first and
+  setup collapsed after the first run; narrow screens pin the run
+  action. Method menus show readable names and keep method ids as
+  values. Adjudication has one filled button; re-simulate is outline
+  and says it writes a new child run. Showcase posters were not copied.
+- **Verify**: `ruff` clean; `469 passed / 20 skipped`, coverage
+  **93.81%**; `node --check app.js`; live `agora serve` screenshots at
+  1440×900 and 390×844, empty and after one offline run. Independent
+  visual review found no task blocker. Pre-existing 13.5px inputs and
+  10px flag chips left as-is.
+- **Memo**: `docs/designs/2026-12-01-studio-oil-pro-tidy.md`.
+- **CI**: mobile overflow test expected the raw method ids in the
+  preview cards. It now checks the ids on the controls and the readable
+  names on the cards.
+
+---
+
 ## 2026-12-01 — README sync after Workbench UI polish
 
 - **Status**: `COMPLETED` (merged `#36` → `main` @ `9bd50b1`; handoff

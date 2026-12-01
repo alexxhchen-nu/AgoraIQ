@@ -109,6 +109,17 @@ def test_workbench_index_html_loads_shared_assets_and_five_views(
     assert "https://" not in html.lower()
     assert "//cdn" not in html.lower()
 
+    studio = html.split('id="tab-studio"', 1)[1].split(
+        'id="tab-observatory"', 1
+    )[0]
+    assert 'id="studio-setup"' in studio
+    assert 'id="studio-results"' in studio
+    assert "eyebrow" not in studio
+    launch_row = studio.split('class="actions-row run-launch"', 1)[1]
+    assert "run-warn-names" not in launch_row.split("</div>", 1)[0]
+    assert 'id="active-run-label"' in html
+    assert "topbar-kappa-label" not in html
+
 
 def test_workbench_styles_css_tokens_and_dark_safety(tmp_path: Path) -> None:
     app = _make_app(tmp_path)
@@ -649,17 +660,25 @@ def test_playwright_workbench_mobile_no_overflow_long_tokens(
 
                 page.goto(f"{base_url}/", wait_until="networkidle")
 
-                # Trigger View 2 Sandbox with long snake_case identifiers
+                # Preview still submits method ids; cards show the names.
                 page.locator('[data-tab="observatory"]').click()
                 page.select_option("#prev-dynamics", "backfire_polarization")
                 page.select_option(
                     "#prev-intervention", "bridge_tie_injection"
                 )
+                assert (
+                    page.locator("#prev-dynamics").input_value()
+                    == "backfire_polarization"
+                )
+                assert (
+                    page.locator("#prev-intervention").input_value()
+                    == "bridge_tie_injection"
+                )
                 page.locator("#run-preview-btn").click()
                 page.wait_for_selector("#preview-chart svg", timeout=5000)
                 kpis_text = page.locator("#preview-kpis").text_content() or ""
-                assert "backfire_polarization" in kpis_text
-                assert "bridge_tie_injection" in kpis_text
+                assert "Backfire" in kpis_text
+                assert "Bridge ties" in kpis_text
 
                 tabs = (
                     "studio",

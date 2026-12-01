@@ -130,6 +130,27 @@ def test_datasets_list_ingest_and_path_traversal_guard(tmp_path: Path) -> None:
     assert resp_cols.json()["doc_count"] == 1
     assert resp_cols.json()["sample_doc_ids"] == ["u1"]
 
+    # Opt-in IRB name warnings (warn-only; no rewrite)
+    names_dir = workspace / "name_warn_corpus"
+    names_dir.mkdir()
+    (names_dir / "hearing.txt").write_text(
+        "Jordan Lee supports zoning. Email keep@example.com.\n",
+        encoding="utf-8",
+    )
+    resp_warn = client.post(
+        "/api/datasets/ingest",
+        json={"target_directory": "name_warn_corpus", "warn_names": True},
+    )
+    assert resp_warn.status_code == 200
+    body_warn = resp_warn.json()
+    assert body_warn["irb_warnings"]["person_name_like"] >= 1
+    resp_default = client.post(
+        "/api/datasets/ingest",
+        json={"target_directory": "name_warn_corpus"},
+    )
+    assert resp_default.status_code == 200
+    assert resp_default.json().get("irb_warnings") is None
+
     # Path traversal rejected
     resp_trav = client.post(
         "/api/datasets/ingest", json={"target_directory": "../../etc/passwd"}

@@ -1,6 +1,6 @@
 # AgoraIQ Rich Document Ingestion & Stricter IRB PII Guidance
 
-**Status:** Plan only. Do not implement until the operator says go.
+**Status:** EXECUTED (PR-B/C/D merged as #4/#5/#7; Workbench checkbox in v0.5.0).
 
 ## What changes
 

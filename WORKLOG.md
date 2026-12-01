@@ -386,7 +386,7 @@
 
 ## 2026-12-01 — Workbench UI polish (Impeccable Operate)
 
-- **Status**: `IN PR` (`cursor/workbench-ui-polish-7e5d`).
+- **Status**: `COMPLETED` (merged `#34` → `main` @ `3dea2e0`).
 - **Skill**: Impeccable `polish` on Studio ledger / IRB (preserve incumbent
   tokens; no redesign).
 - **Delivered**:
@@ -397,7 +397,8 @@
   - IRB panel skips flat corpus “Sample spans” when `by_doc` is present.
 - **Verify**: `ruff` clean; `489` pytest / **94.47%** cov; `node --check
   app.js`; live preview checks + artifacts
-  `workbench-ui-polish-*.webp`.
+  `workbench-ui-polish-*.webp`; CI `#34` green.
 - **Memo**: `docs/designs/2026-12-01-workbench-ui-polish.md`.
 - **Note**: pre-existing detector side-tab borders elsewhere left untouched;
-  offer `/impeccable init` after merge.
+  offer `/impeccable init` as optional follow-up. Next: **3** or another
+  **4** theme one-liner.

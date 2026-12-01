@@ -287,3 +287,13 @@
   `CI=true pytest --cov-fail-under=90` → **474 passed**, **13 skipped**,
   **~94%** coverage.
 - **Themes A–D**: all merged; post-OCR plan closed.
+
+---
+
+## 2026-12-01 — Plain-language README / handoff for fieldwork track
+
+- **Status**: `IN PROGRESS` on `cursor/readme-plain-language-7e5d`.
+- **Delivered**: bilingual README section explaining *why* the v0.5.x
+  fieldwork/privacy work exists, what users gain, and suggested next steps;
+  HANDOVER rewritten in operator-facing language.
+- **Note**: no product code changes.

@@ -1,8 +1,8 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T10:44:12-06:00`
+- **Last Updated**: `2026-12-01T10:51:39-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/workbench-irb-by-doc-expand-7e5d` (off `main` @ `005f47b`)
+- **Branch / HEAD**: `main` @ `591d3ed`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Next — operator pick (reply with a number)
@@ -32,7 +32,7 @@ Impeccable** (UI only). See `AGENTS.md` §4.
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#30`) + this PR:
+Shipped on `main` (`#15`–`#32`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.

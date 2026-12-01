@@ -373,7 +373,7 @@
 
 ## 2026-12-01 — Pick 4 Workbench wedge: IRB by-doc expand
 
-- **Status**: `IN PROGRESS` on `cursor/workbench-irb-by-doc-expand-7e5d`.
+- **Status**: `COMPLETED` (merged `#32` → `main` @ `591d3ed`).
 - **Delivered**: Studio IRB panel renders `irb_warnings.by_doc` as native
   `<details>`/`<summary>` rows with per-document sample lists (`app.js` +
   `styles.css`); regression test

@@ -33,6 +33,7 @@ from agoraiq.pii import (
     ingest_and_redact_corpus,
     ingest_options_from_mapping,
     write_irb_name_candidates_jsonl,
+    write_irb_name_span_map_jsonl,
 )
 from agoraiq.planner import WorkflowPlanner
 from agoraiq.report_html import render_observatory_html
@@ -429,6 +430,17 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             )
             write_irb_name_candidates_jsonl(candidates_path, irb_warnings)
             summary += f"; candidates -> {candidates_path.name}"
+        span_maps = ingested.get("irb_name_span_map") or []
+        span_map_path: Path | None = None
+        if span_maps:
+            span_map_path = resolve_collision_safe_path(
+                out_dir / "irb_name_span_map.jsonl"
+            )
+            write_irb_name_span_map_jsonl(span_map_path, span_maps)
+            n_spans = sum(len(e.get("spans") or []) for e in span_maps)
+            summary += (
+                f"; name span map ({n_spans}) -> {span_map_path.name}"
+            )
         meta = {
             "warn_names": bool(step.parameters.get("warn_names", False)),
             "redact_names": bool(step.parameters.get("redact_names", False)),
@@ -436,6 +448,9 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             "irb_warnings": irb_warnings,
             "irb_name_candidates_path": (
                 str(candidates_path) if candidates_path is not None else None
+            ),
+            "irb_name_span_map_path": (
+                str(span_map_path) if span_map_path is not None else None
             ),
             "document_count": ingested["document_count"],
             "total_redactions": ingested["total_redactions"],
@@ -459,6 +474,9 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             payload["irb_warnings"] = irb_warnings
         if candidates_path is not None:
             payload["irb_name_candidates_path"] = str(candidates_path)
+        if span_map_path is not None:
+            payload["irb_name_span_map_path"] = str(span_map_path)
+            payload["irb_name_span_map"] = span_maps
         return payload
 
     if step.action_type == ActionType.QUALITATIVE_CODING:

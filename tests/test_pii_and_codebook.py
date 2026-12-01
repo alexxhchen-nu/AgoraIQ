@@ -977,6 +977,109 @@ def test_ingest_options_maps_redact_names() -> None:
     assert default.redact_names is False
 
 
+def test_name_redaction_span_map_roundtrip_and_offsets() -> None:
+    """Span map aligns pre/post offsets and round-trips projections."""
+    from agoraiq.pii import (
+        project_span_through_name_map,
+        redact_person_names_with_map,
+    )
+
+    text = "Ms. Jordan Lee endorsed public oversight of AI systems."
+    rewritten, hits, samples, span_map = redact_person_names_with_map(text)
+    assert hits >= 1
+    assert samples
+    assert span_map
+    assert "[REDACTED_NAME]" in rewritten
+    for entry in span_map:
+        assert (
+            text[entry["original_start"] : entry["original_end"]]
+            == entry["original_text"]
+        )
+        assert (
+            rewritten[entry["redacted_start"] : entry["redacted_end"]]
+            == entry["placeholder"]
+        )
+        fwd = project_span_through_name_map(
+            entry["original_start"],
+            entry["original_end"],
+            span_map,
+            to_redacted=True,
+        )
+        assert fwd == (entry["redacted_start"], entry["redacted_end"])
+        back = project_span_through_name_map(
+            *fwd, span_map, to_redacted=False
+        )
+        assert back == (entry["original_start"], entry["original_end"])
+
+
+def test_redact_names_ingest_emits_span_map(tmp_path: Path) -> None:
+    """Ingest with redact_names attaches irb_name_span_map payload."""
+    from agoraiq.pii import IngestOptions, write_irb_name_span_map_jsonl
+
+    doc = tmp_path / "hearing.txt"
+    doc.write_text(
+        "Ms. Jordan Lee supports zoning near City Hall.\n",
+        encoding="utf-8",
+    )
+    out = ingest_and_redact_corpus(
+        tmp_path, options=IngestOptions(redact_names=True)
+    )
+    assert "irb_name_span_map" in out
+    assert out["irb_name_span_map"]
+    entry = out["irb_name_span_map"][0]
+    assert entry["doc_id"]
+    assert entry["spans"]
+    dest = tmp_path / "irb_name_span_map.jsonl"
+    write_irb_name_span_map_jsonl(dest, out["irb_name_span_map"])
+    lines = [
+        line for line in dest.read_text(encoding="utf-8").splitlines() if line
+    ]
+    assert lines
+    row = json.loads(lines[0])
+    assert row["placeholder"] == "[REDACTED_NAME]"
+    assert "original_text" in row
+
+
+def test_dual_pass_span_fidelity_under_redact_names() -> None:
+    """Offline dual-pass keeps exact spans + κ after name redaction."""
+    from agoraiq.codebook import default_css_codebook, run_dual_pass_coding
+    from agoraiq.evaluation import compute_span_grounding_fidelity
+    from agoraiq.pii import redact_person_names_with_map
+
+    plain = (
+        "Ms. Jordan Lee said public oversight and transparent governance "
+        "are essential. Citizen assemblies and participatory deliberation "
+        "can bridge divides across the city."
+    )
+    rewritten, _hits, _samples, span_map = redact_person_names_with_map(plain)
+    assert "[REDACTED_NAME]" in rewritten
+    assert span_map
+
+    records = [{"doc_id": "doc_name", "sanitized_text": rewritten}]
+    anns, irr = run_dual_pass_coding(
+        records, codebook=default_css_codebook(), force_offline=True
+    )
+    assert anns
+    fidelity = compute_span_grounding_fidelity(records, anns)
+    assert fidelity == pytest.approx(1.0)
+    assert -1.0 <= irr.cohens_kappa <= 1.0
+    # Quotes may include the IRB placeholder when names sat in the span.
+    assert any("[REDACTED_NAME]" in ann.quote for ann in anns) or all(
+        rewritten[ann.start_char : ann.end_char] == ann.quote for ann in anns
+    )
+
+
+def test_llm_coding_prompt_allows_redacted_name_token() -> None:
+    """Live coder prompt teaches [REDACTED_NAME] as a verbatim token."""
+    import inspect
+
+    from agoraiq import codebook as codebook_mod
+
+    source = inspect.getsource(codebook_mod._llm_code_document)
+    assert "[REDACTED_NAME]" in source
+    assert "verbatim" in source.lower()
+
+
 def test_ingest_records_extract_method_and_ocr_fallback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

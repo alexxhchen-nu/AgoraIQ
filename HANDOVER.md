@@ -1,30 +1,27 @@
-# AgoraIQ — Project Handoff Document (`v0.5.2` + Workbench IRB)
+# AgoraIQ — Project Handoff Document (`v0.5.2` + theme A)
 
-- **Last Updated**: `2026-11-30T23:58:43-06:00`
+- **Last Updated**: `2026-12-01T00:03:20-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/workbench-irb-surface-7e5d` @ `f479438` (off `main` @ `1a2c7de`)
-- **CI**: green (Lint + Test 3.12/3.13); PR `#15` **MERGEABLE**
+- **Branch / HEAD**: `cursor/span-grounding-redact-7e5d` (off `main` @ `f438c98`)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Current State
 
-- OCR / name-policy line **complete** on `main` through `v0.5.2`
-  (spot-check of warn+redact already recorded).
-- **This PR (theme B)**: Workbench IRB surface — ready to merge —
-  - Ingest writes `irb_ingest_meta.json` (warn/redact/OCR + warnings).
-  - `GET /api/runs` / run detail expose `irb_flags` + `irb_warnings`.
-  - Studio `#irb-panel-host` shows samples / by_doc; download
-    `/api/runs/{id}/artifacts/irb_name_candidates`.
-  - Ledger **Flags** column (WARN / REDACT / OCR / NAMES).
+- Themes **B** done on `main` (`#15`). Theme **A** in this PR:
+  - `redact_person_names_with_map` + `project_span_through_name_map`
+  - Ingest emits `irb_name_span_map` / `irb_name_span_map.jsonl`
+  - Live coder prompt allows `[REDACTED_NAME]` as verbatim grounding token
+  - Offline dual-pass span fidelity stays 1.0 on redacted fixtures
 
 ## 2. Next
 
-1. Merge PR `#15` when ready.
-2. Operator may pick remaining themes **A** / **C** / **D** from
-   `docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md`.
+1. Merge this PR after CI green.
+2. Then theme **C** (dirty-corpus quality signals), then **D** (live eval
+   refresh) per operator order.
 
-## 3. Key Paths
+## 3. Key Paths (theme A)
 
-- Meta writer: ingest branch in `src/agoraiq/tools.py`
-- API: `_attach_irb_fields`, candidates download in `src/agoraiq/web/api.py`
-- UI: `#irb-panel-host`, `renderIrbPanel` / `renderIrbFlagsCell` in `app.js`
+- Span map: `redact_person_names_with_map`, `project_span_through_name_map`,
+  `write_irb_name_span_map_jsonl` in `src/agoraiq/pii.py`
+- Artifact write: ingest branch in `src/agoraiq/tools.py`
+- LLM prompt: `_llm_code_document` in `src/agoraiq/codebook.py`

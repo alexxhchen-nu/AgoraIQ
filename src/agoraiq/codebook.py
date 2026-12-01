@@ -552,6 +552,10 @@ def _llm_code_document(
         "Return JSON with key 'annotations', a list of objects containing: "
         "'code_id', 'quote' (MUST be an exact verbatim substring of the text), "
         "'stance' (-1.0 to 1.0), 'confidence' (0.0 to 1.0), and 'rationale'.\n"
+        "IRB placeholders such as [REDACTED_NAME], [REDACTED_EMAIL], "
+        "[REDACTED_PHONE], [REDACTED_ID], and [REDACTED_HANDLE] are literal "
+        "tokens in the document. When a chosen span includes them, copy those "
+        "tokens verbatim into 'quote'—do not restore original personal data.\n"
         f"Document ({doc_id}):\n{text}"
     )
     client = llm_client or LLMClient(max_retries=1, backoff_seconds=0.0)

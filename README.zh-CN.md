@@ -85,6 +85,20 @@ AgoraIQ `v0.5.2` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
 
 维护者细节见：[post-OCR 主题计划](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md)（A–D 已关闭）与 [HANDOVER.md](./HANDOVER.md) §1。
 
+### 真实输入从哪来（开放站点、OpenAlex、Firecrawl）
+
+内置基准是 **JSONL 转写文本**，不是大批量 PDF。若要真实文件夹（选项 **2**），可从这里入手：
+
+| 类型 | 例子 | 作用 |
+| :--- | :--- | :--- |
+| **仓库内** | 内置 CC0 数据集；`tests/fixtures/minimal_*.pdf` | 立刻离线 / OCR 冒烟 |
+| **开放政府** | [Regulations.gov](https://www.regulations.gov)、[GovInfo](https://www.govinfo.gov)、各市 Legistar / 市书记门户、[Data.gov](https://www.data.gov) | 听证/议程/公众意见 **PDF** 主来源 |
+| **OpenAlex** | [openalex.org](https://openalex.org) | 开放**学术**目录（论文 / OA 链接）—适合背景文献，不能替代市政议程包 |
+| **Firecrawl** | [firecrawl.dev](https://www.firecrawl.dev) | 从上述门户**检索并抓取**页面/PDF 到本地文件夹（工具，不是语料库） |
+
+完整说明（下载 → 放入 `--dir` → IRB 注意）：
+[docs/fieldwork-input-sources.md](./docs/fieldwork-input-sources.md)。
+
 ### 核心方法论：解决第一代 AI 工具无法克服的 CSS 瓶颈
 
 第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ `v0.5.2`** 以数学与严密质性方法为基石，打通田野实证语料与多智能体社会仿真的鸿沟：

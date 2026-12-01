@@ -307,3 +307,13 @@
   review, **2** PDF/OCR smoke, **3** live eval, **4** new theme); README /
   plan cross-links use the same numbering.
 - **Note**: docs-only; waiting on operator reply `1`/`2`/`3`/`4`.
+
+---
+
+## 2026-12-01 — Fieldwork input sources (gov / OpenAlex / Firecrawl)
+
+- **Status**: `IN PROGRESS` on `cursor/fieldwork-sources-docs-7e5d`.
+- **Delivered**: new `docs/fieldwork-input-sources.md`; bilingual README
+  section; HANDOVER link under pick **2**.
+- **Note**: docs-only — clarifies OpenAlex = scholarly graph, Firecrawl =
+  fetch tool, open-gov portals = primary PDF mines.

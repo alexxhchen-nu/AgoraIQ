@@ -209,10 +209,25 @@
 
 ## 2026-11-30 — v0.5.2 cut + Workbench OCR fallback badge
 
-- **Status**: `IN PROGRESS` on `cursor/v052-and-ocr-badge-7e5d`.
+- **Status**: `COMPLETED` (merged `#13`; GitHub Release `v0.5.2` published).
 - **Delivered**:
   1. Version bump to `0.5.2` (pyproject, package, README, Workbench, tests).
   2. `extract_pdf_with_meta` / `extract_method` / `ocr_fallback` on ingest;
      Workbench `#ocr-badge` when Indra OCR was used.
 - **Verification**: `ruff` clean; `CI=true pytest --cov-fail-under=90` →
   **463 passed**, **13 skipped**, **~94%** coverage.
+
+---
+
+## 2026-11-30 — Spot-check redact-names + next-theme plan
+
+- **Status**: `IN PROGRESS` on `cursor/v052-handoff-next-plan-7e5d`.
+- **Spot-check** (`/tmp/agoraiq_spot_redact`):
+  1. `--warn-names` alone: samples include `Jordan Lee` / `Dr. Ada Lovelace`;
+     text unchanged.
+  2. `--warn-names --redact-names`: samples preserved; text uses
+     `[REDACTED_NAME]`; email/phone still redacted; candidates JSONL written.
+  3. CLI `agora code --warn-names --redact-names --offline` verified corpus.
+- **Next**: draft plan
+  `docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md`
+  (themes A–D; suggested default B).

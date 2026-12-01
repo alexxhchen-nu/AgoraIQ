@@ -359,7 +359,7 @@
 
 ## 2026-12-01 — Pick 1 name-warn review (open-gov)
 
-- **Status**: `IN PROGRESS` on `cursor/pick1-name-warn-review-7e5d`.
+- **Status**: `COMPLETED` (merged `#30` → `main` @ `005f47b`).
 - **Run**: locator open-gov folder + `--warn-names` (no `--redact-names`);
   control `municipal_ai_hearings` → 0 hits.
 - **Finding**: 200 name-like warnings; many FPs (`O. Box`, `Committee Item`,
@@ -368,4 +368,16 @@
 - **Decision**: open-gov → warn-only; keep redact off unless IRB-private
   corpus after sample review. Memo
   `docs/designs/2026-12-01-pick1-name-warn-review.md`.
-- **Next**: operator picks **3** / **4**.
+
+---
+
+## 2026-12-01 — Pick 4 Workbench wedge: IRB by-doc expand
+
+- **Status**: `IN PROGRESS` on `cursor/workbench-irb-by-doc-expand-7e5d`.
+- **Delivered**: Studio IRB panel renders `irb_warnings.by_doc` as native
+  `<details>`/`<summary>` rows with per-document sample lists (`app.js` +
+  `styles.css`); regression test
+  `test_workbench_irb_panel_expands_samples_by_document`.
+- **Memo**: `docs/designs/2026-12-01-workbench-irb-by-doc-expand.md`.
+- **Note**: narrow UI wedge only — no Workbench redesign. Next: **3** or
+  another **4** theme one-liner.

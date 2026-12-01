@@ -439,19 +439,28 @@
 
     if (hasWarn && Array.isArray(warnings.by_doc) && warnings.by_doc.length) {
       host.appendChild(mkEl("div", "irb-panel-meta", "By document"));
-      var docUl = mkEl("ul", "irb-doc-list");
+      var docHost = mkEl("div", "irb-doc-list");
       warnings.by_doc.slice(0, 8).forEach(function (entry) {
-        var label =
-          (entry.doc_id || "?") +
-          ": " +
-          (entry.count || 0) +
-          " hit(s)";
-        if (Array.isArray(entry.samples) && entry.samples.length) {
-          label += " — " + entry.samples.slice(0, 3).join(", ");
+        var details = mkEl("details", "irb-doc-details");
+        var summaryLabel =
+          (entry.doc_id || "?") + ": " + (entry.count || 0) + " hit(s)";
+        var summary = mkEl("summary", "irb-doc-summary mono-wrap", summaryLabel);
+        details.appendChild(summary);
+        var sampleUl = mkEl("ul", "irb-doc-samples irb-sample-list");
+        var samples = Array.isArray(entry.samples) ? entry.samples : [];
+        if (!samples.length) {
+          sampleUl.appendChild(
+            mkEl("li", "mono-wrap", "(no sample spans for this document)")
+          );
+        } else {
+          samples.forEach(function (sample) {
+            sampleUl.appendChild(mkEl("li", "mono-wrap", sample));
+          });
         }
-        docUl.appendChild(mkEl("li", "mono-wrap", label));
+        details.appendChild(sampleUl);
+        docHost.appendChild(details);
       });
-      host.appendChild(docUl);
+      host.appendChild(docHost);
     }
 
     var actions = mkEl("div", "actions-row");

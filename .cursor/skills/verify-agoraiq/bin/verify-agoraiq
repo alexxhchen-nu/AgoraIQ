@@ -1,0 +1,414 @@
+#!/usr/bin/env python3
+"""AgoraIQ verification control helper.
+
+Launch an isolated Workbench, run doctor checks, drive HTTP/CLI user paths,
+and tear down only the instance this helper started.
+
+Usage examples:
+  verify-agoraiq launch
+  verify-agoraiq doctor
+  verify-agoraiq http GET /api/health
+  verify-agoraiq http POST /api/simulate/preview --json '{"dataset_id":"municipal_ai_hearings","ticks":8,"seed":7}'
+  verify-agoraiq cli -- demo --yes --dir "$WORKSPACE/demo"
+  verify-agoraiq evidence write --name health.json --stdin
+  verify-agoraiq cleanup
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_STATE_DIR = Path(
+    os.environ.get(
+        "AGORAIQ_VERIFY_STATE_DIR",
+        str(Path("/tmp") / f"agoraiq-verify-{os.getuid()}"),
+    )
+)
+PROOF_ROOT = Path(
+    os.environ.get(
+        "AGORAIQ_VERIFY_PROOF_DIR",
+        str(SKILL_ROOT / "proofs"),
+    )
+)
+
+
+def _state_dir() -> Path:
+    path = Path(os.environ.get("AGORAIQ_VERIFY_STATE_DIR", DEFAULT_STATE_DIR))
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _meta_path() -> Path:
+    return _state_dir() / "instance.json"
+
+
+def _read_meta() -> dict:
+    path = _meta_path()
+    if not path.is_file():
+        raise SystemExit(
+            "No active verification instance. Run `verify-agoraiq launch` first."
+        )
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _write_meta(meta: dict) -> None:
+    _meta_path().write_text(
+        json.dumps(meta, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
+def _wait_health(base_url: str, timeout_s: float = 30.0) -> dict:
+    deadline = time.time() + timeout_s
+    last_err = "no response"
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(
+                f"{base_url}/api/health", timeout=2
+            ) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                if resp.status == 200 and "version" in body:
+                    return body
+                last_err = f"status={resp.status} body={body!r}"
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            last_err = str(exc)
+        time.sleep(0.25)
+    raise SystemExit(f"Workbench did not become ready: {last_err}")
+
+
+def cmd_launch(args: argparse.Namespace) -> int:
+    state = _state_dir()
+    if _meta_path().is_file():
+        meta = json.loads(_meta_path().read_text(encoding="utf-8"))
+        pid = int(meta.get("pid", -1))
+        if pid > 0:
+            try:
+                os.kill(pid, 0)
+            except OSError:
+                pass
+            else:
+                raise SystemExit(
+                    f"Instance already running (pid={pid}, "
+                    f"url={meta.get('base_url')}). "
+                    "Run `verify-agoraiq cleanup` first."
+                )
+
+    workspace = Path(args.workspace or (state / "workspace"))
+    workspace.mkdir(parents=True, exist_ok=True)
+    db_path = Path(args.db or (state / "provenance.db"))
+    if db_path.exists():
+        db_path.unlink()
+    port = int(args.port)
+    host = args.host
+    base_url = f"http://{host}:{port}"
+    log_path = state / "serve.log"
+    env = os.environ.copy()
+    env["PATH"] = (
+        str(Path.home() / ".local" / "bin") + os.pathsep + env.get("PATH", "")
+    )
+    env["AGORAIQ_DB_PATH"] = str(db_path)
+    env["CI"] = "true"
+    for key in (
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "OPENROUTER_API_KEY",
+        "DEEPSEEK_API_KEY",
+        "LITELLM_API_KEY",
+        "AGORAIQ_API_BASE",
+        "OPENAI_API_BASE",
+        "AGORAIQ_OAUTH_TOKEN",
+        "GOOGLE_APPLICATION_CREDENTIALS",
+        "AGORAIQ_MODEL",
+    ):
+        env.pop(key, None)
+
+    agora = env.get("AGORAIQ_AGORA_BIN", "agora")
+    cmd = [
+        agora,
+        "serve",
+        "--host",
+        host,
+        "--port",
+        str(port),
+        "--dir",
+        str(workspace),
+    ]
+    log_handle = log_path.open("w", encoding="utf-8")
+    proc = subprocess.Popen(
+        cmd,
+        cwd=str(workspace),
+        env=env,
+        stdout=log_handle,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+    meta = {
+        "pid": proc.pid,
+        "host": host,
+        "port": port,
+        "base_url": base_url,
+        "workspace": str(workspace.resolve()),
+        "db_path": str(db_path.resolve()),
+        "log_path": str(log_path.resolve()),
+        "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    _write_meta(meta)
+    try:
+        health = _wait_health(base_url, timeout_s=args.timeout)
+    except SystemExit:
+        _terminate(proc.pid)
+        raise
+    print(
+        json.dumps(
+            {"ok": True, "instance": meta, "health": health},
+            indent=2,
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def cmd_doctor(_: argparse.Namespace) -> int:
+    meta = _read_meta()
+    pid = int(meta["pid"])
+    try:
+        os.kill(pid, 0)
+        alive = True
+    except OSError:
+        alive = False
+    checks: dict = {
+        "process_alive": alive,
+        "pid": pid,
+        "base_url": meta["base_url"],
+        "workspace": meta["workspace"],
+        "db_path": meta["db_path"],
+        "db_owned_by_instance": Path(meta["db_path"]).is_file(),
+    }
+    if not alive:
+        print(json.dumps({"ok": False, "checks": checks}, indent=2))
+        return 1
+    try:
+        with urllib.request.urlopen(
+            f"{meta['base_url']}/api/health", timeout=3
+        ) as resp:
+            health = json.loads(resp.read().decode("utf-8"))
+        checks["health"] = health
+        checks["version_present"] = bool(health.get("version"))
+        checks["workspace_matches"] = health.get("workspace") == meta[
+            "workspace"
+        ]
+        checks["offline_default"] = bool(health.get("offline_default"))
+        ok = (
+            checks["version_present"]
+            and checks["workspace_matches"]
+            and checks["offline_default"]
+            and checks["db_owned_by_instance"]
+        )
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        checks["health_error"] = str(exc)
+        ok = False
+    print(json.dumps({"ok": ok, "checks": checks}, indent=2, sort_keys=True))
+    return 0 if ok else 1
+
+
+def cmd_http(args: argparse.Namespace) -> int:
+    meta = _read_meta()
+    method = args.method.upper()
+    path = args.path if args.path.startswith("/") else f"/{args.path}"
+    url = f"{meta['base_url']}{path}"
+    data = None
+    headers = {"Accept": "application/json"}
+    if args.json is not None:
+        data = args.json.encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=args.timeout) as resp:
+            raw = resp.read().decode("utf-8")
+            status = resp.status
+            try:
+                body: object = json.loads(raw) if raw else None
+            except json.JSONDecodeError:
+                body = raw
+            out = {"ok": 200 <= status < 300, "status": status, "body": body}
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8")
+        try:
+            body = json.loads(raw) if raw else None
+        except json.JSONDecodeError:
+            body = raw
+        out = {"ok": False, "status": exc.code, "body": body}
+    print(json.dumps(out, indent=2, sort_keys=True))
+    return 0 if out["ok"] else 1
+
+
+def cmd_cli(args: argparse.Namespace) -> int:
+    meta = _read_meta()
+    env = os.environ.copy()
+    env["PATH"] = (
+        str(Path.home() / ".local" / "bin") + os.pathsep + env.get("PATH", "")
+    )
+    env["AGORAIQ_DB_PATH"] = meta["db_path"]
+    env["CI"] = "true"
+    agora = env.get("AGORAIQ_AGORA_BIN", "agora")
+    cmd = [agora, *args.cli_args]
+    proc = subprocess.run(
+        cmd,
+        cwd=meta["workspace"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    out = {
+        "ok": proc.returncode == 0,
+        "returncode": proc.returncode,
+        "command": cmd,
+        "cwd": meta["workspace"],
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+    }
+    print(json.dumps(out, indent=2, sort_keys=True))
+    return 0 if proc.returncode == 0 else 1
+
+
+def cmd_evidence(args: argparse.Namespace) -> int:
+    run_id = args.run_id or time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    dest_dir = PROOF_ROOT / run_id
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / args.name
+    if args.stdin:
+        dest.write_bytes(sys.stdin.buffer.read())
+    elif args.file:
+        dest.write_bytes(Path(args.file).read_bytes())
+    else:
+        raise SystemExit("Provide --stdin or --file")
+    print(json.dumps({"ok": True, "path": str(dest.resolve())}, indent=2))
+    return 0
+
+
+def _terminate(pid: int) -> None:
+    try:
+        os.killpg(pid, signal.SIGTERM)
+    except OSError:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            return
+    deadline = time.time() + 8
+    while time.time() < deadline:
+        try:
+            os.kill(pid, 0)
+        except OSError:
+            return
+        time.sleep(0.2)
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except OSError:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+
+def cmd_cleanup(_: argparse.Namespace) -> int:
+    if not _meta_path().is_file():
+        print(json.dumps({"ok": True, "message": "nothing to clean"}))
+        return 0
+    meta = json.loads(_meta_path().read_text(encoding="utf-8"))
+    pid = int(meta.get("pid", -1))
+    if pid > 0:
+        _terminate(pid)
+    # Remove only instance scratch state; never touch PROOF_ROOT.
+    for key in ("db_path", "log_path"):
+        path = Path(meta.get(key, ""))
+        if path.is_file() and str(path).startswith(str(_state_dir())):
+            path.unlink(missing_ok=True)
+    workspace = Path(meta.get("workspace", ""))
+    if workspace.is_dir() and str(workspace).startswith(str(_state_dir())):
+        # Keep proofs; wipe disposable workspace contents only.
+        for child in workspace.rglob("*"):
+            if child.is_file():
+                child.unlink(missing_ok=True)
+        for child in sorted(workspace.rglob("*"), reverse=True):
+            if child.is_dir():
+                try:
+                    child.rmdir()
+                except OSError:
+                    pass
+    _meta_path().unlink(missing_ok=True)
+    print(
+        json.dumps(
+            {
+                "ok": True,
+                "stopped_pid": pid,
+                "proofs_retained_under": str(PROOF_ROOT.resolve()),
+            },
+            indent=2,
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="verify-agoraiq")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    launch = sub.add_parser("launch", help="Start isolated agora serve")
+    launch.add_argument("--host", default="127.0.0.1")
+    launch.add_argument("--port", type=int, default=8765)
+    launch.add_argument("--workspace", default=None)
+    launch.add_argument("--db", default=None)
+    launch.add_argument("--timeout", type=float, default=30.0)
+    launch.set_defaults(func=cmd_launch)
+
+    doctor = sub.add_parser("doctor", help="Read-only health of our instance")
+    doctor.set_defaults(func=cmd_doctor)
+
+    http = sub.add_parser("http", help="Drive Workbench HTTP API")
+    http.add_argument("method", choices=["GET", "POST", "PUT", "DELETE"])
+    http.add_argument("path")
+    http.add_argument("--json", default=None, help="Raw JSON request body")
+    http.add_argument("--timeout", type=float, default=120.0)
+    http.set_defaults(func=cmd_http)
+
+    cli = sub.add_parser("cli", help="Run agora CLI against instance DB")
+    cli.add_argument("cli_args", nargs=argparse.REMAINDER)
+    cli.set_defaults(func=cmd_cli)
+
+    evidence = sub.add_parser("evidence", help="Write proof artifact")
+    evidence.add_argument("action", choices=["write"])
+    evidence.add_argument("--name", required=True)
+    evidence.add_argument("--run-id", default=None)
+    evidence.add_argument("--stdin", action="store_true")
+    evidence.add_argument("--file", default=None)
+    evidence.set_defaults(func=cmd_evidence)
+
+    cleanup = sub.add_parser("cleanup", help="Stop only this instance")
+    cleanup.set_defaults(func=cmd_cleanup)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command == "cli" and args.cli_args[:1] == ["--"]:
+        args.cli_args = args.cli_args[1:]
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

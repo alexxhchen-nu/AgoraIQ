@@ -1,8 +1,8 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T10:32:00-06:00`
+- **Last Updated**: `2026-12-01T10:37:19-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/pick1-name-warn-review-7e5d` (off `main` @ `cb67aef`)
+- **Branch / HEAD**: `main` @ `005f47b`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Next — operator pick (reply with a number)
@@ -36,7 +36,7 @@ sample review. Memo:
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#29`):
+Shipped on `main` (`#15`–`#30`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.
@@ -48,9 +48,7 @@ Shipped on `main` (`#15`–`#29`):
 - Skill stack order under poteto in `AGENTS.md` §4 — `#26`.
 - Fieldwork **locator playbook** — `#27`.
 - Pick **2** offline PDF/OCR smoke — `#28` / `#29`.
-
-In flight (this PR): pick **1** name-warn review memo + handoff decision
-(open-gov: warn on / redact off).
+- Pick **1** name-warn review (open-gov: warn on / redact off) — `#30`.
 
 ## 3. Key Paths (maintainers)
 

@@ -359,7 +359,7 @@
 
 ## 2026-12-01 — Pick 1 name-warn review (open-gov)
 
-- **Status**: `IN PROGRESS` on `cursor/pick1-name-warn-review-7e5d`.
+- **Status**: `COMPLETED` (merged `#30` → `main` @ `005f47b`).
 - **Run**: locator open-gov folder + `--warn-names` (no `--redact-names`);
   control `municipal_ai_hearings` → 0 hits.
 - **Finding**: 200 name-like warnings; many FPs (`O. Box`, `Committee Item`,

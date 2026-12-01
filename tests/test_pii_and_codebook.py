@@ -366,7 +366,9 @@ def test_structured_ingestion_fallbacks_to_flat_mode(tmp_path: Path) -> None:
         "char_length",
         "redaction_counts",
         "sanitized_text",
+        "extract_method",
     }
+    assert flat_res["records"][0]["extract_method"] == "plain"
 
     # 2. CSV without recognized text column + malformed JSONL + JSONL w/o text
     fallback_dir = tmp_path / "fallbacks"
@@ -812,28 +814,23 @@ def test_pdf_ingest_without_docs_extra_raises_hint(
 ) -> None:
     """Missing [docs] during PDF ingest surfaces DocsExtraMissingError."""
     from agoraiq import docs_extract
-    from agoraiq.docs_extract import DocsExtraMissingError
+    from agoraiq.docs_extract import DocsExtraMissingError, PdfExtractResult
 
     pdf = tmp_path / "x.pdf"
     pdf.write_bytes(b"%PDF-1.4")
 
-    def _boom(_path: Path | str) -> str:
+    def _boom(
+        _path: Path | str, *, allow_ocr: bool = True
+    ) -> PdfExtractResult:
+        del allow_ocr
         raise DocsExtraMissingError(
             f"Optional dependency 'pypdf' is required. "
             f"Install with: {docs_extract.DOCS_INSTALL_HINT}"
         )
 
-    monkeypatch.setattr(docs_extract, "extract_text_from_pdf", _boom)
-    # Also patch the symbol used by pii if imported by name
-    monkeypatch.setattr(
-        "agoraiq.pii.extract_text_from_pdf", _boom, raising=False
-    )
+    monkeypatch.setattr(docs_extract, "extract_pdf_with_meta", _boom)
     with pytest.raises(DocsExtraMissingError) as exc_info:
-        # Force suffix handling even if extract is patched on module
-        import agoraiq.pii as pii_mod
-
-        monkeypatch.setattr(pii_mod, "extract_text_from_pdf", _boom)
-        pii_mod.ingest_and_redact_corpus(tmp_path)
+        ingest_and_redact_corpus(tmp_path)
     assert docs_extract.DOCS_INSTALL_HINT in str(exc_info.value)
 
 
@@ -978,3 +975,31 @@ def test_ingest_options_maps_redact_names() -> None:
     assert opts.warn_names is False
     default = ingest_options_from_mapping({})
     assert default.redact_names is False
+
+
+def test_ingest_records_extract_method_and_ocr_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PDF OCR fallback stamps extract_method and corpus ocr_fallback."""
+    from agoraiq import docs_extract
+    from agoraiq.docs_extract import PdfExtractResult
+
+    pdf = tmp_path / "scan.pdf"
+    pdf.write_bytes(b"%PDF-1.4 stub")
+    (tmp_path / "note.txt").write_text("plain note\n", encoding="utf-8")
+
+    def _fake_pdf(
+        _path: Path | str, *, allow_ocr: bool = True
+    ) -> PdfExtractResult:
+        del allow_ocr
+        return PdfExtractResult(
+            text="OCR recovered hearing text", used_ocr=True
+        )
+
+    monkeypatch.setattr(docs_extract, "extract_pdf_with_meta", _fake_pdf)
+    result = ingest_and_redact_corpus(tmp_path)
+    by_name = {r["filename"]: r for r in result["records"]}
+    assert by_name["scan.pdf"]["extract_method"] == "pdf_ocr"
+    assert by_name["note.txt"]["extract_method"] == "plain"
+    assert result["ocr_fallback"]["document_count"] == 1
+    assert by_name["scan.pdf"]["doc_id"] in result["ocr_fallback"]["doc_ids"]

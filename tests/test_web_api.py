@@ -164,6 +164,7 @@ def test_datasets_list_ingest_and_path_traversal_guard(tmp_path: Path) -> None:
     body_redact = resp_redact.json()
     assert body_redact["redaction_counts"].get("name", 0) >= 1
     assert body_redact.get("irb_warnings") is None
+    assert body_redact.get("ocr_fallback") is None
 
     # Path traversal rejected
     resp_trav = client.post(

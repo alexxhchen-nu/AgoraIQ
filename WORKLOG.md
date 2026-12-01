@@ -196,7 +196,7 @@
 
 ## 2026-11-30 — Opt-in `--redact-names` (PR-F direction 3)
 
-- **Status**: `IN PROGRESS` on `cursor/redact-names-opt-in-7e5d`.
+- **Status**: `COMPLETED` (merged `#12`).
 - **Delivered**:
   1. `IngestOptions.redact_names` (default off) + `redact_person_names` /
      `_apply_name_policy` after PII; warn samples collected before rewrite.
@@ -204,3 +204,15 @@
   3. Bilingual README FP warning; plan F-dir3 checked off.
 - **Verification**: `ruff` clean; `node --check` on static JS; `CI=true pytest
   --cov-fail-under=90` → **462 passed**, **13 skipped**, **~94%** coverage.
+
+---
+
+## 2026-11-30 — v0.5.2 cut + Workbench OCR fallback badge
+
+- **Status**: `IN PROGRESS` on `cursor/v052-and-ocr-badge-7e5d`.
+- **Delivered**:
+  1. Version bump to `0.5.2` (pyproject, package, README, Workbench, tests).
+  2. `extract_pdf_with_meta` / `extract_method` / `ocr_fallback` on ingest;
+     Workbench `#ocr-badge` when Indra OCR was used.
+- **Verification**: `ruff` clean; `CI=true pytest --cov-fail-under=90` →
+  **463 passed**, **13 skipped**, **~94%** coverage.

@@ -204,17 +204,25 @@ def sanitize_markup_noise(text: str) -> str:
     return "\n".join(lines).strip(" \t\f\v\n")
 
 
-def _extract_rich_document_text(file_path: Path, suffix: str) -> str:
-    """Extract plain text from optional PDF/DOCX fieldwork files."""
+def _extract_rich_document_text(
+    file_path: Path, suffix: str
+) -> tuple[str, str]:
+    """Extract plain text from optional PDF/DOCX fieldwork files.
+
+    Returns ``(text, extract_method)`` where ``extract_method`` is one of
+    ``pdf_text``, ``pdf_ocr``, or ``docx``.
+    """
     from agoraiq.docs_extract import (
+        extract_pdf_with_meta,
         extract_text_from_docx,
-        extract_text_from_pdf,
     )
 
     if suffix == ".pdf":
-        return extract_text_from_pdf(file_path)
+        result = extract_pdf_with_meta(file_path)
+        method = "pdf_ocr" if result.used_ocr else "pdf_text"
+        return result.text, method
     if suffix == ".docx":
-        return extract_text_from_docx(file_path)
+        return extract_text_from_docx(file_path), "docx"
     msg = f"Unsupported rich document suffix: {suffix}"
     raise ValueError(msg)
 
@@ -888,12 +896,17 @@ def ingest_and_redact_corpus(
             irb_sample_seen.add(key)
             irb_samples.append(sample)
 
+    ocr_doc_ids: list[str] = []
+
     for file_path in candidate_files:
         raw_bytes = file_path.read_bytes()
         sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
         suffix = file_path.suffix.lower()
+        extract_method = "plain"
         if suffix in _RICH_DOC_SUFFIXES:
-            raw_text = _extract_rich_document_text(file_path, suffix)
+            raw_text, extract_method = _extract_rich_document_text(
+                file_path, suffix
+            )
         else:
             raw_text = raw_bytes.decode("utf-8", errors="replace")
 
@@ -930,16 +943,18 @@ def ingest_and_redact_corpus(
         _merge_counts(counts, stem_counts)
         _merge_counts(aggregate_counts, counts)
         doc_id = _ensure_unique_doc_id(sanitized_stem, seen_doc_ids)
-        records.append(
-            {
-                "doc_id": doc_id,
-                "filename": file_path.name,
-                "sha256": sha256_hex,
-                "char_length": len(sanitized_text),
-                "redaction_counts": counts,
-                "sanitized_text": sanitized_text,
-            }
-        )
+        record: dict[str, Any] = {
+            "doc_id": doc_id,
+            "filename": file_path.name,
+            "sha256": sha256_hex,
+            "char_length": len(sanitized_text),
+            "redaction_counts": counts,
+            "sanitized_text": sanitized_text,
+            "extract_method": extract_method,
+        }
+        records.append(record)
+        if extract_method == "pdf_ocr":
+            ocr_doc_ids.append(doc_id)
         if opts.warn_names:
             _accumulate_name_warnings(doc_id, name_samples)
 
@@ -950,6 +965,10 @@ def ingest_and_redact_corpus(
         "total_redactions": total_redactions,
         "redaction_breakdown": aggregate_counts,
         "records": records,
+        "ocr_fallback": {
+            "document_count": len(ocr_doc_ids),
+            "doc_ids": ocr_doc_ids,
+        },
     }
     if opts.warn_names:
         payload["irb_warnings"] = {

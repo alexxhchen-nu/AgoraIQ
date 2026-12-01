@@ -73,6 +73,7 @@ from agoraiq.web.schemas import (
     HealthResponse,
     IngestDatasetRequest,
     IngestDatasetResponse,
+    IrbWarningsPayload,
     ResimulateRequest,
     ResimulateResponse,
     RunRequest,
@@ -615,7 +616,13 @@ def create_app(
                 sample_doc_ids=[
                     str(r["doc_id"]) for r in ingested["records"][:5]
                 ],
-                irb_warnings=ingested.get("irb_warnings"),
+                irb_warnings=(
+                    IrbWarningsPayload.model_validate(
+                        ingested["irb_warnings"]
+                    )
+                    if ingested.get("irb_warnings") is not None
+                    else None
+                ),
             )
 
         if not req.target_directory:
@@ -641,7 +648,11 @@ def create_app(
             total_redactions=ingested["total_redactions"],
             redaction_counts=ingested["redaction_breakdown"],
             sample_doc_ids=[str(r["doc_id"]) for r in ingested["records"][:5]],
-            irb_warnings=ingested.get("irb_warnings"),
+            irb_warnings=(
+                IrbWarningsPayload.model_validate(ingested["irb_warnings"])
+                if ingested.get("irb_warnings") is not None
+                else None
+            ),
         )
 
     @app.get("/api/runs")

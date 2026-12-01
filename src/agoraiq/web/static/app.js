@@ -1328,6 +1328,7 @@
         try {
           var goalEl = document.getElementById("run-goal");
           var warnNamesEl = document.getElementById("run-warn-names");
+          var warnNamesOn = !!(warnNamesEl && warnNamesEl.checked);
           var payload = {
             goal: (goalEl && goalEl.value.trim()) || "Workbench pipeline study",
             dataset_id: document.getElementById("run-dataset").value,
@@ -1337,14 +1338,20 @@
             ticks: parseIntOr("run-ticks", 12),
             seed: parseIntOr("run-seed", 42),
             offline: true,
-            warn_names: !!(warnNamesEl && warnNamesEl.checked)
+            warn_names: warnNamesOn
           };
           var res = await apiJson("/api/runs", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
           });
-          if (st) st.textContent = "Completed run " + res.run_id;
+          if (st) {
+            st.textContent = "Completed run " + res.run_id;
+            if (warnNamesOn) {
+              st.textContent +=
+                " (IRB name warnings enabled; sample spans are in the ingest step summary / CLI).";
+            }
+          }
           await refreshRunsOnly();
           await selectRun(res.run_id);
         } catch (err) {

@@ -408,6 +408,10 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             summary += (
                 f"; IRB name-like warnings (not redacted): {name_hits}"
             )
+            samples = irb_warnings.get("samples") or []
+            if samples:
+                preview = ", ".join(str(s) for s in samples[:6])
+                summary += f"; samples: {preview}"
         payload: dict[str, Any] = {
             "sanitized_corpus_path": str(corpus_path),
             "document_count": ingested["document_count"],

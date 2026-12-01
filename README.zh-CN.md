@@ -154,7 +154,7 @@ agora code --dir ./my_fieldwork_corpus --codebook ./my_codebook.json --offline
 agora code --dir ./regs_dot_gov_export --offline \
   --text-column comment --speaker-column author \
   --group-column cohort --id-column uid
-#    可选 IRB 启发式：仅统计疑似人名跨度（警告、不改写脱敏文本）
+#    可选 IRB 启发式：统计并抽样疑似人名跨度（仅警告、不改写脱敏文本）
 agora code --dir ./my_fieldwork_corpus --warn-names --offline
 
 # 4. 独立运行指定动力学与干预策略的双生世界仿真

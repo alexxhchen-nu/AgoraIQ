@@ -838,14 +838,25 @@ def test_pdf_ingest_without_docs_extra_raises_hint(
 
 def test_scan_person_name_warnings_counts_and_denylists() -> None:
     """Heuristic name scanner counts hits and skips denylisted phrases."""
-    from agoraiq.pii import scan_person_name_warnings
+    from agoraiq.pii import (
+        collect_person_name_warnings,
+        scan_person_name_warnings,
+    )
 
     text = (
         "Dr. Ada Lovelace spoke while United States policy and "
-        "Jordan Lee replied."
+        "Jordan Lee replied. Mayor Jane Smith and J. Patel attended."
     )
-    assert scan_person_name_warnings(text) >= 2
+    samples = collect_person_name_warnings(text)
+    assert scan_person_name_warnings(text) == len(samples)
+    assert scan_person_name_warnings(text) >= 3
     assert scan_person_name_warnings("United States alone") == 0
+    assert scan_person_name_warnings("White House briefing") == 0
+    joined = " | ".join(samples)
+    assert "Dr. Ada Lovelace" in joined
+    assert "Jordan Lee" in joined
+    assert "Mayor Jane Smith" in joined or "Jane Smith" in joined
+    assert "J. Patel" in joined
 
 
 def test_warn_names_opt_in_adds_irb_warnings_without_rewrite(
@@ -863,6 +874,8 @@ def test_warn_names_opt_in_adds_irb_warnings_without_rewrite(
     )
     assert "irb_warnings" not in baseline
     assert warned["irb_warnings"]["person_name_like"] >= 1
+    assert "Jordan Lee" in warned["irb_warnings"]["samples"]
+    assert warned["irb_warnings"]["by_doc"][0]["doc_id"]
     assert (
         baseline["records"][0]["sanitized_text"]
         == warned["records"][0]["sanitized_text"]

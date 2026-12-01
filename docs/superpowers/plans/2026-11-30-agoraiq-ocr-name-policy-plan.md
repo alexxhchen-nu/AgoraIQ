@@ -1,6 +1,6 @@
 # AgoraIQ — OCR PDFs & Stricter Name Policy (follow-up)
 
-**Status:** PR-E in progress (`indra-ocr` chosen for CPU/offline pip install).  
+**Status:** PR-E merged (`#9`). PR-F direction **1** (richer warnings) in progress.  
 **Depends on:** `main` at/after `v0.5.0` (rich-doc ingest + warn-only IRB names).
 
 ## Why

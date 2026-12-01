@@ -196,6 +196,28 @@ WarnNamesOpt = Annotated[
 ]
 
 
+def _print_irb_warnings(ui: TerminalUI, warnings: dict[str, Any]) -> None:
+    """Print corpus-level IRB name warning counts and sample spans."""
+    hits = int(warnings.get("person_name_like", 0))
+    ui.console.print(
+        "[bold yellow]IRB name-like warnings "
+        f"(not redacted):[/bold yellow] {hits}"
+    )
+    samples = warnings.get("samples") or []
+    if samples:
+        preview = ", ".join(str(s) for s in samples[:8])
+        ui.console.print(f"[yellow]Samples:[/yellow] {preview}")
+    by_doc = warnings.get("by_doc") or []
+    if by_doc:
+        shown = min(3, len(by_doc))
+        for entry in by_doc[:shown]:
+            doc_id = entry.get("doc_id", "?")
+            count = int(entry.get("count", 0))
+            ui.console.print(
+                f"[dim]  · {doc_id}: {count} hit(s)[/dim]"
+            )
+
+
 def _parse_csv_tokens(raw: str) -> list[str]:
     """Split a comma-separated CLI option into non-empty stripped tokens."""
     return [tok.strip() for tok in raw.split(",") if tok.strip()]
@@ -520,11 +542,7 @@ def code_cmd(
         if not ver.verified:
             raise typer.Exit(code=1)
         if "irb_warnings" in out:
-            hits = int(out["irb_warnings"].get("person_name_like", 0))
-            ui.console.print(
-                "[bold yellow]IRB name-like warnings "
-                f"(not redacted):[/bold yellow] {hits}"
-            )
+            _print_irb_warnings(ui, out["irb_warnings"])
         if "irr_report" in out:
             ui.show_irr_summary(IRRReport.model_validate(out["irr_report"]))
 
@@ -662,13 +680,7 @@ def eval_cmd(
             )
             records = ingested["records"]
             if "irb_warnings" in ingested:
-                hits = int(
-                    ingested["irb_warnings"].get("person_name_like", 0)
-                )
-                ui.console.print(
-                    "[bold yellow]IRB name-like warnings "
-                    f"(not redacted):[/bold yellow] {hits}"
-                )
+                _print_irb_warnings(ui, ingested["irb_warnings"])
 
         if codebook is not None:
             cb = load_codebook(codebook)
@@ -793,13 +805,7 @@ def ablate_cmd(
             )
             records = ingested["records"]
             if "irb_warnings" in ingested:
-                hits = int(
-                    ingested["irb_warnings"].get("person_name_like", 0)
-                )
-                ui.console.print(
-                    "[bold yellow]IRB name-like warnings "
-                    f"(not redacted):[/bold yellow] {hits}"
-                )
+                _print_irb_warnings(ui, ingested["irb_warnings"])
     except Exception as exc:
         ui.console.print(f"[bold red]Ablation failed:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc

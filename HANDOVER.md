@@ -1,13 +1,13 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T10:44:12-06:00`
+- **Last Updated**: `2026-12-01T10:51:39-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/workbench-irb-by-doc-expand-7e5d` (off `main` @ `005f47b`)
+- **Branch / HEAD**: `main` @ `591d3ed`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Next — operator pick (reply with a number)
 
-Picks **1**, **2**, and Workbench wedge of **4** are **done** (this PR).
+Picks **1**, **2**, and Workbench wedge of **4** are **done** (`#32`).
 Choose the next track:
 
 | # | Next step | What it means | Needs |
@@ -15,7 +15,7 @@ Choose the next track:
 | **1** | Real small-corpus name review | ~~DONE~~ (open-gov: warn on, redact off) | — |
 | **2** | Mixed PDF / OCR smoke | ~~DONE~~ | — |
 | **3** | Live Exp 5 re-measure | Re-run municipal hearings eval with a live LLM; update benchmark docs only if numbers move | `AGORAIQ_API_BASE` (or keys) + cost approval |
-| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (this PR)~~; further themes need a one-liner | Theme brief |
+| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; further themes need a one-liner | Theme brief |
 
 Reply **`3`** or another **`4 <theme>`** one-liner.
 
@@ -32,7 +32,7 @@ Impeccable** (UI only). See `AGENTS.md` §4.
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#30`) + this PR:
+Shipped on `main` (`#15`–`#32`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.

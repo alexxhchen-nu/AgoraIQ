@@ -1,8 +1,8 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T10:22:38-06:00`
+- **Last Updated**: `2026-12-01T10:24:20-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/pick2-pdf-ocr-smoke-7e5d` (off `main` @ `8d7e881`)
+- **Branch / HEAD**: `main` @ `cdb78c4`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Next — operator pick (reply with a number)
@@ -32,7 +32,7 @@ Primary PDFs untouched. Locators: `#27` / `docs/fieldwork-input-sources.md` §2.
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#27`):
+Shipped on `main` (`#15`–`#28`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.

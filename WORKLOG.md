@@ -345,7 +345,7 @@
 
 ## 2026-12-01 — Pick 2 mixed PDF / OCR smoke (locator-built)
 
-- **Status**: `IN PROGRESS` on `cursor/pick2-pdf-ocr-smoke-7e5d`.
+- **Status**: `COMPLETED` (merged `#28` → `main` @ `cdb78c4`).
 - **Corpus**: fixtures + SF Legistar gateway board packets + Milwaukee
   Housing Authority / Zoning committee agendas (Legistar Web API
   `EventAgendaFile` URLs). Scratch dir only — not committed.

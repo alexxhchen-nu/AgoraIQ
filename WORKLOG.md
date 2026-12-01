@@ -413,10 +413,13 @@
   Appwrite’s member table (one identity row, one primary action, table
   first when data exists). No direct research-workbench match.
 - **Delivered**: compact top bar (name, version, active run, theme);
-  workspace / LLM / run count on the ledger; Studio eyebrows removed;
-  pipeline button on its own row with name toggles below; setup open
-  and first when there are no runs, ledger + IRB first and setup
-  collapsed after the first run; narrow screens pin the run action.
+  workspace / LLM / run count on the ledger; one title per card on all
+  five views; pipeline button on its own row with name toggles below;
+  setup open and first when there are no runs, ledger + IRB first and
+  setup collapsed after the first run; narrow screens pin the run
+  action. Method menus show readable names and keep method ids as
+  values. Adjudication has one filled button; re-simulate is outline
+  and says it writes a new child run. Showcase posters were not copied.
 - **Verify**: `ruff` clean; `469 passed / 20 skipped`, coverage
   **93.81%**; `node --check app.js`; live `agora serve` screenshots at
   1440×900 and 390×844, empty and after one offline run. Independent
@@ -428,8 +431,10 @@
 
 ## 2026-12-01 — README sync after Workbench UI polish
 
-- **Status**: `IN PR` (`cursor/readme-workbench-ui-7e5d`).
+- **Status**: `COMPLETED` (merged `#36` → `main` @ `9bd50b1`; handoff
+  `#37` → `main` @ `095591b`).
 - **Delivered**: Bilingual `README.md` / `README.zh-CN.md` — Studio
   active-only FLAGS + Export menu + by-doc IRB cues; plain-language next
   steps mark picks **1**/**2** done and point **4** at shipped `#32`/`#34`.
-- **Note**: docs-only; oil-suite install aborted / not committed.
+- **Note**: docs-only. Handoff pointer refreshed to `main` @ `095591b`.
+  Next: **3** or another **4** theme one-liner.

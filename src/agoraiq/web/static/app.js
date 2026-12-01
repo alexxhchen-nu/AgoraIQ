@@ -23,6 +23,26 @@
     { id: "custom", label: "Custom Stance", cls: "active-pending" }
   ];
 
+  var METHOD_LABELS = {
+    echo_chamber: "Echo chamber",
+    watts_strogatz: "Watts\u2013Strogatz",
+    barabasi_albert: "Barab\u00e1si\u2013Albert",
+    complete: "Complete",
+    hegselmann_krause: "Hegselmann\u2013Krause",
+    deffuant_weisbuch: "Deffuant\u2013Weisbuch",
+    friedkin_johnsen: "Friedkin\u2013Johnsen",
+    backfire_polarization: "Backfire",
+    framing_shock: "Framing shock",
+    bridge_tie_injection: "Bridge ties",
+    hub_inoculation: "Hub inoculation",
+    norm_broadcast: "Norm broadcast"
+  };
+
+  function methodLabel(id) {
+    if (!id) return "\u2014";
+    return METHOD_LABELS[id] || id;
+  }
+
   function clearEl(el) {
     while (el && el.firstChild) {
       el.removeChild(el.firstChild);
@@ -203,7 +223,7 @@
         var opt = document.createElement("option");
         opt.value = r.run_id;
         var suffix = r.parent_run_id ? " [child of " + r.parent_run_id + "]" : "";
-        opt.textContent = r.run_id + " \u00b7 " + r.topology + suffix;
+        opt.textContent = r.run_id + " \u00b7 " + methodLabel(r.topology) + suffix;
         sel.appendChild(opt);
       });
       if (state.activeRunId) {
@@ -228,7 +248,7 @@
         var opt = document.createElement("option");
         opt.value = r.run_id;
         var suffix = r.parent_run_id ? " (child of " + r.parent_run_id + ")" : "";
-        opt.textContent = r.run_id + " \u00b7 " + r.topology + suffix;
+        opt.textContent = r.run_id + " \u00b7 " + methodLabel(r.topology) + suffix;
         sel.appendChild(opt);
       });
       if (prev && Array.prototype.some.call(sel.options, function (o) { return o.value === prev; })) {
@@ -555,7 +575,7 @@
       tr.appendChild(mkEl("td", "mono-wrap", r.goal || "\u2014"));
       tr.appendChild(mkEl("td", "", r.status));
       tr.appendChild(renderIrbFlagsCell(r.irb_flags));
-      tr.appendChild(mkEl("td", "", r.topology));
+      tr.appendChild(mkEl("td", "", methodLabel(r.topology)));
       tr.appendChild(mkEl("td", "", fmtNum(r.cohens_kappa, 3)));
       tr.appendChild(mkEl("td", "", fmtSigned(r.delta_polarization, 4)));
 
@@ -747,8 +767,8 @@
       : "\u2014";
 
     renderKpiCards(document.getElementById("preview-kpis"), [
-      ["Dynamics", sim.dynamics_model || "\u2014"],
-      ["Strategy", (sim.intervention && sim.intervention.strategy) || "\u2014"],
+      ["Dynamics", methodLabel(sim.dynamics_model)],
+      ["Strategy", methodLabel(sim.intervention && sim.intervention.strategy)],
       ["\u0394Polarization", fmtSigned(sim.delta_polarization, 4)],
       ["\u0394Mean Opinion", fmtSigned(sim.delta_mean_opinion, 4)],
       ["Peak Divergence", fmtNum(peakDiv, 4)],
@@ -944,7 +964,7 @@
       }
     });
 
-    host.appendChild(mkEl("div", "eyebrow section-gap", "Verbatim Evidence Grounding"));
+    host.appendChild(mkEl("div", "status-line section-gap", "Quotes"));
     if (!quotes.length) {
       host.appendChild(mkEl("div", "empty-state", "No verbatim quotes linked to this node."));
     } else {
@@ -1816,7 +1836,7 @@
               tr.appendChild(mkEl("td", "", c.condition_id));
               tr.appendChild(mkEl("td", "", c.grounded ? "yes" : "no"));
               tr.appendChild(mkEl("td", "", c.topology));
-              tr.appendChild(mkEl("td", "", c.dynamics_model));
+              tr.appendChild(mkEl("td", "", methodLabel(c.dynamics_model)));
               tr.appendChild(mkEl("td", "", fmtSigned(c.mean_delta_polarization, 4)));
               tr.appendChild(mkEl("td", "", fmtNum(c.ci95_delta_polarization, 4)));
               tbody.appendChild(tr);
@@ -1864,9 +1884,9 @@
           }
           var host = document.getElementById("compare-output");
           renderKpiCards(host, [
-            ["Left Model", cmp.left.dynamics_model],
+            ["Left Model", methodLabel(cmp.left.dynamics_model)],
             ["Left \u0394Pol.", fmtSigned(cmp.left.delta_polarization, 4)],
-            ["Right Model", cmp.right.dynamics_model],
+            ["Right Model", methodLabel(cmp.right.dynamics_model)],
             ["Right \u0394Pol.", fmtSigned(cmp.right.delta_polarization, 4)],
             ["Diff (R \u2212 L)", fmtSigned(cmp.delta_polarization_diff, 4)]
           ]);
@@ -1920,7 +1940,7 @@
               var tr = mkEl("tr");
               tr.appendChild(mkEl("td", "", r.run_id));
               tr.appendChild(mkEl("td", "", r.parent_run_id || "\u2014"));
-              tr.appendChild(mkEl("td", "", r.topology));
+              tr.appendChild(mkEl("td", "", methodLabel(r.topology)));
               tr.appendChild(mkEl("td", "", fmtNum(r.cohens_kappa, 3)));
               tr.appendChild(mkEl("td", "", fmtSigned(r.delta_polarization, 4)));
               tbody.appendChild(tr);

@@ -1,8 +1,8 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T14:42:13-06:00`
+- **Last Updated**: `2026-12-01T15:11:30-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (synced with `origin/main` after left-sidebar & Piqo KPI strip layout)
+- **Branch / HEAD**: `main` (synced with `origin/main` after oil-motion-effect spring motion pass)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 - **CI**: `ruff` 0 warnings, `node --check` 0 errors, `tests/test_v040_workbench.py` passing (`6 passed, 4 skipped`), 4-viewport Light/Dark audit 0 errors & 0 overflow.
 
@@ -24,9 +24,12 @@ Studio UI. Picks **3** and **4** wait until this pass stops.
 Waldenburg Monochrome Grotesk visual set (`#1C1917`, `#FCFCFC`, `#E0DED4`,
 `#0B0F15`), refactored the workbench into a Metryo/Linear left-sidebar shell
 (`244px` sticky rail + `1480px` wide main canvas) with Piqo-inspired 1px-divided
-KPI strips, fixed dropdown clipping across Observatory, Lab, and Adjudication,
-bumped mobile inputs to `16px` and `.flag-chip` to `11.5px`, moved verbose
-helper text into tooltips, and added a zero-`innerHTML` EN/ZH bilingual toggle.
+KPI strips, added `oil-motion-effect` spring motion tokens (`--spring-snap`,
+`--spring-glide`, `--ease-out`), `0.97` press feedback, GPU-only panel &
+disclosure reveals, and `prefers-reduced-motion` support (`0` audit errors on
+desktop & mobile), fixed dropdown clipping, bumped mobile inputs to `16px` and
+`.flag-chip` to `11.5px`, moved verbose helper text into tooltips, and added a
+zero-`innerHTML` EN/ZH bilingual toggle.
 
 **Next:** proceed to Pick **3** (optional live LLM Exp 5 re-measure) or Pick **4** (new product theme).
 

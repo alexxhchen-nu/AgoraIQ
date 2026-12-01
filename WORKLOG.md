@@ -497,3 +497,22 @@
   tests` clean, `tests/test_v040_workbench.py` passing (`6 passed, 4 skipped`),
   and 4-viewport `shoot.mjs` audit reporting 0 console errors and 0 horizontal
   overflow.
+
+---
+
+## 2026-12-01 — Spring Motion Tokens, Press Feedback & Reduced-Motion Guard (`oil-motion-effect`)
+
+- **Status**: `COMPLETED` (pushed to `origin/main`).
+- **Delivered**:
+  - Added `spring.mjs`-generated motion tokens (`--spring-snap`,
+    `--spring-glide`, `--ease-out`, `--ease-exit`) to
+    `src/agoraiq/web/static/tokens.css` and replaced default `ease` curves.
+  - Added `:active { transform: scale(0.97); }` spring press feedback across
+    primary buttons, sidebar tabs, theme/language toggles, and small actions,
+    plus GPU-only `transform`/`opacity` reveals for active panels and `<details>`
+    disclosures in `src/agoraiq/web/static/styles.css`.
+  - Added `@media (prefers-reduced-motion: reduce)` removing all transform
+    animations while preserving a light fade.
+- **Verify**: `motion_check.mjs --audit` passed with `0` errors on both
+  `1440×900` desktop and `390×844` mobile, `ruff check src tests` clean, and
+  `tests/test_v040_workbench.py` passing (`6 passed, 4 skipped`).

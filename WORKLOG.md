@@ -292,7 +292,7 @@
 
 ## 2026-12-01 — Plain-language README / handoff for fieldwork track
 
-- **Status**: `IN PROGRESS` on `cursor/readme-plain-language-7e5d`.
+- **Status**: `COMPLETED` (merged `#21` → `main` @ `826c7bd`).
 - **Delivered**: bilingual README section explaining *why* the v0.5.x
   fieldwork/privacy work exists, what users gain, and suggested next steps;
   HANDOVER rewritten in operator-facing language.

@@ -863,7 +863,7 @@ def test_warn_names_opt_in_adds_irb_warnings_without_rewrite(
     tmp_path: Path,
 ) -> None:
     """warn_names adds summary counts; sanitized_text stays unchanged."""
-    from agoraiq.pii import IngestOptions
+    from agoraiq.pii import IngestOptions, write_irb_name_candidates_jsonl
 
     doc = tmp_path / "hearing.txt"
     body = "Jordan Lee supports zoning. Email keep@example.com stays redacted."
@@ -881,6 +881,19 @@ def test_warn_names_opt_in_adds_irb_warnings_without_rewrite(
         == warned["records"][0]["sanitized_text"]
     )
     assert "[REDACTED_EMAIL]" in warned["records"][0]["sanitized_text"]
+    cand = write_irb_name_candidates_jsonl(
+        tmp_path / "out" / "irb_name_candidates.jsonl",
+        warned["irb_warnings"],
+    )
+    lines = [
+        line
+        for line in cand.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert lines
+    row = json.loads(lines[0])
+    assert row["sample"] == "Jordan Lee"
+    assert row["doc_id"]
 
 
 def test_warn_names_scan_overhead_within_budget(tmp_path: Path) -> None:

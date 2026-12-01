@@ -181,3 +181,13 @@
 - **Delivered**: expanded honorifics/denylist + `J. Last` pattern; ingest
   `irb_warnings.samples` / `by_doc`; CLI/API/Workbench status surfacing;
   still warn-only (no text rewrite).
+
+---
+
+## 2026-11-30 — v0.5.1 cut + IRB name candidates export
+
+- **Status**: `IN PROGRESS` on `cursor/v051-and-name-export-7e5d`.
+- **Delivered**:
+  1. Version bump to `0.5.1`.
+  2. `--warn-names` writes `irb_name_candidates.jsonl` (doc_id + sample rows)
+     via tools/CLI; sanitized text still untouched; `--redact-names` deferred.

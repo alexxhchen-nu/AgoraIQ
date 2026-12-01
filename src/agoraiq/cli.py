@@ -32,10 +32,18 @@ from agoraiq.models import (
     WorkflowStep,
 )
 from agoraiq.orchestrator import WorkflowOrchestrator
-from agoraiq.pii import ingest_and_redact_corpus, ingest_options_from_mapping
+from agoraiq.pii import (
+    ingest_and_redact_corpus,
+    ingest_options_from_mapping,
+    write_irb_name_candidates_jsonl,
+)
 from agoraiq.planner import WorkflowPlanner
 from agoraiq.storage import ProvenanceStorage
-from agoraiq.tools import ParameterizedWorkflowPlanner, execute_step_action
+from agoraiq.tools import (
+    ParameterizedWorkflowPlanner,
+    execute_step_action,
+    resolve_collision_safe_path,
+)
 from agoraiq.ui import TerminalUI
 from agoraiq.verifier import (
     verify_ablation_result,
@@ -196,7 +204,12 @@ WarnNamesOpt = Annotated[
 ]
 
 
-def _print_irb_warnings(ui: TerminalUI, warnings: dict[str, Any]) -> None:
+def _print_irb_warnings(
+    ui: TerminalUI,
+    warnings: dict[str, Any],
+    *,
+    candidates_path: Path | None = None,
+) -> None:
     """Print corpus-level IRB name warning counts and sample spans."""
     hits = int(warnings.get("person_name_like", 0))
     ui.console.print(
@@ -216,6 +229,20 @@ def _print_irb_warnings(ui: TerminalUI, warnings: dict[str, Any]) -> None:
             ui.console.print(
                 f"[dim]  · {doc_id}: {count} hit(s)[/dim]"
             )
+    if candidates_path is not None:
+        ui.console.print(
+            "[yellow]Candidates export:[/yellow] "
+            f"{candidates_path}"
+        )
+
+
+def _export_irb_candidates(
+    target_dir: Path, warnings: dict[str, Any]
+) -> Path:
+    """Write collision-safe ``irb_name_candidates.jsonl`` under output dir."""
+    out_dir = target_dir / "agoraiq_output"
+    dest = resolve_collision_safe_path(out_dir / "irb_name_candidates.jsonl")
+    return write_irb_name_candidates_jsonl(dest, warnings)
 
 
 def _parse_csv_tokens(raw: str) -> list[str]:
@@ -542,7 +569,12 @@ def code_cmd(
         if not ver.verified:
             raise typer.Exit(code=1)
         if "irb_warnings" in out:
-            _print_irb_warnings(ui, out["irb_warnings"])
+            cand = out.get("irb_name_candidates_path")
+            _print_irb_warnings(
+                ui,
+                out["irb_warnings"],
+                candidates_path=Path(cand) if cand else None,
+            )
         if "irr_report" in out:
             ui.show_irr_summary(IRRReport.model_validate(out["irr_report"]))
 
@@ -680,7 +712,12 @@ def eval_cmd(
             )
             records = ingested["records"]
             if "irb_warnings" in ingested:
-                _print_irb_warnings(ui, ingested["irb_warnings"])
+                cand = _export_irb_candidates(
+                    resolved_dir, ingested["irb_warnings"]
+                )
+                _print_irb_warnings(
+                    ui, ingested["irb_warnings"], candidates_path=cand
+                )
 
         if codebook is not None:
             cb = load_codebook(codebook)
@@ -805,7 +842,12 @@ def ablate_cmd(
             )
             records = ingested["records"]
             if "irb_warnings" in ingested:
-                _print_irb_warnings(ui, ingested["irb_warnings"])
+                cand = _export_irb_candidates(
+                    resolved_dir, ingested["irb_warnings"]
+                )
+                _print_irb_warnings(
+                    ui, ingested["irb_warnings"], candidates_path=cand
+                )
     except Exception as exc:
         ui.console.print(f"[bold red]Ablation failed:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc

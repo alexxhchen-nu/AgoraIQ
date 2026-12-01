@@ -905,3 +905,31 @@ def ingest_and_redact_corpus(
             "by_doc": irb_by_doc,
         }
     return payload
+
+
+def write_irb_name_candidates_jsonl(
+    destination: Path | str,
+    irb_warnings: dict[str, Any],
+) -> Path:
+    """Write per-sample IRB name candidates for offline adjudication.
+
+    Does not modify primary fieldwork files or sanitized corpus text. Each
+    JSONL row is one ``{doc_id, sample}`` candidate span.
+    """
+    out_path = Path(destination)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    rows: list[str] = []
+    for entry in irb_warnings.get("by_doc") or []:
+        doc_id = str(entry.get("doc_id", ""))
+        for sample in entry.get("samples") or []:
+            rows.append(
+                json.dumps(
+                    {"doc_id": doc_id, "sample": str(sample)},
+                    ensure_ascii=False,
+                )
+            )
+    out_path.write_text(
+        ("\n".join(rows) + ("\n" if rows else "")),
+        encoding="utf-8",
+    )
+    return out_path

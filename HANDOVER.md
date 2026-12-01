@@ -1,8 +1,8 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2` + Workbench IRB)
 
-- **Last Updated**: `2026-11-30T23:56:00-06:00`
+- **Last Updated**: `2026-12-01T00:00:00-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/workbench-irb-surface-7e5d` (off `main` @ `1a2c7de`)
+- **Branch / HEAD**: `cursor/workbench-irb-surface-7e5d` @ `5a879c2` (off `main` @ `1a2c7de`)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Current State

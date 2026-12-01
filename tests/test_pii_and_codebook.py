@@ -444,6 +444,7 @@ def test_structured_ingestion_redacts_all_fields_and_metadata_keys(
         "id": 1,
         "phone": 1,
         "handle": 3,
+        "name": 0,
     }
     assert res["total_redactions"] == 16
 
@@ -918,3 +919,62 @@ def test_warn_names_scan_overhead_within_budget(tmp_path: Path) -> None:
     warned = time.perf_counter() - t1
     # Cold-start noise: allow absolute slack on tiny corpora.
     assert warned <= max(baseline * 1.2, baseline + 0.5)
+
+
+def test_redact_names_opt_in_rewrites_after_pii(tmp_path: Path) -> None:
+    """redact_names replaces name spans; default ingest leaves them intact."""
+    from agoraiq.pii import IngestOptions, redact_person_names
+
+    doc = tmp_path / "hearing.txt"
+    body = "Jordan Lee supports zoning. Email keep@example.com stays redacted."
+    doc.write_text(body, encoding="utf-8")
+    baseline = ingest_and_redact_corpus(tmp_path)
+    redacted = ingest_and_redact_corpus(
+        tmp_path, options=IngestOptions(redact_names=True)
+    )
+    base_text = baseline["records"][0]["sanitized_text"]
+    red_text = redacted["records"][0]["sanitized_text"]
+    assert "Jordan Lee" in base_text
+    assert "Jordan Lee" not in red_text
+    assert "[REDACTED_NAME]" in red_text
+    assert "[REDACTED_EMAIL]" in red_text
+    assert redacted["redaction_breakdown"]["name"] >= 1
+    assert redacted["records"][0]["redaction_counts"]["name"] >= 1
+    assert "irb_warnings" not in redacted
+
+    rewritten, hits, samples = redact_person_names(
+        "Ms. Jordan Lee and Dr. Sam Park spoke."
+    )
+    assert hits >= 1
+    assert "[REDACTED_NAME]" in rewritten
+    assert samples
+
+
+def test_redact_names_with_warn_preserves_samples(tmp_path: Path) -> None:
+    """When both flags are on, warn samples come from pre-redact spans."""
+    from agoraiq.pii import IngestOptions
+
+    doc = tmp_path / "hearing.txt"
+    doc.write_text(
+        "Jordan Lee supports zoning near City Hall.\n",
+        encoding="utf-8",
+    )
+    both = ingest_and_redact_corpus(
+        tmp_path,
+        options=IngestOptions(warn_names=True, redact_names=True),
+    )
+    assert "Jordan Lee" not in both["records"][0]["sanitized_text"]
+    assert "[REDACTED_NAME]" in both["records"][0]["sanitized_text"]
+    assert "Jordan Lee" in both["irb_warnings"]["samples"]
+    assert both["irb_warnings"]["person_name_like"] >= 1
+
+
+def test_ingest_options_maps_redact_names() -> None:
+    """Mapping helper accepts redact_names independently of warn_names."""
+    from agoraiq.pii import ingest_options_from_mapping
+
+    opts = ingest_options_from_mapping({"redact_names": True})
+    assert opts.redact_names is True
+    assert opts.warn_names is False
+    default = ingest_options_from_mapping({})
+    assert default.redact_names is False

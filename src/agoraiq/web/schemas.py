@@ -35,6 +35,7 @@ class IngestDatasetRequest(BaseModel):
     id_column: str | None = None
     sanitize_html: bool = True
     warn_names: bool = False
+    redact_names: bool = False
 
 
 class IrbDocNameWarning(BaseModel):
@@ -46,7 +47,7 @@ class IrbDocNameWarning(BaseModel):
 
 
 class IrbWarningsPayload(BaseModel):
-    """Corpus-level IRB heuristic warnings (never rewrites sanitized text)."""
+    """Corpus-level IRB heuristic name warnings (opt-in ``warn_names``)."""
 
     person_name_like: int = Field(ge=0)
     samples: list[str] = Field(default_factory=list)
@@ -117,6 +118,7 @@ class RunRequest(BaseModel):
     id_column: str | None = None
     sanitize_html: bool = True
     warn_names: bool = False
+    redact_names: bool = False
 
 
 class SimulatePreviewRequest(BaseModel):

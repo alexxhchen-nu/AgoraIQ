@@ -112,6 +112,10 @@
               <input type="checkbox" id="run-warn-names" />
               <span>Warn names (IRB heuristic)</span>
             </label>
+            <label class="toggle-inline" title="Replace person-name-like spans with [REDACTED_NAME] after PII masking (false-positive risk; default off)">
+              <input type="checkbox" id="run-redact-names" />
+              <span>Redact names (opt-in)</span>
+            </label>
             <span class="status-line" id="run-status">Ready (deterministic offline default).</span>
           </div>
         </div>

@@ -191,3 +191,16 @@
   1. Version bump to `0.5.1`.
   2. `--warn-names` writes `irb_name_candidates.jsonl` (doc_id + sample rows)
      via tools/CLI; sanitized text still untouched; `--redact-names` deferred.
+
+---
+
+## 2026-11-30 — Opt-in `--redact-names` (PR-F direction 3)
+
+- **Status**: `IN PROGRESS` on `cursor/redact-names-opt-in-7e5d`.
+- **Delivered**:
+  1. `IngestOptions.redact_names` (default off) + `redact_person_names` /
+     `_apply_name_policy` after PII; warn samples collected before rewrite.
+  2. CLI `--redact-names`, API/schemas, Workbench `#run-redact-names`.
+  3. Bilingual README FP warning; plan F-dir3 checked off.
+- **Verification**: `ruff` clean; `node --check` on static JS; `CI=true pytest
+  --cov-fail-under=90` → **462 passed**, **13 skipped**, **~94%** coverage.

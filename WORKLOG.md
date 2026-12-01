@@ -407,8 +407,8 @@
 
 ## 2026-12-01 — README sync after Workbench UI polish
 
-- **Status**: `IN PR` (`cursor/readme-workbench-ui-7e5d`).
+- **Status**: `COMPLETED` (merged `#36` → `main` @ `9bd50b1`).
 - **Delivered**: Bilingual `README.md` / `README.zh-CN.md` — Studio
   active-only FLAGS + Export menu + by-doc IRB cues; plain-language next
   steps mark picks **1**/**2** done and point **4** at shipped `#32`/`#34`.
-- **Note**: docs-only; oil-suite install aborted / not committed.
+- **Note**: docs-only. Next: **3** or another **4** theme one-liner.

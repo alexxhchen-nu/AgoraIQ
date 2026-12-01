@@ -1,15 +1,15 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T11:18:30-06:00`
+- **Last Updated**: `2026-12-01T11:21:55-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/readme-workbench-ui-7e5d` (PR pending) off `main` @ `395d25e`
+- **Branch / HEAD**: `main` @ `9bd50b1`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
+- **CI**: `#36` green before merge
 
 ## 1. Next — operator pick (reply with a number)
 
-Picks **1**, **2**, Workbench wedge of **4**, and Studio **UI polish**
-(`#34`) are **done**. README bilingual sync for those cues is in flight on
-this branch. Choose the next track:
+Picks **1**, **2**, Workbench wedge of **4**, Studio **UI polish** (`#34`),
+and bilingual **README sync** (`#36`) are **done**. Choose the next track:
 
 | # | Next step | What it means | Needs |
 |---|-----------|---------------|-------|
@@ -20,18 +20,16 @@ this branch. Choose the next track:
 
 Reply **`3`** or another **`4 <theme>`** one-liner.
 
-**README sync (this branch):** Studio FLAGS / Export / by-doc IRB cues +
-mark picks **1**/**2** done in plain-language next-steps (`README.md` /
-`README.zh-CN.md`).
-
-**Workbench UI polish:** [`docs/designs/2026-12-01-workbench-ui-polish.md`](./docs/designs/2026-12-01-workbench-ui-polish.md).
+**Workbench UI polish:** active-only FLAGS chips; Export `<details>` menu;
+skip flat corpus samples when `by_doc` exists. Memo:
+[`docs/designs/2026-12-01-workbench-ui-polish.md`](./docs/designs/2026-12-01-workbench-ui-polish.md).
 
 **Agent skill stack:** under `/poteto-mode`, **gstack → Superpowers →
 Impeccable** (UI only). See `AGENTS.md` §4.
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#35`):
+Shipped on `main` (`#15`–`#36`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.
@@ -41,6 +39,7 @@ Shipped on `main` (`#15`–`#35`):
 - Fieldwork locator playbook + pick **1**/**2** ops reviews.
 - Workbench IRB panel: expandable **by-document** name samples.
 - Studio ledger: quieter FLAGS + collapsed Export menu (`#34`).
+- Operator READMEs synced with those Studio cues (`#36`).
 
 ## 3. Key Paths (maintainers)
 

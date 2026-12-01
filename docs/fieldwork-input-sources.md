@@ -18,26 +18,49 @@ dropped into a study directory.
 Built-in sets are curated **hearing / forum / housing-survey style** text
 (CC0-1.0). They are the right shape of *content*, not PDF packaging.
 
-## 2. Open government & open-data websites (primary PDF mines)
+## 2. How to locate the best sources (locator playbook)
 
-Best match for AgoraIQ’s themes (AI oversight, climate/grid, housing/zoning):
+Use this **order** for pick **2**. Catalogs below are feedstock; the win
+condition is a **local folder of downloadable PDFs** you can re-fetch.
+
+Design notes: [`docs/designs/2026-12-01-fieldwork-source-locators.md`](./designs/2026-12-01-fieldwork-source-locators.md)
+(from gstack `/office-hours` + landscape search, 2026-12-01).
+
+| Priority | Locator | What to grab | How |
+|----------|---------|--------------|-----|
+| **A** | Repo fixtures | Text + scan PDF | Copy `tests/fixtures/minimal_text.pdf` and `minimal_scan.pdf` |
+| **B** | City **Legistar** | **Agenda Packet** PDFs | Open `https://<city>.legistar.com/` → meeting calendar → Agenda Packet. Examples: [SF](https://sfgov.legistar.com/), [Milwaukee](https://milwaukee.legistar.com/), [Cincinnati](https://cincinnatioh.legistar.com/). NYC also publishes a [Legistar Web API](https://council.nyc.gov/legislation/api/) |
+| **C** | [GovInfo API](https://api.govinfo.gov/docs/) | Hearing / Record PDFs | Package summary → `download.pdfLink` ([API feature notes](https://www.govinfo.gov/features/api)). UI: [govinfo.gov](https://www.govinfo.gov) |
+| **D** | [Regulations.gov API](https://open.gsa.gov/api/regulationsgov/) | Docket + comment attachments | Prefer API document file links over browsing alone |
+| **E** | [OpenAlex](https://openalex.org) | OA scholarly PDFs (background only) | Filter `has_content.pdf:true` / OA status; see [fulltext](https://help.openalex.org/access/fulltext/) and [API recipes](https://help.openalex.org/how-to/api-recipes/). Not a substitute for council packets |
+| **F** | Firecrawl | Buried PDF URLs on open-gov hosts | Discover with gov-oriented search, then fetch; billable; respect ToS |
+
+**Suggested smoke folder (reproducible):**
+
+1. Copy both repo fixtures into `./smoke_pdfs/`.
+2. Add 2–3 Legistar **Agenda Packet** PDFs from one city council / planning
+   body (AI, housing, or climate agenda if available).
+3. Optionally add one GovInfo hearing PDF via `pdfLink`.
+4. Run `agora code --dir ./smoke_pdfs` with `[docs]` / `[docs-ocr]` as needed.
+
+## 3. Open government & open-data websites (catalog)
+
+Best match for AgoraIQ’s themes (AI oversight, climate/grid, housing/zoning).
+Prefer the **locator playbook** above when you only need a smoke corpus.
 
 | Site | Typical files | Notes |
 |------|---------------|-------|
-| [Regulations.gov](https://www.regulations.gov) | Rulemaking dockets, comment PDFs, attachments | US federal public comments |
-| [GovInfo](https://www.govinfo.gov) | Hearing transcripts, official publications (PDF) | US federal / congressional |
+| [Regulations.gov](https://www.regulations.gov) | Rulemaking dockets, comment PDFs, attachments | US federal public comments; API preferred |
+| [GovInfo](https://www.govinfo.gov) | Hearing transcripts, official publications (PDF) | US federal / congressional; API `pdfLink` |
 | [Congress.gov](https://www.congress.gov) | Hearing pages + linked PDFs | Policy deliberation text |
-| [Data.gov](https://www.data.gov) | Dataset catalogs; often links out to docs | Discovery hub |
-| City **Legistar** / City Clerk portals | Agendas, packets, minutes, attachments (PDF) | Search `“<city> Legistar”` |
+| [Data.gov](https://www.data.gov) | Dataset catalogs; often links out to docs | Discovery hub, not the PDF itself |
+| City **Legistar** / City Clerk portals | Agendas, packets, minutes, attachments (PDF) | Search `“<city> Legistar”`; grab Agenda Packet |
 | [NYC Open Data – Council Meetings](https://data.cityofnewyork.us/City-Government/City-Council-Meetings-1999-to-2024-/m48u-yjt8) | Meeting metadata → often links to packets | Urban governance |
 | State open-meeting portals (e.g. [Open DC](https://www.open-dc.gov/public-bodies/meetings), [RI Open Meetings](https://opengov.sos.ri.gov/openmeetings)) | Notices, agendas | Local public bodies |
 | Planning / zoning board sites | Housing & land-use hearing packets | Pairs with `civic_housing_survey` themes |
 | Utility / energy commission dockets | Grid & transition filings | Pairs with `climate_grid_forum` themes |
 
-**Suggested smoke folder:** 2–3 agenda/minutes PDFs from a city clerk site +
-copy `tests/fixtures/minimal_scan.pdf` to exercise OCR fallback.
-
-## 3. OpenAlex (open scholarly graph)
+## 4. OpenAlex (open scholarly graph)
 
 **Site:** [https://openalex.org](https://openalex.org)  
 **API:** [https://docs.openalex.org](https://docs.openalex.org)
@@ -60,7 +83,7 @@ concepts)—not a municipal hearing archive.
 4. Ingest with AgoraIQ as usual (`agora code --dir …` or Workbench). Respect
    each paper’s license; OpenAlex metadata ≠ blanket republication rights.
 
-## 4. Firecrawl (open web retrieval helper)
+## 5. Firecrawl (open web retrieval helper)
 
 **Site:** [https://www.firecrawl.dev](https://www.firecrawl.dev)  
 **Docs:** [https://docs.firecrawl.dev](https://docs.firecrawl.dev)
@@ -87,7 +110,7 @@ to AgoraIQ.
 site terms of use, robots/rate limits, and your IRB. Prefer government open
 portals over scraping paywalled or personal sites.
 
-## 5. How inputs land in AgoraIQ
+## 6. How inputs land in AgoraIQ
 
 Supported ingest shapes (primary files stay read-only):
 
@@ -103,7 +126,7 @@ agora code --dir ./smoke_pdfs --warn-names --offline
 
 Workbench: point a run at the same directory; check OCR / QUALITY / name flags.
 
-## 6. IRB & license checklist (short)
+## 7. IRB & license checklist (short)
 
 - Open government ≠ “do anything”: still review names and local rules.
 - Scholarly PDFs: check OA license before redistributing copies in a package.

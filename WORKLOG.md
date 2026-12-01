@@ -323,9 +323,21 @@
 
 ## 2026-12-01 — Skill stack order under poteto (gstack / Superpowers / Impeccable)
 
-- **Status**: `IN PROGRESS` on `cursor/skill-stack-order-7e5d`.
+- **Status**: `COMPLETED` (merged `#26` → `main` @ `8e3c488`).
 - **Delivered**: `AGENTS.md` §4 encodes phase order under `/poteto-mode`:
   **gstack** (plan / review / ship) → **Superpowers** (implement) →
   **Impeccable** (UI craft only). HANDOVER points maintainers at §4.
 - **Note**: docs-only. Chose AGENTS.md over a new skill because
   `writing-skills` routes project conventions to the instructions file.
+
+---
+
+## 2026-12-01 — Fieldwork source locators (gstack office-hours)
+
+- **Status**: `IN PROGRESS` on `cursor/fieldwork-source-locators-7e5d`.
+- **Delivered**: design memo
+  `docs/designs/2026-12-01-fieldwork-source-locators.md`; locator playbook
+  in `docs/fieldwork-input-sources.md` §2 (fixtures → Legistar Agenda Packet
+  → GovInfo `pdfLink` → Regulations.gov API → OpenAlex OA → Firecrawl).
+- **Note**: docs-only. Landscape via Firecrawl web search; operator pick
+  **2** next after merge.

@@ -1,29 +1,29 @@
-# AgoraIQ — Project Handoff Document (`v0.5.2`)
+# AgoraIQ — Project Handoff Document (`v0.5.2` + Workbench IRB)
 
-- **Last Updated**: `2026-11-30T23:50:30-06:00`
+- **Last Updated**: `2026-11-30T23:56:00-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` @ `479e862` (`v0.5.2`)
+- **Branch / HEAD**: `cursor/workbench-irb-surface-7e5d` (off `main` @ `1a2c7de`)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Current State
 
-- OCR / name-policy line **complete** on `main`:
-  `[docs]` / `[docs-ocr]`, `--warn-names`, candidates JSONL,
-  `--redact-names`, Workbench OCR FALLBACK badge.
-- Spot-check (local, America/Chicago session): warn+redact on a toy corpus
-  kept samples pre-rewrite, replaced names with `[REDACTED_NAME]`, preserved
-  email/phone redaction; CLI `agora code --warn-names --redact-names --offline`
-  wrote candidates + sanitized corpus as expected.
+- OCR / name-policy line **complete** on `main` through `v0.5.2`
+  (spot-check of warn+redact already recorded).
+- **This PR (theme B)**: Workbench IRB surface —
+  - Ingest writes `irb_ingest_meta.json` (warn/redact/OCR + warnings).
+  - `GET /api/runs` / run detail expose `irb_flags` + `irb_warnings`.
+  - Studio `#irb-panel-host` shows samples / by_doc; download
+    `/api/runs/{id}/artifacts/irb_name_candidates`.
+  - Ledger **Flags** column (WARN / REDACT / OCR / NAMES).
 
 ## 2. Next
 
-1. Operator picks next theme from
-   `docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md`
-   (**A** span grounding / **B** Workbench IRB / **C** dirty-corpus signals /
-   **D** live eval refresh). Suggested default: **B**.
+1. Merge this PR after CI green.
+2. Operator may pick remaining themes **A** / **C** / **D** from
+   `docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md`.
 
 ## 3. Key Paths
 
-- Name rewrite: `redact_person_names` in `src/agoraiq/pii.py`
-- OCR meta / badge: `docs_extract.extract_pdf_with_meta`, `#ocr-badge`
-- Next themes plan: `docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md`
+- Meta writer: ingest branch in `src/agoraiq/tools.py`
+- API: `_attach_irb_fields`, candidates download in `src/agoraiq/web/api.py`
+- UI: `#irb-panel-host`, `renderIrbPanel` / `renderIrbFlagsCell` in `app.js`

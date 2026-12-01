@@ -429,12 +429,31 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             )
             write_irb_name_candidates_jsonl(candidates_path, irb_warnings)
             summary += f"; candidates -> {candidates_path.name}"
+        meta = {
+            "warn_names": bool(step.parameters.get("warn_names", False)),
+            "redact_names": bool(step.parameters.get("redact_names", False)),
+            "ocr_fallback": ocr_fallback,
+            "irb_warnings": irb_warnings,
+            "irb_name_candidates_path": (
+                str(candidates_path) if candidates_path is not None else None
+            ),
+            "document_count": ingested["document_count"],
+            "total_redactions": ingested["total_redactions"],
+        }
+        meta_path = resolve_collision_safe_path(
+            out_dir / "irb_ingest_meta.json"
+        )
+        meta_path.write_text(
+            json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
         payload: dict[str, Any] = {
             "sanitized_corpus_path": str(corpus_path),
             "document_count": ingested["document_count"],
             "total_redactions": ingested["total_redactions"],
             "summary": summary,
             "ocr_fallback": ocr_fallback,
+            "irb_ingest_meta_path": str(meta_path),
         }
         if irb_warnings is not None:
             payload["irb_warnings"] = irb_warnings

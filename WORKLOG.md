@@ -221,7 +221,7 @@
 
 ## 2026-11-30 — Spot-check redact-names + next-theme plan
 
-- **Status**: `IN PROGRESS` on `cursor/v052-handoff-next-plan-7e5d`.
+- **Status**: `COMPLETED` (merged `#14`).
 - **Spot-check** (`/tmp/agoraiq_spot_redact`):
   1. `--warn-names` alone: samples include `Jordan Lee` / `Dr. Ada Lovelace`;
      text unchanged.
@@ -231,3 +231,15 @@
 - **Next**: draft plan
   `docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md`
   (themes A–D; suggested default B).
+
+---
+
+## 2026-11-30 — Workbench IRB surface (theme B)
+
+- **Status**: `IN PROGRESS` on `cursor/workbench-irb-surface-7e5d`.
+- **Delivered**:
+  1. Ingest writes `irb_ingest_meta.json`; API attaches `irb_warnings` /
+     `irb_flags`; candidates download endpoint.
+  2. Studio `#irb-panel-host` + ledger Flags chips; verify skill recipe update.
+- **Verification**: `ruff` / `node --check` clean; `CI=true pytest
+  --cov-fail-under=90` → **464 passed**, **13 skipped**, **~95%** coverage.

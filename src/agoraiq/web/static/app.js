@@ -345,6 +345,101 @@
     renderDatasetPreview(datasets[0]);
   }
 
+  function renderIrbFlagsCell(flags) {
+    var td = mkEl("td", "mono-wrap");
+    var f = flags || {};
+    function chip(label, on) {
+      var el = mkEl("span", "flag-chip" + (on ? " on" : ""), label);
+      td.appendChild(el);
+    }
+    chip("WARN", !!f.warn_names);
+    chip("REDACT", !!f.redact_names);
+    chip(
+      "OCR" + (f.ocr_count ? " " + f.ocr_count : ""),
+      Number(f.ocr_count) > 0
+    );
+    if (Number(f.name_hits) > 0) {
+      chip("NAMES " + f.name_hits, true);
+    }
+    return td;
+  }
+
+  function renderIrbPanel(run) {
+    var host = document.getElementById("irb-panel-host");
+    if (!host) return;
+    clearEl(host);
+    var warnings = run && run.irb_warnings;
+    var flags = (run && run.irb_flags) || {};
+    var hasWarn = !!(warnings && Number(warnings.person_name_like) > 0);
+    var hasFlags =
+      !!flags.warn_names ||
+      !!flags.redact_names ||
+      Number(flags.ocr_count) > 0;
+    if (!run || (!hasWarn && !hasFlags)) {
+      host.className = "irb-panel empty-state";
+      host.textContent =
+        "IRB name warnings appear here after a run with Warn names enabled.";
+      return;
+    }
+    host.className = "irb-panel";
+    host.appendChild(mkEl("div", "irb-panel-title", "IRB ingest summary"));
+    var metaBits = [];
+    if (flags.warn_names) metaBits.push("warn-names on");
+    if (flags.redact_names) metaBits.push("redact-names on");
+    if (Number(flags.ocr_count) > 0) {
+      metaBits.push("OCR fallback: " + flags.ocr_count + " PDF(s)");
+    }
+    if (hasWarn) {
+      metaBits.push(
+        "person-name-like hits: " + warnings.person_name_like
+      );
+    }
+    host.appendChild(
+      mkEl("div", "irb-panel-meta", metaBits.join(" · ") || "No IRB flags")
+    );
+
+    if (hasWarn && Array.isArray(warnings.samples) && warnings.samples.length) {
+      host.appendChild(mkEl("div", "irb-panel-meta", "Sample spans"));
+      var ul = mkEl("ul", "irb-sample-list");
+      warnings.samples.slice(0, 12).forEach(function (sample) {
+        ul.appendChild(mkEl("li", "mono-wrap", sample));
+      });
+      host.appendChild(ul);
+    }
+
+    if (hasWarn && Array.isArray(warnings.by_doc) && warnings.by_doc.length) {
+      host.appendChild(mkEl("div", "irb-panel-meta", "By document"));
+      var docUl = mkEl("ul", "irb-doc-list");
+      warnings.by_doc.slice(0, 8).forEach(function (entry) {
+        var label =
+          (entry.doc_id || "?") +
+          ": " +
+          (entry.count || 0) +
+          " hit(s)";
+        if (Array.isArray(entry.samples) && entry.samples.length) {
+          label += " — " + entry.samples.slice(0, 3).join(", ");
+        }
+        docUl.appendChild(mkEl("li", "mono-wrap", label));
+      });
+      host.appendChild(docUl);
+    }
+
+    var actions = mkEl("div", "actions-row");
+    if (flags.has_candidates || run.irb_name_candidates_path) {
+      var a = mkEl("a", "btn-sm btn-sm-accent", "Download name candidates");
+      a.href =
+        "/api/runs/" +
+        encodeURIComponent(run.run_id) +
+        "/artifacts/irb_name_candidates";
+      a.target = "_blank";
+      a.rel = "noopener";
+      actions.appendChild(a);
+    }
+    if (actions.childNodes.length) {
+      host.appendChild(actions);
+    }
+  }
+
   function renderRunsTable(runs) {
     var countEl = document.getElementById("runs-count-label");
     if (countEl) countEl.textContent = String(runs.length);
@@ -364,6 +459,7 @@
       "Run ID & Lineage",
       "Goal",
       "Status",
+      "Flags",
       "Topology",
       "Cohen's \u03ba",
       "\u0394Pol.",
@@ -388,6 +484,7 @@
 
       tr.appendChild(mkEl("td", "mono-wrap", r.goal || "\u2014"));
       tr.appendChild(mkEl("td", "", r.status));
+      tr.appendChild(renderIrbFlagsCell(r.irb_flags));
       tr.appendChild(mkEl("td", "", r.topology));
       tr.appendChild(mkEl("td", "", fmtNum(r.cohens_kappa, 3)));
       tr.appendChild(mkEl("td", "", fmtSigned(r.delta_polarization, 4)));
@@ -1275,6 +1372,7 @@
 
     updateTopbarActiveRun(run);
     updateOcrBadge(run);
+    renderIrbPanel(run);
     populateRunSelects(state.runs);
     renderRunsTable(state.runs);
 
@@ -1321,6 +1419,7 @@
       state.activeRun = null;
       updateTopbarActiveRun(null);
       updateOcrBadge(null);
+      renderIrbPanel(null);
       renderNetworkView(null);
       renderAdjudicationView(null, []);
     }
@@ -1391,6 +1490,7 @@
             }
           }
           updateOcrBadge(res);
+          renderIrbPanel(res);
           await refreshRunsOnly();
           await selectRun(res.run_id);
         } catch (err) {

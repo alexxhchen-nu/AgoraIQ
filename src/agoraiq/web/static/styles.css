@@ -252,6 +252,66 @@ table.data-table tr.row-selected td {
   font-weight: 600;
 }
 
+/* IRB warnings panel (Studio) */
+.irb-panel {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: left;
+}
+
+.irb-panel.empty-state {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.irb-panel-title {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.irb-panel-meta {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.irb-sample-list,
+.irb-doc-list {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.irb-sample-list li,
+.irb-doc-list li {
+  margin-bottom: 2px;
+}
+
+.flag-chip {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  padding: 1px 6px;
+  margin: 1px 3px 1px 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  background: transparent;
+}
+
+.flag-chip.on {
+  color: var(--ink);
+  border-color: var(--ink-muted);
+}
+
 /* Dataset preview card */
 .dataset-preview {
   margin-top: 12px;

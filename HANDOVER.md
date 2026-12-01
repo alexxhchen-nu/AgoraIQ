@@ -1,8 +1,8 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T09:54:43-06:00`
+- **Last Updated**: `2026-12-01T09:59:10-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/fieldwork-sources-docs-7e5d` (off `main` @ `c7795e1`)
+- **Branch / HEAD**: `main` @ `78a5283`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Next — operator pick (reply with a number)
@@ -25,7 +25,7 @@ and **Firecrawl** (fetch helper) are documented in
 
 ## 2. Current State (plain language)
 
-Shipped on `main` (`#15`–`#23`):
+Shipped on `main` (`#15`–`#24`):
 
 - Messier fieldwork ingest (PDF/DOCX, optional scan OCR) without touching originals.
 - Preview or optionally replace person-name-like spans for IRB review.
@@ -33,7 +33,7 @@ Shipped on `main` (`#15`–`#23`):
 - Warn-only cues for empty / garbled / weak-extract documents.
 - Offline coding benchmarks re-checked (unchanged).
 - Bilingual README + next picks **1–4** in handoff.
-- **This PR:** fieldwork input sources guide (gov sites + OpenAlex + Firecrawl).
+- Fieldwork input sources guide (gov sites + OpenAlex + Firecrawl) — `#24`.
 
 ## 3. Key Paths (maintainers)
 

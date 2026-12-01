@@ -22,14 +22,7 @@
         >OCR FALLBACK</span>
       </div>
       <div class="topbar-right">
-        <div class="kpi-strip">
-          <span>Workspace: <strong id="workspace-label" class="mono-wrap">loading...</strong></span>
-          <span>LLM: <strong id="llm-key-label">checking...</strong></span>
-          <span>Runs: <strong id="runs-count-label">0</strong></span>
-          <span>Active: <strong id="active-run-label">none</strong></span>
-          <span>&kappa;: <strong id="topbar-kappa-label">&mdash;</strong></span>
-          <span>&Delta;Pol: <strong id="topbar-delta-label">&mdash;</strong></span>
-        </div>
+        <span class="tag tag-meta" id="active-run-chip">Run <strong id="active-run-label">none</strong></span>
         <button
           type="button"
           class="theme-toggle-btn"
@@ -55,24 +48,43 @@
     </nav>
 
     <!-- View 1: Studio & Runner -->
-    <section id="tab-studio" data-panel="studio" class="panel active" role="tabpanel">
-      <div class="grid-2">
+    <section id="tab-studio" data-panel="studio" class="panel active studio-stack" role="tabpanel">
+      <div id="studio-results" class="studio-results">
         <div class="card-box">
-          <div class="eyebrow">Empirical Corpus Catalog</div>
-          <h2 class="panel-title">Built-In Empirical CSS Datasets</h2>
+          <div class="section-head">
+            <h2 class="panel-title">Provenance ledger</h2>
+            <div class="studio-meta">
+              <span>Workspace <strong id="workspace-label" class="mono-wrap">loading...</strong></span>
+              <span>LLM <strong id="llm-key-label">checking...</strong></span>
+              <span>Runs <strong id="runs-count-label">0</strong></span>
+            </div>
+          </div>
+          <div id="runs-table-host" class="empty-state">No runs recorded yet.</div>
+          <div
+            id="irb-panel-host"
+            class="irb-panel empty-state section-gap"
+            aria-live="polite"
+          >IRB name warnings appear here after a run with Warn names enabled.</div>
+        </div>
+      </div>
+
+      <details id="studio-setup" class="studio-setup" open>
+        <summary class="panel-title">Study setup</summary>
+        <div class="grid-2 section-gap">
+        <div class="card-box datasets-card">
+          <h2 class="panel-title">Datasets</h2>
           <div id="datasets-table-host" class="empty-state">Loading datasets...</div>
           <div id="dataset-preview-host" class="dataset-preview empty-state">Select a dataset row to inspect its domain, groups, and codebook schema.</div>
         </div>
 
-        <div class="card-box">
-          <div class="eyebrow">Deterministic 5-Stage Pipeline</div>
-          <h2 class="panel-title">Run Full Empirical-to-Simulation Study</h2>
+        <div class="card-box run-card">
+          <h2 class="panel-title">Run a study</h2>
           <div class="form-grid">
             <label class="field field-wide">
               Research Goal
               <input id="run-goal" type="text" value="Workbench pipeline study" />
             </label>
-            <label class="field">
+            <label class="field field-wide">
               Dataset
               <select id="run-dataset"></select>
             </label>
@@ -112,31 +124,25 @@
               <input id="run-seed" type="number" value="42" />
             </label>
           </div>
-          <div class="actions-row">
-            <button type="button" class="primary-btn" id="launch-run-btn">Execute Verified Pipeline</button>
-            <label class="toggle-inline" title="Count person-name-like spans and list samples; does not rewrite sanitized text">
-              <input type="checkbox" id="run-warn-names" />
-              <span>Warn names (IRB heuristic)</span>
-            </label>
-            <label class="toggle-inline" title="Replace person-name-like spans with [REDACTED_NAME] after PII masking (false-positive risk; default off)">
-              <input type="checkbox" id="run-redact-names" />
-              <span>Redact names (opt-in)</span>
-            </label>
-            <span class="status-line" id="run-status">Ready (deterministic offline default).</span>
+          <div class="run-actions">
+            <div class="actions-row run-launch">
+              <button type="button" class="primary-btn" id="launch-run-btn">Execute Verified Pipeline</button>
+            </div>
+            <div class="run-options">
+              <label class="toggle-inline" title="Count person-name-like spans and list samples; does not rewrite sanitized text">
+                <input type="checkbox" id="run-warn-names" />
+                <span>Warn names (IRB heuristic)</span>
+              </label>
+              <label class="toggle-inline" title="Replace person-name-like spans with [REDACTED_NAME] after PII masking (false-positive risk; default off)">
+                <input type="checkbox" id="run-redact-names" />
+                <span>Redact names (opt-in)</span>
+              </label>
+            </div>
           </div>
-          <div
-            id="irb-panel-host"
-            class="irb-panel empty-state"
-            aria-live="polite"
-          >IRB name warnings appear here after a run with Warn names enabled.</div>
+          <span class="status-line" id="run-status">Ready (deterministic offline default).</span>
         </div>
-      </div>
-
-      <div class="card-box">
-        <div class="eyebrow">Immutable SQLite Provenance</div>
-        <h2 class="panel-title">Provenance Run Ledger</h2>
-        <div id="runs-table-host" class="empty-state">No runs recorded yet.</div>
-      </div>
+        </div>
+      </details>
     </section>
 
     <!-- View 2: Twin-World Observatory & Live Counterfactual Parameter Sandbox -->

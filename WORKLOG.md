@@ -405,6 +405,27 @@
 
 ---
 
+## 2026-12-01 — Studio tidy (Oil UI Pro + Uizze)
+
+- **Status**: `IN PR` (`cursor/workbench-oil-pro-studio-8454`).
+- **Intent**: tidy Studio only. Warm Editorial Lab tokens stay.
+- **Reference**: Uizze closest screens were yr.no’s forecast table and
+  Appwrite’s member table (one identity row, one primary action, table
+  first when data exists). No direct research-workbench match.
+- **Delivered**: compact top bar (name, version, active run, theme);
+  workspace / LLM / run count on the ledger; Studio eyebrows removed;
+  pipeline button on its own row with name toggles below; setup open
+  and first when there are no runs, ledger + IRB first and setup
+  collapsed after the first run; narrow screens pin the run action.
+- **Verify**: `ruff` clean; `469 passed / 20 skipped`, coverage
+  **93.81%**; `node --check app.js`; live `agora serve` screenshots at
+  1440×900 and 390×844, empty and after one offline run. Independent
+  visual review found no task blocker. Pre-existing 13.5px inputs and
+  10px flag chips left as-is.
+- **Memo**: `docs/designs/2026-12-01-studio-oil-pro-tidy.md`.
+
+---
+
 ## 2026-12-01 — README sync after Workbench UI polish
 
 - **Status**: `IN PR` (`cursor/readme-workbench-ui-7e5d`).

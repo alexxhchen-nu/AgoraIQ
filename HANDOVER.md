@@ -1,8 +1,8 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T11:18:30-06:00`
+- **Last Updated**: `2026-12-01T11:35:00-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `cursor/readme-workbench-ui-7e5d` (PR pending) off `main` @ `395d25e`
+- **Branch / HEAD**: `cursor/workbench-oil-pro-studio-8454` off `main` @ `9bd50b1`
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
 
 ## 1. Next — operator pick (reply with a number)
@@ -20,9 +20,12 @@ this branch. Choose the next track:
 
 Reply **`3`** or another **`4 <theme>`** one-liner.
 
-**README sync (this branch):** Studio FLAGS / Export / by-doc IRB cues +
-mark picks **1**/**2** done in plain-language next-steps (`README.md` /
-`README.zh-CN.md`).
+**Studio tidy (this branch):** compact top bar, one title per Studio
+card, run button on its own row, ledger first after a run. Memo:
+[`docs/designs/2026-12-01-studio-oil-pro-tidy.md`](./docs/designs/2026-12-01-studio-oil-pro-tidy.md).
+
+**README sync:** Studio FLAGS / Export / by-doc IRB cues live on
+`cursor/readme-workbench-ui-7e5d` (not this branch).
 
 **Workbench UI polish:** [`docs/designs/2026-12-01-workbench-ui-polish.md`](./docs/designs/2026-12-01-workbench-ui-polish.md).
 

@@ -495,9 +495,24 @@
     }
   }
 
+  function syncStudioLayout(runs) {
+    var stack = document.getElementById("tab-studio");
+    var setup = document.getElementById("studio-setup");
+    if (!stack || !setup) return;
+    var has = !!(runs && runs.length);
+    var was = stack.classList.contains("studio-has-runs");
+    stack.classList.toggle("studio-has-runs", has);
+    if (!has) {
+      setup.setAttribute("open", "");
+      return;
+    }
+    if (!was) setup.removeAttribute("open");
+  }
+
   function renderRunsTable(runs) {
     var countEl = document.getElementById("runs-count-label");
     if (countEl) countEl.textContent = String(runs.length);
+    syncStudioLayout(runs);
     var host = document.getElementById("runs-table-host");
     if (!host) return;
     clearEl(host);
@@ -1510,6 +1525,10 @@
     if (launchBtn) {
       launchBtn.addEventListener("click", async function () {
         var st = document.getElementById("run-status");
+        var label = launchBtn.textContent;
+        launchBtn.disabled = true;
+        launchBtn.setAttribute("aria-busy", "true");
+        launchBtn.textContent = "Running pipeline...";
         if (st) st.textContent = "Running verified 5-stage pipeline...";
         try {
           var goalEl = document.getElementById("run-goal");
@@ -1557,6 +1576,10 @@
           await selectRun(res.run_id);
         } catch (err) {
           if (st) st.textContent = "Error: " + err.message;
+        } finally {
+          launchBtn.disabled = false;
+          launchBtn.removeAttribute("aria-busy");
+          launchBtn.textContent = label;
         }
       });
     }

@@ -407,7 +407,7 @@
 
 ## 2026-12-01 — Studio tidy (Oil UI Pro + Uizze)
 
-- **Status**: `IN PR` (`cursor/workbench-oil-pro-studio-8454`).
+- **Status**: `COMPLETED` (merged `#39` → `main` @ `b2711a4`).
 - **Intent**: tidy Studio only. Warm Editorial Lab tokens stay.
 - **Reference**: Uizze closest screens were yr.no’s forecast table and
   Appwrite’s member table (one identity row, one primary action, table
@@ -426,9 +426,20 @@
   visual review found no task blocker. Pre-existing 13.5px inputs and
   10px flag chips left as-is.
 - **Memo**: `docs/designs/2026-12-01-studio-oil-pro-tidy.md`.
-- **CI**: mobile overflow test expected the raw method ids in the
-  preview cards. It now checks the ids on the controls and the readable
-  names on the cards.
+- **CI**: `#39` green. The mobile overflow test checks method ids on
+  the controls and readable names on the preview cards.
+- **Still open**: Observatory, Lab, and Adjudication menus clip the
+  dataset id and method names. Then 13.5px inputs and 10px flag chips.
+  Next edit branches from `main`.
+
+---
+
+## 2026-12-01 — Handoff pointer after Studio tidy
+
+- **Status**: `IN PR` (`cursor/handoff-after-studio-8454`).
+- **Delivered**: `HANDOVER.md` points at `main` @ `b2711a4`. Active
+  track stays the Oil Pro Studio UI. Picks **3** and **4** wait.
+- **Note**: docs-only.
 
 ---
 

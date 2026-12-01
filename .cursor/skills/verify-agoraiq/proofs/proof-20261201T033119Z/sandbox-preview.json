@@ -1,0 +1,494 @@
+{
+  "body": {
+    "agent_count": 14,
+    "baseline_trajectory": [
+      {
+        "active_edges": 28,
+        "consensus_clusters": 4,
+        "mean_opinion": 0.0904,
+        "opinion_std": 0.5996,
+        "polarization_index": 0.8185,
+        "tick": 0
+      },
+      {
+        "active_edges": 29,
+        "consensus_clusters": 4,
+        "mean_opinion": 0.0884,
+        "opinion_std": 0.5942,
+        "polarization_index": 0.8008,
+        "tick": 1
+      },
+      {
+        "active_edges": 29,
+        "consensus_clusters": 4,
+        "mean_opinion": 0.0843,
+        "opinion_std": 0.5901,
+        "polarization_index": 0.7951,
+        "tick": 2
+      },
+      {
+        "active_edges": 29,
+        "consensus_clusters": 4,
+        "mean_opinion": 0.0802,
+        "opinion_std": 0.5872,
+        "polarization_index": 0.7912,
+        "tick": 3
+      },
+      {
+        "active_edges": 29,
+        "consensus_clusters": 4,
+        "mean_opinion": 0.0764,
+        "opinion_std": 0.5852,
+        "polarization_index": 0.7885,
+        "tick": 4
+      },
+      {
+        "active_edges": 29,
+        "consensus_clusters": 4,
+        "mean_opinion": 0.0746,
+        "opinion_std": 0.5811,
+        "polarization_index": 0.7822,
+        "tick": 5
+      },
+      {
+        "active_edges": 30,
+        "consensus_clusters": 4,
+        "mean_opinion": 0.0728,
+        "opinion_std": 0.5776,
+        "polarization_index": 0.777,
+        "tick": 6
+      },
+      {
+        "active_edges": 32,
+        "consensus_clusters": 3,
+        "mean_opinion": 0.0693,
+        "opinion_std": 0.5755,
+        "polarization_index": 0.7744,
+        "tick": 7
+      },
+      {
+        "active_edges": 33,
+        "consensus_clusters": 2,
+        "mean_opinion": 0.0636,
+        "opinion_std": 0.5752,
+        "polarization_index": 0.776,
+        "tick": 8
+      }
+    ],
+    "counterfactual_trajectory": [
+      {
+        "active_edges": 28,
+        "consensus_clusters": 4,
+        "mean_opinion": 0.0904,
+        "opinion_std": 0.5996,
+        "polarization_index": 0.8185,
+        "tick": 0
+      },
+      {
+        "active_edges": 29,
+        "consensus_clusters": 4,
+        "mean_opinion": 0.0884,
+        "opinion_std": 0.5942,
+        "polarization_index": 0.8008,
+        "tick": 1
+      },
+      {
+        "active_edges": 37,
+        "consensus_clusters": 2,
+        "mean_opinion": 0.1685,
+        "opinion_std": 0.4615,
+        "polarization_index": 0.5883,
+        "tick": 2
+      },
+      {
+        "active_edges": 37,
+        "consensus_clusters": 2,
+        "mean_opinion": 0.1679,
+        "opinion_std": 0.447,
+        "polarization_index": 0.5663,
+        "tick": 3
+      },
+      {
+        "active_edges": 37,
+        "consensus_clusters": 2,
+        "mean_opinion": 0.168,
+        "opinion_std": 0.4371,
+        "polarization_index": 0.5565,
+        "tick": 4
+      },
+      {
+        "active_edges": 37,
+        "consensus_clusters": 2,
+        "mean_opinion": 0.1681,
+        "opinion_std": 0.4311,
+        "polarization_index": 0.5489,
+        "tick": 5
+      },
+      {
+        "active_edges": 37,
+        "consensus_clusters": 2,
+        "mean_opinion": 0.168,
+        "opinion_std": 0.4274,
+        "polarization_index": 0.5444,
+        "tick": 6
+      },
+      {
+        "active_edges": 37,
+        "consensus_clusters": 2,
+        "mean_opinion": 0.1679,
+        "opinion_std": 0.4252,
+        "polarization_index": 0.5417,
+        "tick": 7
+      },
+      {
+        "active_edges": 37,
+        "consensus_clusters": 2,
+        "mean_opinion": 0.1678,
+        "opinion_std": 0.4239,
+        "polarization_index": 0.54,
+        "tick": 8
+      }
+    ],
+    "deliberation": {
+      "baseline_frame_counts": {
+        "CIVIC_DELIBERATION": 6,
+        "COLLECTIVE_EQUITY": 2,
+        "ECON_PRECARITY": 2,
+        "ELITE_SKEPTICISM": 2,
+        "INST_TRUST": 6,
+        "TECH_OPTIMISM": 6
+      },
+      "counterfactual_frame_counts": {
+        "CIVIC_DELIBERATION": 8,
+        "COLLECTIVE_EQUITY": 4,
+        "ECON_PRECARITY": 3,
+        "ELITE_SKEPTICISM": 4,
+        "INST_TRUST": 8,
+        "TECH_OPTIMISM": 2
+      },
+      "delta_frame_salience": {
+        "CIVIC_DELIBERATION": 2,
+        "COLLECTIVE_EQUITY": 2,
+        "ECON_PRECARITY": 1,
+        "ELITE_SKEPTICISM": 2,
+        "INST_TRUST": 2,
+        "TECH_OPTIMISM": -4
+      },
+      "milestone_ticks": [
+        0,
+        2,
+        8
+      ],
+      "turns": [
+        {
+          "agent_id": "agent_02",
+          "anchored_quote": "Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk jobs.",
+          "bounded_confidence": 0.314,
+          "opinion": -0.96,
+          "persona_label": "Skeptic Actor (mai_02)",
+          "primary_frame": "ECON_PRECARITY",
+          "source_doc_id": "mai_02",
+          "tick": 0,
+          "utterance": "Reflecting \"Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk j...\", unchecked corporate monopolies and automation layoffs deepen everyday economic precarity.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_13",
+          "anchored_quote": "We cannot trust opaque scoring rules imposed without democratic deliberation.",
+          "bounded_confidence": 0.6115,
+          "opinion": -0.1099,
+          "persona_label": "Ambivalent Actor (mai_13)",
+          "primary_frame": "CIVIC_DELIBERATION",
+          "source_doc_id": "mai_13",
+          "tick": 0,
+          "utterance": "Weighing \"We cannot trust opaque scoring rules imposed without democratic deliberation.\", communities need both scientific innovation and equitable worker protection.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_07",
+          "anchored_quote": "Routine third-party audits and clear institutional accountability can coexist with scientific innovation.",
+          "bounded_confidence": 0.4658,
+          "opinion": 0.5264,
+          "persona_label": "Reformist Actor (mai_07)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_07",
+          "tick": 0,
+          "utterance": "Grounded in \"Routine third-party audits and clear institutional accountability can coexist with scientific in...\", transparent public oversight and participatory citizen assemblies are essential for trust.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_01",
+          "anchored_quote": "Transparent governance restores institutional trust among taxpayers.",
+          "bounded_confidence": 0.3315,
+          "opinion": 0.91,
+          "persona_label": "Reformist Actor (mai_01)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_01",
+          "tick": 0,
+          "utterance": "Grounded in \"Transparent governance restores institutional trust among taxpayers.\", transparent public oversight and participatory citizen assemblies are essential for trust.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_02",
+          "anchored_quote": "Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk jobs.",
+          "bounded_confidence": 0.314,
+          "opinion": -0.96,
+          "persona_label": "Skeptic Actor (mai_02)",
+          "primary_frame": "ECON_PRECARITY",
+          "source_doc_id": "mai_02",
+          "tick": 0,
+          "utterance": "Reflecting \"Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk j...\", unchecked corporate monopolies and automation layoffs deepen everyday economic precarity.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_13",
+          "anchored_quote": "We cannot trust opaque scoring rules imposed without democratic deliberation.",
+          "bounded_confidence": 0.6115,
+          "opinion": -0.1099,
+          "persona_label": "Ambivalent Actor (mai_13)",
+          "primary_frame": "CIVIC_DELIBERATION",
+          "source_doc_id": "mai_13",
+          "tick": 0,
+          "utterance": "Weighing \"We cannot trust opaque scoring rules imposed without democratic deliberation.\", communities need both scientific innovation and equitable worker protection.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_07",
+          "anchored_quote": "Routine third-party audits and clear institutional accountability can coexist with scientific innovation.",
+          "bounded_confidence": 0.4658,
+          "opinion": 0.5264,
+          "persona_label": "Reformist Actor (mai_07)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_07",
+          "tick": 0,
+          "utterance": "Grounded in \"Routine third-party audits and clear institutional accountability can coexist with scientific in...\", transparent public oversight and participatory citizen assemblies are essential for trust.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_01",
+          "anchored_quote": "Transparent governance restores institutional trust among taxpayers.",
+          "bounded_confidence": 0.3315,
+          "opinion": 0.91,
+          "persona_label": "Reformist Actor (mai_01)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_01",
+          "tick": 0,
+          "utterance": "Grounded in \"Transparent governance restores institutional trust among taxpayers.\", transparent public oversight and participatory citizen assemblies are essential for trust.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_02",
+          "anchored_quote": "Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk jobs.",
+          "bounded_confidence": 0.314,
+          "opinion": -0.905,
+          "persona_label": "Skeptic Actor (mai_02)",
+          "primary_frame": "ECON_PRECARITY",
+          "source_doc_id": "mai_02",
+          "tick": 2,
+          "utterance": "Inside isolated networks (\u03b5=0.31), peers reinforce our warning from \"Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk j...\": opaque elite mandates and automation layoffs remain unaddressed.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_13",
+          "anchored_quote": "We cannot trust opaque scoring rules imposed without democratic deliberation.",
+          "bounded_confidence": 0.6115,
+          "opinion": -0.1008,
+          "persona_label": "Ambivalent Actor (mai_13)",
+          "primary_frame": "CIVIC_DELIBERATION",
+          "source_doc_id": "mai_13",
+          "tick": 2,
+          "utterance": "At tick 2 (\u03b5=0.61), \"We cannot trust opaque scoring rules imposed without democratic deliberation.\" underscores persistent divide between efficiency goals and distributive justice.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_07",
+          "anchored_quote": "Routine third-party audits and clear institutional accountability can coexist with scientific innovation.",
+          "bounded_confidence": 0.4658,
+          "opinion": 0.5645,
+          "persona_label": "Reformist Actor (mai_07)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_07",
+          "tick": 2,
+          "utterance": "Within like-minded ties (\u03b5=0.47), we reiterate \"Routine third-party audits and clear institutional accountability can coexist with scientific in...\": institutional governance and innovation cannot advance without cross-community dialogue.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_01",
+          "anchored_quote": "Transparent governance restores institutional trust among taxpayers.",
+          "bounded_confidence": 0.3315,
+          "opinion": 0.7916,
+          "persona_label": "Reformist Actor (mai_01)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_01",
+          "tick": 2,
+          "utterance": "Within like-minded ties (\u03b5=0.33), we reiterate \"Transparent governance restores institutional trust among taxpayers.\": institutional governance and innovation cannot advance without cross-community dialogue.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_02",
+          "anchored_quote": "Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk jobs.",
+          "bounded_confidence": 0.614,
+          "opinion": -0.5786,
+          "persona_label": "Skeptic Actor (mai_02)",
+          "primary_frame": "ECON_PRECARITY",
+          "source_doc_id": "mai_02",
+          "tick": 2,
+          "utterance": "After the Participatory Deliberation & Transparency Broadcast forum (openness \u03b5=0.61, \u0394x=+0.38), worker precarity from \"Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk j...\" remains urgent, yet transparent citizen assemblies offer a credible accountability bridge.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_13",
+          "anchored_quote": "We cannot trust opaque scoring rules imposed without democratic deliberation.",
+          "bounded_confidence": 0.9115,
+          "opinion": -0.0465,
+          "persona_label": "Ambivalent Actor (mai_13)",
+          "primary_frame": "CIVIC_DELIBERATION",
+          "source_doc_id": "mai_13",
+          "tick": 2,
+          "utterance": "Under Participatory Deliberation & Transparency Broadcast (\u03b5=0.91), participatory dialogue bridges \"We cannot trust opaque scoring rules imposed without democratic deliberation.\" toward shared civic trust.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_07",
+          "anchored_quote": "Routine third-party audits and clear institutional accountability can coexist with scientific innovation.",
+          "bounded_confidence": 0.7658,
+          "opinion": 0.516,
+          "persona_label": "Reformist Actor (mai_07)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_07",
+          "tick": 2,
+          "utterance": "Through Participatory Deliberation & Transparency Broadcast deliberation (openness \u03b5=0.77), pairing public oversight from \"Routine third-party audits and clear institutional accountability can coexist with scientific in...\" with equitable safety nets addresses skepticism against corporate capture.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_01",
+          "anchored_quote": "Transparent governance restores institutional trust among taxpayers.",
+          "bounded_confidence": 0.3315,
+          "opinion": 0.7928,
+          "persona_label": "Reformist Actor (mai_01)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_01",
+          "tick": 2,
+          "utterance": "Through Participatory Deliberation & Transparency Broadcast deliberation (openness \u03b5=0.33), pairing public oversight from \"Transparent governance restores institutional trust among taxpayers.\" with equitable safety nets addresses skepticism against corporate capture.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_02",
+          "anchored_quote": "Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk jobs.",
+          "bounded_confidence": 0.314,
+          "opinion": -0.8134,
+          "persona_label": "Skeptic Actor (mai_02)",
+          "primary_frame": "ECON_PRECARITY",
+          "source_doc_id": "mai_02",
+          "tick": 8,
+          "utterance": "Inside isolated networks (\u03b5=0.31), peers reinforce our warning from \"Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk j...\": opaque elite mandates and automation layoffs remain unaddressed.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_13",
+          "anchored_quote": "We cannot trust opaque scoring rules imposed without democratic deliberation.",
+          "bounded_confidence": 0.6115,
+          "opinion": -0.1919,
+          "persona_label": "Ambivalent Actor (mai_13)",
+          "primary_frame": "CIVIC_DELIBERATION",
+          "source_doc_id": "mai_13",
+          "tick": 8,
+          "utterance": "At tick 8 (\u03b5=0.61), \"We cannot trust opaque scoring rules imposed without democratic deliberation.\" underscores persistent divide between efficiency goals and distributive justice.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_07",
+          "anchored_quote": "Routine third-party audits and clear institutional accountability can coexist with scientific innovation.",
+          "bounded_confidence": 0.4658,
+          "opinion": 0.5982,
+          "persona_label": "Reformist Actor (mai_07)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_07",
+          "tick": 8,
+          "utterance": "Within like-minded ties (\u03b5=0.47), we reiterate \"Routine third-party audits and clear institutional accountability can coexist with scientific in...\": institutional governance and innovation cannot advance without cross-community dialogue.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_01",
+          "anchored_quote": "Transparent governance restores institutional trust among taxpayers.",
+          "bounded_confidence": 0.3315,
+          "opinion": 0.6336,
+          "persona_label": "Reformist Actor (mai_01)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_01",
+          "tick": 8,
+          "utterance": "Within like-minded ties (\u03b5=0.33), we reiterate \"Transparent governance restores institutional trust among taxpayers.\": institutional governance and innovation cannot advance without cross-community dialogue.",
+          "world": "baseline"
+        },
+        {
+          "agent_id": "agent_02",
+          "anchored_quote": "Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk jobs.",
+          "bounded_confidence": 0.614,
+          "opinion": -0.3119,
+          "persona_label": "Skeptic Actor (mai_02)",
+          "primary_frame": "ECON_PRECARITY",
+          "source_doc_id": "mai_02",
+          "tick": 8,
+          "utterance": "After the Participatory Deliberation & Transparency Broadcast forum (openness \u03b5=0.61, \u0394x=+0.65), worker precarity from \"Clerical workers fear sudden automation layoffs once automated intake tools replace front-desk j...\" remains urgent, yet transparent citizen assemblies offer a credible accountability bridge.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_13",
+          "anchored_quote": "We cannot trust opaque scoring rules imposed without democratic deliberation.",
+          "bounded_confidence": 0.9115,
+          "opinion": -0.2019,
+          "persona_label": "Ambivalent Actor (mai_13)",
+          "primary_frame": "CIVIC_DELIBERATION",
+          "source_doc_id": "mai_13",
+          "tick": 8,
+          "utterance": "After the Participatory Deliberation & Transparency Broadcast forum (openness \u03b5=0.91, \u0394x=-0.09), worker precarity from \"We cannot trust opaque scoring rules imposed without democratic deliberation.\" remains urgent, yet transparent citizen assemblies offer a credible accountability bridge.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_07",
+          "anchored_quote": "Routine third-party audits and clear institutional accountability can coexist with scientific innovation.",
+          "bounded_confidence": 0.7658,
+          "opinion": 0.5756,
+          "persona_label": "Reformist Actor (mai_07)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_07",
+          "tick": 8,
+          "utterance": "Through Participatory Deliberation & Transparency Broadcast deliberation (openness \u03b5=0.77), pairing public oversight from \"Routine third-party audits and clear institutional accountability can coexist with scientific in...\" with equitable safety nets addresses skepticism against corporate capture.",
+          "world": "counterfactual"
+        },
+        {
+          "agent_id": "agent_01",
+          "anchored_quote": "Transparent governance restores institutional trust among taxpayers.",
+          "bounded_confidence": 0.3315,
+          "opinion": 0.6238,
+          "persona_label": "Reformist Actor (mai_01)",
+          "primary_frame": "INST_TRUST",
+          "source_doc_id": "mai_01",
+          "tick": 8,
+          "utterance": "Through Participatory Deliberation & Transparency Broadcast deliberation (openness \u03b5=0.33), pairing public oversight from \"Transparent governance restores institutional trust among taxpayers.\" with equitable safety nets addresses skepticism against corporate capture.",
+          "world": "counterfactual"
+        }
+      ]
+    },
+    "delta_mean_opinion": 0.1042,
+    "delta_polarization": -0.236,
+    "dynamics_model": "hegselmann_krause",
+    "intervention": {
+      "confidence_boost": 0.3,
+      "description": "Injects cross-cutting deliberative framing at tick 2, widening bounded-confidence openness (+0.30) for 65% of actors.",
+      "duration_ticks": 1,
+      "name": "Participatory Deliberation & Transparency Broadcast",
+      "opinion_shift": 0.08,
+      "rewire_bridges": 3,
+      "strategy": "framing_shock",
+      "target_fraction": 0.65,
+      "target_tick": 2
+    },
+    "seed": 7,
+    "summary": "Across 8 ticks on 'echo_chamber' (N=14, seed=7), counterfactual 'Participatory Deliberation & Transparency Broadcast' reduced polarization by 0.2360 (baseline=0.7760 vs counterfactual=0.5400, \u0394mean=+0.1042).",
+    "ticks": 8,
+    "topology": "echo_chamber"
+  },
+  "ok": true,
+  "status": 200
+}

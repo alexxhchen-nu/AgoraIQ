@@ -112,3 +112,14 @@
 
 
 
+
+---
+
+## 2026-11-30 — pstack setup + project verification skills
+
+- **Status**: `COMPLETED`
+- **Delivered**:
+  1. **User pstack model rule** (`~/.cursor/rules/pstack-models.mdc`): budget `medium (high)` with Opus / Fable / Gemini Neon role mapping for poteto-mode / arena / swarm / interrogate.
+  2. **`verify-agoraiq` skill**: isolated `agora serve` control helper, feature map for CLI demo / Studio / twin-world sandbox / IRR resimulate / theme toggle; end-to-end proof retained under `.cursor/skills/verify-agoraiq/proofs/`.
+  3. **`verify-twin-world-invariants` skill**: Hypothesis checks for twin-world t=0 identity, opinion/polarization bounds, and seed determinism on real `simulator.py` / `dynamics.py`; fault-injection of `_clamp_opinion` confirmed FAIL then restore PASS.
+  4. **Hygiene**: ignore `.hypothesis/` in `.gitignore`.

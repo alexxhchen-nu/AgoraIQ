@@ -477,3 +477,23 @@
   headless `shoot.mjs` audit across `1440×900` and `390×844` (Light & Dark,
   EN & ZH) reporting 0 console errors, 0 horizontal overflow, and 0 readability
   warnings.
+
+---
+
+## 2026-12-01 — Left-Sidebar Workbench Shell, Piqo 1px KPI Strip & Editorial Copy Polish
+
+- **Status**: `COMPLETED` (pushed to `origin/main`).
+- **Delivered**:
+  - Refactored `src/agoraiq/web/static/index.html` and `styles.css` into a
+    Metryo/Linear-inspired sticky left-sidebar shell (`244px` rail + `1480px`
+    wide canvas, collapsing cleanly on `<=900px` viewports).
+  - Updated `src/agoraiq/web/static/tokens.css` with Piqo-inspired unified
+    1px-divided `.eval-kpis` strips (`:empty` hidden) and underline tab styling
+    for air-gapped `explorer.html`.
+  - Tightened idle helper/status text across `index.html` and `app.js` (EN &
+    ZH) into concise cues with full explanations preserved in native `title`
+    tooltips.
+- **Verify**: `node --check` on `charts.js` & `app.js` clean, `ruff check src
+  tests` clean, `tests/test_v040_workbench.py` passing (`6 passed, 4 skipped`),
+  and 4-viewport `shoot.mjs` audit reporting 0 console errors and 0 horizontal
+  overflow.

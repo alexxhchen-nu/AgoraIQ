@@ -4,6 +4,135 @@
   --bg: #FAF9F6;
 }
 
+/* Metryo / Linear Left-Sidebar App Shell */
+.app-shell {
+  max-width: 1480px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 16px 18px;
+  border-right: 1px solid var(--rule);
+  background: var(--surface);
+  overflow-y: auto;
+}
+
+.sidebar-top {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.brand-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.brand-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sidebar .workbench-bar {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border-bottom: none;
+}
+
+.sidebar .tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar button.tab-btn {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: transparent;
+}
+
+.sidebar button.tab-btn:hover {
+  color: var(--ink);
+  background: var(--hover-bg);
+  border-color: transparent;
+}
+
+.sidebar button.tab-btn.active {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--surface-elev);
+  border-color: var(--rule);
+  box-shadow: var(--shadow-sm);
+}
+
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.sidebar-run-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sidebar-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+.sidebar-controls .theme-toggle-btn {
+  justify-content: center;
+  width: 100%;
+}
+
+.main-canvas {
+  min-width: 0;
+  padding: 28px 36px 64px;
+}
+
+.main-canvas .panel.active {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.main-canvas .card-box {
+  padding: 20px 22px;
+}
+
+.main-canvas .panel-title {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+
 .mono-wrap {
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -171,7 +300,7 @@ pre {
 
 .tabs {
   display: flex;
-  gap: 8px;
+  gap: 22px;
   flex-wrap: wrap;
 }
 
@@ -893,6 +1022,65 @@ mark.adj-mark {
 
 /* Responsive Breakpoints */
 @media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .sidebar-top {
+    gap: 12px;
+  }
+
+  .brand-rail {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 0;
+  }
+
+  .sidebar .tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .sidebar button.tab-btn {
+    width: auto;
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+
+  .sidebar-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding-top: 10px;
+  }
+
+  .sidebar-controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  .sidebar-controls .theme-toggle-btn {
+    width: auto;
+  }
+
+  .main-canvas {
+    padding: 18px 16px 40px;
+  }
+
   .grid-2,
   .network-grid,
   .delib-grid,
@@ -969,9 +1157,13 @@ mark.adj-mark {
     gap: 6px;
   }
 
+  .tabs {
+    gap: 12px;
+  }
+
   button.tab-btn {
-    font-size: 11px;
-    padding: 6px 10px;
+    font-size: 12px;
+    padding: 8px 2px 9px;
   }
 
   .panel.active .run-actions {

@@ -257,15 +257,15 @@ header.topbar {
   margin-left: 6px;
 }
 
-/* Workbench navigation & buttons */
+/* Workbench navigation & buttons (Piqo-inspired underline bar) */
 .workbench-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 8px 16px;
   margin-bottom: 22px;
-  padding-bottom: 12px;
+  padding-bottom: 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -276,28 +276,36 @@ header.topbar {
   gap: 8px;
 }
 
+.workbench-bar .actions-row {
+  padding-bottom: 8px;
+}
+
 button.tab-btn {
   appearance: none;
-  border: 1px solid var(--rule);
-  background: var(--surface);
-  color: var(--ink);
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
   font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 10px 2px 11px;
+  margin-bottom: -1px;
+  border-radius: 0;
   cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition: color 140ms ease, border-color 140ms ease;
 }
 
 button.tab-btn:hover {
-  background: var(--cf-soft);
+  color: var(--ink);
+  border-bottom-color: var(--rule);
 }
 
 button.tab-btn.active {
-  background: var(--ink);
-  color: var(--ink-on-inverse);
-  border-color: var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--ink);
 }
 
 button.primary-btn {
@@ -441,27 +449,42 @@ button.dec-btn.active-pending {
 .eval-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 1px;
+  margin-bottom: 18px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.eval-kpis:empty {
+  display: none;
+  border: none;
+  margin-bottom: 0;
 }
 
 .kpi-card {
   background: var(--surface-elev);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  padding: 12px 14px;
+  border: none;
+  border-radius: 0;
+  padding: 13px 16px;
 }
 
 .kpi-card .k-val {
   font-family: var(--mono);
   font-size: 20px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--ink);
+  margin-top: 3px;
 }
 
 .kpi-card .k-lbl,
 .kpi-card .k-label {
-  font-size: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--ink-muted);
 }
 

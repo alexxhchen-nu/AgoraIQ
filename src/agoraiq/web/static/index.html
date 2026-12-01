@@ -8,52 +8,63 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="wrap">
-    <header class="topbar">
-      <div class="brand">
-        <h1>AgoraIQ</h1>
-        <span class="tag" id="version-badge">v0.5.2</span>
-        <span class="tag tag-meta" id="mode-badge" data-i18n="badge_airgapped">LOCAL AIR-GAPPED</span>
-        <span
-          class="tag tag-meta"
-          id="ocr-badge"
-          hidden
-          data-i18n="badge_ocr"
-          title="One or more PDFs in the active run used Indra OCR because the embedded text layer was empty or near-empty"
-        >OCR FALLBACK</span>
-      </div>
-      <div class="topbar-right">
-        <span class="tag tag-meta" id="active-run-chip"><span data-i18n="chip_run">Run</span> <strong id="active-run-label">none</strong></span>
-        <button
-          type="button"
-          class="theme-toggle-btn"
-          id="lang-toggle"
-          aria-label="Switch language between English and Simplified Chinese"
-          aria-pressed="false"
-        >中文</button>
-        <button
-          type="button"
-          class="theme-toggle-btn"
-          id="theme-toggle"
-          data-theme-toggle="1"
-          aria-label="Toggle Light and Dark theme"
-          aria-pressed="false"
-        >Dark Mode</button>
-      </div>
-    </header>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Workbench Navigation">
+      <div class="sidebar-top">
+        <header class="brand-rail">
+          <div class="brand">
+            <h1>AgoraIQ</h1>
+            <span class="tag" id="version-badge">v0.5.2</span>
+          </div>
+          <div class="brand-badges">
+            <span class="tag tag-meta" id="mode-badge" data-i18n="badge_airgapped">LOCAL AIR-GAPPED</span>
+            <span
+              class="tag tag-meta"
+              id="ocr-badge"
+              hidden
+              data-i18n="badge_ocr"
+              title="One or more PDFs in the active run used Indra OCR because the embedded text layer was empty or near-empty"
+            >OCR FALLBACK</span>
+          </div>
+        </header>
 
-    <nav class="workbench-bar" aria-label="Workbench Views">
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="studio" data-i18n="tab_studio">1. Studio &amp; Runner</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="observatory" data-i18n="tab_observatory">2. Twin-World &amp; Sandbox</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="network" data-i18n="tab_network">3. Discourse Network</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="adjudication" data-i18n="tab_adjudication">4. IRR Adjudication</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="lab" data-i18n="tab_lab">5. Ablation, Eval &amp; Compare</button>
+        <nav class="workbench-bar" aria-label="Workbench Views">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="studio" data-i18n="tab_studio">1. Studio &amp; Runner</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="observatory" data-i18n="tab_observatory">2. Twin-World &amp; Sandbox</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="network" data-i18n="tab_network">3. Discourse Network</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="adjudication" data-i18n="tab_adjudication">4. IRR Adjudication</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="lab" data-i18n="tab_lab">5. Ablation, Eval &amp; Compare</button>
+          </div>
+        </nav>
       </div>
-      <div class="actions-row">
-        <button type="button" class="exp-btn" id="refresh-all-btn" data-i18n="btn_refresh">Refresh Ledger</button>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-run-row">
+          <span class="tag tag-meta" id="active-run-chip"><span data-i18n="chip_run">Run</span> <strong id="active-run-label">none</strong></span>
+          <button type="button" class="exp-btn" id="refresh-all-btn" data-i18n="btn_refresh">Refresh</button>
+        </div>
+        <div class="sidebar-controls">
+          <button
+            type="button"
+            class="theme-toggle-btn"
+            id="lang-toggle"
+            aria-label="Switch language between English and Simplified Chinese"
+            aria-pressed="false"
+          >中文</button>
+          <button
+            type="button"
+            class="theme-toggle-btn"
+            id="theme-toggle"
+            data-theme-toggle="1"
+            aria-label="Toggle Light and Dark theme"
+            aria-pressed="false"
+          >Dark Mode</button>
+        </div>
       </div>
-    </nav>
+    </aside>
+
+    <main class="main-canvas">
 
     <!-- View 1: Studio & Runner -->
     <section id="tab-studio" data-panel="studio" class="panel active studio-stack" role="tabpanel">
@@ -148,7 +159,7 @@
               </label>
             </div>
           </div>
-          <span class="status-line" id="run-status" data-i18n="status_ready">Ready. Runs offline with deterministic results by default.</span>
+          <span class="status-line" id="run-status" data-i18n="status_ready" title="Runs locally offline with deterministic results by default.">Offline deterministic.</span>
         </div>
         </div>
       </details>
@@ -222,7 +233,7 @@
         <div class="actions-row">
           <button type="button" class="primary-btn" id="run-preview-btn" data-i18n="btn_run_preview">Run Twin-World Preview</button>
           <button type="button" class="exp-btn" id="export-traj-svg-btn" data-i18n="btn_export_traj">Export Trajectory SVG</button>
-          <span class="status-line" id="preview-status" data-i18n="status_preview">Change any parameter or click Run to compare baseline and intervention worlds.</span>
+          <span class="status-line" id="preview-status" data-i18n="status_preview" title="Change any parameter or click Run to compare baseline and intervention worlds.">Ready.</span>
         </div>
       </div>
 
@@ -261,7 +272,7 @@
             <button type="button" class="exp-btn" id="export-network-svg-btn" data-i18n="btn_export_net">Export Network SVG</button>
           </div>
         </div>
-        <div class="status-line" id="network-status" data-i18n="status_network">Select a run to inspect its discourse graph and grounded agent profiles.</div>
+        <div class="status-line" id="network-status" data-i18n="status_network" title="Select a run to inspect its discourse graph and grounded agent profiles.">Select a run.</div>
 
         <div class="network-grid">
           <div class="chart-host" id="network-chart">
@@ -337,7 +348,7 @@
           </div>
         </div>
 
-        <div class="status-line" id="adj-status" data-i18n="status_adj">Pick a run to compare Coder A and Coder B labels and resolve disagreements.</div>
+        <div class="status-line" id="adj-status" data-i18n="status_adj" title="Pick a run to compare Coder A and Coder B labels and resolve disagreements.">Select a run.</div>
         <div class="status-line" id="resim-status"></div>
       </div>
 
@@ -359,7 +370,7 @@
           </div>
           <div class="actions-row">
             <button type="button" class="primary-btn" id="run-eval-btn" data-i18n="btn_run_eval">Run Offline Evaluation</button>
-            <span class="status-line" id="eval-status" data-i18n="status_eval">Measures Macro/Micro F1, Cohen's &kappa;, &alpha;, stance MAE, and span fidelity.</span>
+            <span class="status-line" id="eval-status" data-i18n="status_eval" title="Measures Macro/Micro F1, Cohen's kappa, alpha, stance MAE, and span fidelity.">F1 · &kappa; · &alpha; · span fidelity</span>
           </div>
           <div class="eval-kpis section-gap" id="eval-kpis"></div>
           <div id="eval-percode-host" class="section-gap"></div>
@@ -380,7 +391,7 @@
           <div class="actions-row">
             <button type="button" class="primary-btn" id="run-ablation-btn" data-i18n="btn_run_ablation">Run Multi-Seed Ablation</button>
             <button type="button" class="exp-btn" id="export-ablation-svg-btn" data-i18n="btn_export_ablation">Export Ablation SVG</button>
-            <span class="status-line" id="ablation-status" data-i18n="status_ablation">Compares grounded and ungrounded agents across seeds and models.</span>
+            <span class="status-line" id="ablation-status" data-i18n="status_ablation" title="Compares grounded and ungrounded agents across seeds and models.">Grounded vs. ungrounded sweep</span>
           </div>
           <div class="chart-host section-gap" id="ablation-chart">
             <div class="empty-state" data-i18n="empty_ablation">Run an ablation study to view the 95% CI error-bar chart and heatmap.</div>
@@ -422,7 +433,7 @@
           </div>
           <div class="actions-row">
             <button type="button" class="primary-btn" id="run-compare-btn" data-i18n="btn_compare_scenarios">Compare Scenarios</button>
-            <span class="status-line" id="compare-status" data-i18n="status_compare_scenarios">Compare dynamics and intervention branches side by side.</span>
+            <span class="status-line" id="compare-status" data-i18n="status_compare_scenarios" title="Compare dynamics and intervention branches side by side.">Ready.</span>
           </div>
           <div id="compare-output" class="section-gap"></div>
         </div>
@@ -441,12 +452,13 @@
           </div>
           <div class="actions-row">
             <button type="button" class="primary-btn" id="run-compare-runs-btn" data-i18n="btn_compare_runs">Compare Stored Runs</button>
-            <span class="status-line" id="compare-runs-status" data-i18n="status_compare_runs">Select two recorded runs to compare outcomes and provenance lineage.</span>
+            <span class="status-line" id="compare-runs-status" data-i18n="status_compare_runs" title="Select two recorded runs to compare outcomes and provenance lineage.">Pick two runs.</span>
           </div>
           <div id="compare-runs-output" class="section-gap"></div>
         </div>
       </div>
     </section>
+    </main>
   </div>
 
   <script src="/static/charts.js"></script>

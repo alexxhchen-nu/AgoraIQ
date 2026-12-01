@@ -162,3 +162,13 @@
   2. Spot-check: PDF+DOCX+TXT fixture; denylist OK; sanitized text unchanged under warn toggle.
   3. Workbench Studio checkbox `#run-warn-names` → `warn_names` on `/api/runs`; verify skill recipe update.
   4. Version bump to `0.5.0`; follow-up plan for OCR + stricter name policy.
+
+---
+
+## 2026-11-30 — Optional Indra OCR for scanned PDFs (PR-E)
+
+- **Status**: `IN PROGRESS` on `cursor/ocr-docs-extra-7e5d`.
+- **Delivered**:
+  1. `pyproject.toml` extra `[docs-ocr]` (`indra-ocr` + docs deps).
+  2. `docs_extract.extract_text_from_pdf` text-layer first, Indra OCR fallback.
+  3. Scan fixture `tests/fixtures/minimal_scan.pdf`; bilingual README notes.

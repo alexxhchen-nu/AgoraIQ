@@ -81,7 +81,7 @@ First-generation LLM wrappers and role-play frameworks invent agent personas fro
   <img src="./assets/readme/pipeline.svg" width="100%" alt="AgoraIQ 5-Stage Scientific Pipeline - Ingestion, Dual-Pass Coding, Discourse Compilation, Twin-World Lab, and Replication Artifacts">
 </p>
 
-1. **Structured Ingest & PII Redaction (`pii.py`, `datasets.py`)**: Parses `.txt`, `.md`, `.html`/`.htm`, optional `.pdf`/`.docx` (extras `[docs]`), `.json`, and structured `.csv`/`.jsonl` corpora (or built-in CC0 benchmarks). HTML markup noise is stripped before PII redaction; CSV/JSONL text/speaker/group/id columns can be overridden. Opt-in `--warn-names` counts person-name-like spans without rewriting text. Primary files stay read-only with SHA-256 provenance.
+1. **Structured Ingest & PII Redaction (`pii.py`, `datasets.py`)**: Parses `.txt`, `.md`, `.html`/`.htm`, optional `.pdf`/`.docx` (extras `[docs]`; scanned PDFs via `[docs-ocr]` / Indra CPU OCR when the text layer is empty), `.json`, and structured `.csv`/`.jsonl` corpora (or built-in CC0 benchmarks). HTML markup noise is stripped before PII redaction; CSV/JSONL text/speaker/group/id columns can be overridden. Opt-in `--warn-names` counts person-name-like spans without rewriting text. Primary files stay read-only with SHA-256 provenance.
 2. **Deductive or Inductive Qualitative Coding (`codebook.py`, `evaluation.py`)**: Runs dual-pass span-grounded coding with default, custom, or inductively discovered codebooks; evaluates Macro/Micro F1, Cohen's $\kappa$, Krippendorff's $\alpha$, and span fidelity.
 3. **Discourse Belief Networks & Agent Compiler (`discourse.py`, `models.py`)**: Builds bipartite actor-frame graphs, computes centrality, and compiles grounded `SocialAgentProfile` populations.
 4. **Seeded Twin-World Simulation & Ablation (`dynamics.py`, `simulator.py`, `ablation.py`, `deliberation.py`)**: Executes pluggable dynamics and multi-tick structural interventions across 4 topologies, milestone symbolic-LLM deliberation, and multi-seed factorial ablation sweeps.
@@ -105,6 +105,10 @@ pip install -e ".[dev,web]"
 
 # Optional PDF / DOCX fieldwork extraction (kept out of the default install)
 pip install -e ".[docs]"
+
+# Optional scanned-PDF OCR via Indra (CPU/ONNX; includes [docs] deps)
+pip install -e ".[docs-ocr]"
+# Air-gapped: download models once, then set INDRA_OCR_MODEL_DIR to the cache.
 ```
 
 ### Authentication & Model Endpoints (Offline, API Key, OAuth, or Custom Endpoint)

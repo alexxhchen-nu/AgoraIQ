@@ -1,6 +1,6 @@
 # AgoraIQ — OCR PDFs & Stricter Name Policy (follow-up)
 
-**Status:** Plan only. Do not implement until the operator says go.  
+**Status:** PR-E in progress (`indra-ocr` chosen for CPU/offline pip install).  
 **Depends on:** `main` at/after `v0.5.0` (rich-doc ingest + warn-only IRB names).
 
 ## Why

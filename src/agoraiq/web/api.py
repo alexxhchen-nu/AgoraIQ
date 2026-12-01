@@ -69,6 +69,7 @@ from agoraiq.web.schemas import (
     AdjudicationBatchResponse,
     CompareBranchSpec,
     CompareRequest,
+    CorpusQualityPayload,
     EvalRequest,
     HealthResponse,
     IngestDatasetRequest,
@@ -84,6 +85,19 @@ from agoraiq.web.schemas import (
 _DEFAULT_DATASET = "municipal_ai_hearings"
 _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 _NO_STORE_HEADERS = {"Cache-Control": "no-store"}
+
+
+def _corpus_quality_from_ingested(
+    ingested: dict[str, Any],
+) -> CorpusQualityPayload | None:
+    """Parse optional corpus_quality rollup from ingest payload."""
+    raw = ingested.get("corpus_quality")
+    if not isinstance(raw, dict):
+        return None
+    flagged = int(raw.get("document_count_flagged", 0) or 0)
+    if flagged <= 0 and not (raw.get("by_doc") or raw.get("by_code")):
+        return None
+    return CorpusQualityPayload.model_validate(raw)
 
 
 def _ocr_fallback_from_ingested(
@@ -136,6 +150,7 @@ def _irb_flags_from_meta(meta: dict[str, Any] | None) -> dict[str, Any]:
             "ocr_count": 0,
             "name_hits": 0,
             "has_candidates": False,
+            "quality_flagged": 0,
         }
     warnings = meta.get("irb_warnings")
     name_hits = 0
@@ -145,12 +160,19 @@ def _irb_flags_from_meta(meta: dict[str, Any] | None) -> dict[str, Any]:
     ocr_count = int(ocr.get("document_count", 0) or 0) if isinstance(
         ocr, dict
     ) else 0
+    quality = meta.get("corpus_quality") or {}
+    quality_flagged = 0
+    if isinstance(quality, dict):
+        quality_flagged = int(
+            quality.get("document_count_flagged", 0) or 0
+        )
     return {
         "warn_names": bool(meta.get("warn_names")),
         "redact_names": bool(meta.get("redact_names")),
         "ocr_count": ocr_count,
         "name_hits": name_hits,
         "has_candidates": bool(meta.get("irb_name_candidates_path")),
+        "quality_flagged": quality_flagged,
     }
 
 
@@ -168,6 +190,8 @@ def _attach_irb_fields(
         artifacts["irb_ingest_meta"] = meta
         if meta.get("irb_warnings") is not None:
             artifacts["irb_warnings"] = meta.get("irb_warnings")
+        if meta.get("corpus_quality") is not None:
+            artifacts["corpus_quality"] = meta.get("corpus_quality")
         if meta.get("irb_name_candidates_path"):
             artifacts["irb_name_candidates_path"] = meta.get(
                 "irb_name_candidates_path"
@@ -725,6 +749,7 @@ def create_app(
                     else None
                 ),
                 ocr_fallback=_ocr_fallback_from_ingested(ingested),
+                corpus_quality=_corpus_quality_from_ingested(ingested),
             )
 
         if not req.target_directory:
@@ -756,6 +781,7 @@ def create_app(
                 else None
             ),
             ocr_fallback=_ocr_fallback_from_ingested(ingested),
+            corpus_quality=_corpus_quality_from_ingested(ingested),
         )
 
     @app.get("/api/runs")

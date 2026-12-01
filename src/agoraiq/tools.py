@@ -441,6 +441,19 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             summary += (
                 f"; name span map ({n_spans}) -> {span_map_path.name}"
             )
+        corpus_quality = ingested.get("corpus_quality")
+        if isinstance(corpus_quality, dict):
+            flagged = int(
+                corpus_quality.get("document_count_flagged", 0) or 0
+            )
+            if flagged:
+                by_code = corpus_quality.get("by_code") or {}
+                code_preview = ", ".join(
+                    f"{k}={v}" for k, v in list(by_code.items())[:6]
+                )
+                summary += f"; quality flags: {flagged} doc(s)"
+                if code_preview:
+                    summary += f" ({code_preview})"
         meta = {
             "warn_names": bool(step.parameters.get("warn_names", False)),
             "redact_names": bool(step.parameters.get("redact_names", False)),
@@ -452,6 +465,7 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             "irb_name_span_map_path": (
                 str(span_map_path) if span_map_path is not None else None
             ),
+            "corpus_quality": corpus_quality,
             "document_count": ingested["document_count"],
             "total_redactions": ingested["total_redactions"],
         }
@@ -477,6 +491,8 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
         if span_map_path is not None:
             payload["irb_name_span_map_path"] = str(span_map_path)
             payload["irb_name_span_map"] = span_maps
+        if isinstance(corpus_quality, dict):
+            payload["corpus_quality"] = corpus_quality
         return payload
 
     if step.action_type == ActionType.QUALITATIVE_CODING:

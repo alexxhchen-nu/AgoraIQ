@@ -249,7 +249,7 @@
 
 ## 2026-12-01 — Span grounding under `--redact-names` (theme A)
 
-- **Status**: `IN PROGRESS` on `cursor/span-grounding-redact-7e5d`.
+- **Status**: `COMPLETED` (merged `#17` → `main` @ `948da3b`).
 - **Delivered**:
   1. `redact_person_names_with_map` + `project_span_through_name_map`.
   2. Ingest/`tools` write `irb_name_span_map.jsonl`; meta path recorded.
@@ -257,4 +257,18 @@
   4. Tests: map round-trip, ingest artifact, dual-pass fidelity under redact.
 - **Verification**: `ruff` clean; `CI=true pytest --cov-fail-under=90` →
   **468 passed**, **13 skipped**, **~94%** coverage.
-- **Next after merge**: theme **C**, then **D**.
+
+---
+
+## 2026-12-01 — Dirty-corpus quality signals (theme C)
+
+- **Status**: `IN PROGRESS` on `cursor/dirty-corpus-signals-7e5d`.
+- **Delivered**:
+  1. `quality.py`: empty/near-empty, mojibake, replacement chars,
+     low-alpha, OCR/short text-layer signals (warn-only).
+  2. Ingest attaches `quality_signals` + `corpus_quality`; tools/meta/
+     API/Workbench `QUALITY` chip.
+  3. `PdfExtractResult.text_layer_chars` for OCR telemetry.
+- **Verification**: `ruff` / `node --check` clean; `CI=true pytest
+  --cov-fail-under=90` → **473 passed**, **13 skipped**, **~94%** coverage.
+- **Next after merge**: theme **D**.

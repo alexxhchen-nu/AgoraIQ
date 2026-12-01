@@ -361,6 +361,9 @@
     if (Number(f.name_hits) > 0) {
       chip("NAMES " + f.name_hits, true);
     }
+    if (Number(f.quality_flagged) > 0) {
+      chip("QUALITY " + f.quality_flagged, true);
+    }
     return td;
   }
 
@@ -370,12 +373,17 @@
     clearEl(host);
     var warnings = run && run.irb_warnings;
     var flags = (run && run.irb_flags) || {};
+    var quality = run && run.corpus_quality;
     var hasWarn = !!(warnings && Number(warnings.person_name_like) > 0);
+    var hasQuality = !!(
+      quality && Number(quality.document_count_flagged) > 0
+    );
     var hasFlags =
       !!flags.warn_names ||
       !!flags.redact_names ||
-      Number(flags.ocr_count) > 0;
-    if (!run || (!hasWarn && !hasFlags)) {
+      Number(flags.ocr_count) > 0 ||
+      Number(flags.quality_flagged) > 0;
+    if (!run || (!hasWarn && !hasFlags && !hasQuality)) {
       host.className = "irb-panel empty-state";
       host.textContent =
         "IRB name warnings appear here after a run with Warn names enabled.";
@@ -394,9 +402,31 @@
         "person-name-like hits: " + warnings.person_name_like
       );
     }
+    if (hasQuality) {
+      metaBits.push(
+        "quality-flagged docs: " + quality.document_count_flagged
+      );
+    }
     host.appendChild(
       mkEl("div", "irb-panel-meta", metaBits.join(" · ") || "No IRB flags")
     );
+
+    if (hasQuality && quality.by_code) {
+      var codeBits = Object.keys(quality.by_code)
+        .slice(0, 8)
+        .map(function (code) {
+          return code + "=" + quality.by_code[code];
+        });
+      if (codeBits.length) {
+        host.appendChild(
+          mkEl(
+            "div",
+            "irb-panel-meta",
+            "Quality signals: " + codeBits.join(", ")
+          )
+        );
+      }
+    }
 
     if (hasWarn && Array.isArray(warnings.samples) && warnings.samples.length) {
       host.appendChild(mkEl("div", "irb-panel-meta", "Sample spans"));

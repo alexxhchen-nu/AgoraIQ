@@ -61,6 +61,14 @@ class OcrFallbackPayload(BaseModel):
     doc_ids: list[str] = Field(default_factory=list)
 
 
+class CorpusQualityPayload(BaseModel):
+    """Warn-only dirty-corpus quality rollup from ingest."""
+
+    document_count_flagged: int = Field(ge=0, default=0)
+    by_code: dict[str, int] = Field(default_factory=dict)
+    by_doc: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class IngestDatasetResponse(BaseModel):
     """Summary returned after ingesting a dataset or local corpus."""
 
@@ -72,6 +80,7 @@ class IngestDatasetResponse(BaseModel):
     sample_doc_ids: list[str] = Field(default_factory=list)
     irb_warnings: IrbWarningsPayload | None = None
     ocr_fallback: OcrFallbackPayload | None = None
+    corpus_quality: CorpusQualityPayload | None = None
 
 
 class InterventionPayload(BaseModel):

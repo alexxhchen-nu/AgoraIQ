@@ -292,8 +292,18 @@
 
 ## 2026-12-01 — Plain-language README / handoff for fieldwork track
 
-- **Status**: `IN PROGRESS` on `cursor/readme-plain-language-7e5d`.
+- **Status**: `COMPLETED` (merged `#21` → `main` @ `826c7bd`).
 - **Delivered**: bilingual README section explaining *why* the v0.5.x
   fieldwork/privacy work exists, what users gain, and suggested next steps;
   HANDOVER rewritten in operator-facing language.
 - **Note**: no product code changes.
+
+---
+
+## 2026-12-01 — Handoff lists next picks 1–4
+
+- **Status**: `IN PROGRESS` on `cursor/handoff-after-readme-7e5d` (PR `#22`).
+- **Delivered**: `HANDOVER.md` §1 is an operator pick table (**1** name
+  review, **2** PDF/OCR smoke, **3** live eval, **4** new theme); README /
+  plan cross-links use the same numbering.
+- **Note**: docs-only; waiting on operator reply `1`/`2`/`3`/`4`.

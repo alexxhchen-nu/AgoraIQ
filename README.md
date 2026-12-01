@@ -74,16 +74,16 @@ Real studies rarely arrive as clean text files. Researchers bring **PDFs, scans,
 5. **Get early warnings on dirty text** — empty files, garbled encoding, and short/weak PDF text layers raise **warn-only** quality signals so you notice problems before you trust a full study.
 6. **Trust that offline scoring still holds** — we re-checked the built-in offline coding benchmarks after these changes; the air-gapped scores stayed the same. A fresh *live* LLM re-measure is optional and needs your own model endpoint.
 
-**Suggested next steps for operators / labs**
+**Suggested next steps for operators / labs** (reply with a number in handoff)
 
-| Priority | Plain-language next step |
-| :--- | :--- |
-| **Now** | On a small real corpus: turn on name *warnings*, review the sample list, then decide whether name *replacement* is appropriate for your IRB protocol. |
-| **Soon** | Run a study folder that includes a few PDFs (and one scan if you use OCR); confirm the Workbench flags and quality cues match what you expect. |
-| **Optional** | If you use live LLM coding, re-run the municipal hearings eval against your endpoint and update [benchmark results](./docs/benchmark-results.md) only if numbers move. |
-| **Later** | Pick a *new* product theme outside this fieldwork/privacy track (for example richer policy narratives, multi-language corpora, or classroom teaching packs). |
+| # | Plain-language next step |
+| :---: | :--- |
+| **1** | On a small real corpus: turn on name *warnings*, review the sample list, then decide whether name *replacement* is appropriate for your IRB protocol. |
+| **2** | Run a study folder that includes a few PDFs (and one scan if you use OCR); confirm the Workbench flags and quality cues match what you expect. |
+| **3** | Optional: if you use live LLM coding, re-run the municipal hearings eval against your endpoint and update [benchmark results](./docs/benchmark-results.md) only if numbers move. |
+| **4** | Pick a *new* product theme outside this fieldwork/privacy track (for example richer policy narratives, multi-language corpora, or classroom teaching packs). |
 
-More detail for maintainers: [post-OCR themes plan](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md) (closed A–D) and [HANDOVER.md](./HANDOVER.md).
+More detail for maintainers: [post-OCR themes plan](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md) (closed A–D) and [HANDOVER.md](./HANDOVER.md) §1.
 
 ### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 

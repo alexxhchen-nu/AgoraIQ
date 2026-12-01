@@ -36,6 +36,11 @@ docs = [
     "pypdf>=4.0.0",
     "python-docx>=1.1.0",
 ]
+docs-ocr = [
+    "pypdf>=4.0.0",
+    "python-docx>=1.1.0",
+    "indra-ocr>=1.1.0",
+]
 
 [project.scripts]
 agora = "agoraiq.cli:app"

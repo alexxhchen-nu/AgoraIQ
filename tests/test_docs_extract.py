@@ -129,3 +129,87 @@ def test_extract_text_from_docx_returns_plain_text(tmp_path: Path) -> None:
     assert "Bridge-tie deliberation notes" in text
     assert "\x00" not in text
     assert elapsed < 5.0
+
+
+def test_pdf_ocr_raises_without_indra(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Explicit OCR path requires indra-ocr from [docs-ocr]."""
+    from agoraiq import docs_extract as mod
+
+    mod._indra_converter = None
+    real_import = __import__
+
+    def _fake_import(
+        name: str,
+        globals: Any = None,
+        locals: Any = None,
+        fromlist: tuple[str, ...] = (),
+        level: int = 0,
+    ) -> Any:
+        if name == "indra_ocr" or name.startswith("indra_ocr."):
+            raise ImportError("No module named indra_ocr")
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr("builtins.__import__", _fake_import)
+    pdf = tmp_path / "scan.pdf"
+    pdf.write_bytes(b"%PDF-1.4 fake")
+    with pytest.raises(mod.DocsOcrExtraMissingError) as exc_info:
+        mod.extract_text_from_pdf_ocr(pdf)
+    assert mod.DOCS_OCR_INSTALL_HINT in str(exc_info.value)
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("pypdf") is None,
+    reason="agoraiq[docs] / pypdf not installed",
+)
+def test_text_layer_pdf_unchanged_without_ocr_call() -> None:
+    """Text-layer fixture still extracts via pypdf without needing OCR."""
+    from agoraiq.docs_extract import extract_text_from_pdf
+
+    text = extract_text_from_pdf(
+        FIXTURES / "minimal_text.pdf", allow_ocr=False
+    )
+    assert "Civic hearing quote" in text
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("pypdf") is None
+    or importlib.util.find_spec("indra_ocr") is None,
+    reason="agoraiq[docs-ocr] not installed",
+)
+def test_scanned_pdf_ocr_fallback_extracts_plain_text() -> None:
+    """Image-only fixture is empty for pypdf and recovers text via Indra."""
+    from pypdf import PdfReader
+
+    from agoraiq.docs_extract import extract_text_from_pdf
+
+    scan = FIXTURES / "minimal_scan.pdf"
+    layer = "\n".join(
+        (page.extract_text() or "") for page in PdfReader(str(scan)).pages
+    ).strip()
+    assert layer == ""
+    before = scan.read_bytes()
+    text = extract_text_from_pdf(scan)
+    assert "Scanned civic hearing quote" in text
+    assert scan.read_bytes() == before
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("pypdf") is None,
+    reason="agoraiq[docs] / pypdf not installed",
+)
+def test_scanned_pdf_without_ocr_extra_returns_empty_layer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Missing Indra keeps backward-compatible empty text-layer result."""
+    from agoraiq import docs_extract as mod
+
+    mod._indra_converter = None
+
+    def _boom(_path: Path) -> str:
+        raise mod.DocsOcrExtraMissingError("missing")
+
+    monkeypatch.setattr(mod, "extract_text_from_pdf_ocr", _boom)
+    text = mod.extract_text_from_pdf(FIXTURES / "minimal_scan.pdf")
+    assert text == ""

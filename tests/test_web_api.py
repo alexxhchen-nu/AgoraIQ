@@ -253,6 +253,70 @@ def test_runs_lifecycle_exports_and_error_codes(tmp_path: Path) -> None:
     assert len(storage.list_runs()) == 1
 
 
+def test_run_warn_names_surfaces_irb_panel_artifacts(tmp_path: Path) -> None:
+    """warn_names run writes meta/candidates and exposes download + flags."""
+    client, _, workspace = _make_client(tmp_path)
+    names_dir = workspace / "irb_surface_corpus"
+    names_dir.mkdir()
+    (names_dir / "hearing.txt").write_text(
+        "Jordan Lee and Dr. Ada Lovelace discussed zoning.\n",
+        encoding="utf-8",
+    )
+
+    missing = client.get(
+        "/api/runs/run_missing_999/artifacts/irb_name_candidates"
+    )
+    assert missing.status_code == 404
+
+    resp = client.post(
+        "/api/runs",
+        json={
+            "goal": "IRB surface check",
+            "target_directory": "irb_surface_corpus",
+            "ticks": 4,
+            "seed": 3,
+            "offline": True,
+            "warn_names": True,
+            "redact_names": True,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    created = resp.json()
+    run_id = created["run_id"]
+    assert created.get("irb_warnings", {}).get("person_name_like", 0) >= 1
+    assert "Jordan Lee" in created["irb_warnings"]["samples"]
+    assert created.get("irb_flags", {}).get("warn_names") is True
+    assert created.get("irb_flags", {}).get("redact_names") is True
+    assert created.get("irb_flags", {}).get("has_candidates") is True
+
+    detail = client.get(f"/api/runs/{run_id}").json()
+    assert detail["irb_warnings"]["person_name_like"] >= 1
+    assert detail["irb_ingest_meta"]["redact_names"] is True
+
+    listed = client.get("/api/runs").json()
+    row = next(r for r in listed if r["run_id"] == run_id)
+    assert row["irb_flags"]["warn_names"] is True
+    assert row["irb_flags"]["name_hits"] >= 1
+
+    cand = client.get(f"/api/runs/{run_id}/artifacts/irb_name_candidates")
+    assert cand.status_code == 200
+    assert "irb_name_candidates.jsonl" in cand.headers.get(
+        "content-disposition", ""
+    )
+    lines = [
+        json.loads(line)
+        for line in cand.text.splitlines()
+        if line.strip()
+    ]
+    assert lines
+    assert any(row["sample"] == "Jordan Lee" for row in lines)
+
+    meta_files = list(
+        (names_dir / "agoraiq_output").glob("irb_ingest_meta*.json")
+    )
+    assert meta_files
+
+
 def test_simulate_preview_and_compare_dual_modes(tmp_path: Path) -> None:
     """Preview and compare endpoints support both branch and run_ids modes."""
     client, _, _ = _make_client(tmp_path)

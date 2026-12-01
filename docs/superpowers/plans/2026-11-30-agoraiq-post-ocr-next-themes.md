@@ -1,6 +1,6 @@
 # AgoraIQ — Post OCR / Name-Policy Themes (operator pick)
 
-**Status:** DRAFT — OCR/name policy line complete (`v0.5.2`).  
+**Status:** Theme **B** in progress (`cursor/workbench-irb-surface-7e5d`).  
 **Depends on:** `main` at/after `v0.5.2` (`--redact-names`, OCR badge, candidates JSONL).
 
 ## Why
@@ -15,10 +15,16 @@ The rich-doc + IRB name track is shipped:
 | `irb_name_candidates.jsonl` | done (`#11`) |
 | Opt-in `--redact-names` | done (`#12`) |
 | Workbench OCR FALLBACK badge | done (`#13` / `v0.5.2`) |
+| Workbench IRB surface | **in progress** (theme B) |
 
-Next work should pick **one** product theme so PRs stay reviewable.
+## Candidate themes
 
-## Candidate themes (pick one)
+| ID | Theme | Status |
+|----|-------|--------|
+| A | Span grounding under `--redact-names` | open |
+| B | Workbench IRB surface (samples, download, flags) | **in progress** |
+| C | Dirty-corpus quality signals | open |
+| D | Live-LLM parity / eval refresh | open |
 
 ### A — Span grounding under name redaction
 
@@ -30,14 +36,12 @@ quote anchors that contained person names.
 - Tests: dual-pass κ / span fidelity on a fixture with known name quotes.
 - Risk: medium; touches `codebook.py` / eval metrics.
 
-### B — Workbench IRB surface
+### B — Workbench IRB surface (this PR)
 
-CLI already prints samples + candidates path; Studio only has checkboxes.
-
-- Show `irb_warnings` samples / by_doc after ingest or run.
-- Link or download `irb_name_candidates.jsonl`.
-- Optional: reflect OCR badge + name redact status in run ledger columns.
-- Risk: low–medium; mostly `web/` + static JS (no CDN / no `innerHTML`).
+- Persist `irb_ingest_meta.json` on ingest.
+- Expose `irb_warnings` / `irb_flags` on run list + detail.
+- Studio panel `#irb-panel-host` + candidates download endpoint.
+- Ledger Flags column (WARN / REDACT / OCR / NAMES).
 
 ### C — Dirty-corpus quality signals
 
@@ -54,12 +58,6 @@ Re-run Experiment 5-style parity on `municipal_ai_hearings` after the
 `v0.5.x` ingest changes; update `docs/benchmark-results.md` if deltas appear.
 
 - Risk: low for offline; live path needs credentials / cost approval.
-
-## Product call
-
-Reply with **A / B / C / D** (or a short custom theme). Default suggestion if
-unsure: **B** (Workbench IRB surface) — smallest UI gap after the CLI/API
-flags already shipped.
 
 ## Out of scope (unchanged)
 

@@ -117,6 +117,75 @@ def _ocr_fallback_from_corpus(
     return {"document_count": len(ocr_ids), "doc_ids": ocr_ids}
 
 
+def _load_irb_ingest_meta(
+    target_dir: str | None, workspace_root: Path
+) -> dict[str, Any] | None:
+    """Load optional ``irb_ingest_meta.json`` written by the ingest step."""
+    raw = _load_workspace_json(
+        target_dir, "irb_ingest_meta.json", workspace_root, default=None
+    )
+    return raw if isinstance(raw, dict) else None
+
+
+def _irb_flags_from_meta(meta: dict[str, Any] | None) -> dict[str, Any]:
+    """Compact ledger flags derived from ingest meta."""
+    if not meta:
+        return {
+            "warn_names": False,
+            "redact_names": False,
+            "ocr_count": 0,
+            "name_hits": 0,
+            "has_candidates": False,
+        }
+    warnings = meta.get("irb_warnings")
+    name_hits = 0
+    if isinstance(warnings, dict):
+        name_hits = int(warnings.get("person_name_like", 0) or 0)
+    ocr = meta.get("ocr_fallback") or {}
+    ocr_count = int(ocr.get("document_count", 0) or 0) if isinstance(
+        ocr, dict
+    ) else 0
+    return {
+        "warn_names": bool(meta.get("warn_names")),
+        "redact_names": bool(meta.get("redact_names")),
+        "ocr_count": ocr_count,
+        "name_hits": name_hits,
+        "has_candidates": bool(meta.get("irb_name_candidates_path")),
+    }
+
+
+def _attach_irb_fields(
+    artifacts: dict[str, Any],
+    *,
+    workspace_root: Path,
+    corpus: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Attach IRB meta, warnings, OCR fallback, and compact flags."""
+    meta = _load_irb_ingest_meta(
+        artifacts.get("target_directory"), workspace_root
+    )
+    if meta is not None:
+        artifacts["irb_ingest_meta"] = meta
+        if meta.get("irb_warnings") is not None:
+            artifacts["irb_warnings"] = meta.get("irb_warnings")
+        if meta.get("irb_name_candidates_path"):
+            artifacts["irb_name_candidates_path"] = meta.get(
+                "irb_name_candidates_path"
+            )
+        ocr_meta = meta.get("ocr_fallback")
+        if (
+            isinstance(ocr_meta, dict)
+            and int(ocr_meta.get("document_count", 0) or 0) > 0
+        ):
+            artifacts["ocr_fallback"] = ocr_meta
+    if "ocr_fallback" not in artifacts:
+        ocr_from_corpus = _ocr_fallback_from_corpus(corpus)
+        if ocr_from_corpus is not None:
+            artifacts["ocr_fallback"] = ocr_from_corpus
+    artifacts["irb_flags"] = _irb_flags_from_meta(meta)
+    return artifacts
+
+
 def _safe_csv_cell(val: Any) -> str:
     """Neutralize spreadsheet formula injection on non-numeric CSV cells."""
     if isinstance(val, (int, float)):
@@ -692,10 +761,13 @@ def create_app(
     @app.get("/api/runs")
     def api_list_runs(limit: int = 20) -> list[dict[str, Any]]:
         safe_limit = max(1, min(limit, 200))
-        return [
-            r.model_dump(mode="json")
-            for r in storage.list_runs(limit=safe_limit)
-        ]
+        rows: list[dict[str, Any]] = []
+        for run in storage.list_runs(limit=safe_limit):
+            payload = run.model_dump(mode="json")
+            meta = _load_irb_ingest_meta(run.target_directory, root)
+            payload["irb_flags"] = _irb_flags_from_meta(meta)
+            rows.append(payload)
+        return rows
 
     @app.get("/api/runs/{run_id}")
     def api_get_run(run_id: str) -> dict[str, Any]:
@@ -709,13 +781,14 @@ def create_app(
         artifacts["corpus"] = _load_workspace_jsonl(
             target_dir, "sanitized_corpus.jsonl", root
         )
-        ocr_from_corpus = _ocr_fallback_from_corpus(
-            artifacts.get("corpus")
+        corpus_list = (
+            artifacts["corpus"]
             if isinstance(artifacts.get("corpus"), list)
             else None
         )
-        if ocr_from_corpus is not None:
-            artifacts["ocr_fallback"] = ocr_from_corpus
+        _attach_irb_fields(
+            artifacts, workspace_root=root, corpus=corpus_list
+        )
         artifacts["annotations"] = _load_workspace_jsonl(
             target_dir, "qualitative_annotations.jsonl", root
         )
@@ -1236,11 +1309,11 @@ def create_app(
         corpus = _load_workspace_jsonl(
             target_dir, "sanitized_corpus.jsonl", root
         )
-        ocr_from_corpus = _ocr_fallback_from_corpus(
-            corpus if isinstance(corpus, list) else None
+        _attach_irb_fields(
+            run_artifacts,
+            workspace_root=root,
+            corpus=corpus if isinstance(corpus, list) else None,
         )
-        if ocr_from_corpus is not None:
-            run_artifacts["ocr_fallback"] = ocr_from_corpus
         return run_artifacts
 
     @app.post("/api/simulate/preview")
@@ -1400,6 +1473,38 @@ def create_app(
             summary=report,
         )
         return report.model_dump(mode="json")
+
+    @app.get("/api/runs/{run_id}/artifacts/irb_name_candidates")
+    def api_download_irb_name_candidates(run_id: str) -> Response:
+        """Download ``irb_name_candidates.jsonl`` for offline adjudication."""
+        run = storage.get_run(run_id)
+        if run is None:
+            raise HTTPException(
+                status_code=404, detail=f"Run not found: {run_id}"
+            )
+        raw = _read_workspace_artifact(
+            run.target_directory,
+            "irb_name_candidates.jsonl",
+            root,
+            raise_on_decode_error=True,
+        )
+        if raw is None:
+            raise HTTPException(
+                status_code=404,
+                detail=(
+                    "No IRB name candidates artifact for this run. "
+                    "Enable warn_names on ingest/run first."
+                ),
+            )
+        return Response(
+            content=raw,
+            media_type="application/x-ndjson; charset=utf-8",
+            headers={
+                "Content-Disposition": (
+                    'attachment; filename="irb_name_candidates.jsonl"'
+                )
+            },
+        )
 
     @app.get("/api/runs/{run_id}/export/{fmt}")
     def api_export_run(run_id: str, fmt: str) -> Response:

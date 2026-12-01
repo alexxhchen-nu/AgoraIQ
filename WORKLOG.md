@@ -151,3 +151,14 @@
 - **Verification**: local `ruff` clean; `CI=true pytest --cov-fail-under=90` →
   **455 passed**, **13 skipped**, **~95%** coverage; live
   `agora code --warn-names --offline` shows warning counts.
+
+---
+
+## 2026-11-30 — v0.5.0 rich-doc ingest, IRB warn-names, Workbench checkbox
+
+- **Status**: `IN PROGRESS` (release cut on `cursor/warn-names-workbench-7e5d`).
+- **Delivered**:
+  1. Merged PR stack `#4`/`#5`/`#7`: optional `[docs]`, PDF/DOCX ingest, CLI/API `--warn-names`.
+  2. Spot-check: PDF+DOCX+TXT fixture; denylist OK; sanitized text unchanged under warn toggle.
+  3. Workbench Studio checkbox `#run-warn-names` → `warn_names` on `/api/runs`; verify skill recipe update.
+  4. Version bump to `0.5.0`; follow-up plan for OCR + stricter name policy.

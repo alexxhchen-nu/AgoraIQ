@@ -1327,6 +1327,7 @@
         if (st) st.textContent = "Running verified 5-stage pipeline...";
         try {
           var goalEl = document.getElementById("run-goal");
+          var warnNamesEl = document.getElementById("run-warn-names");
           var payload = {
             goal: (goalEl && goalEl.value.trim()) || "Workbench pipeline study",
             dataset_id: document.getElementById("run-dataset").value,
@@ -1335,7 +1336,8 @@
             intervention_strategy: document.getElementById("run-intervention").value,
             ticks: parseIntOr("run-ticks", 12),
             seed: parseIntOr("run-seed", 42),
-            offline: true
+            offline: true,
+            warn_names: !!(warnNamesEl && warnNamesEl.checked)
           };
           var res = await apiJson("/api/runs", {
             method: "POST",

@@ -834,3 +834,61 @@ def test_pdf_ingest_without_docs_extra_raises_hint(
         monkeypatch.setattr(pii_mod, "extract_text_from_pdf", _boom)
         pii_mod.ingest_and_redact_corpus(tmp_path)
     assert docs_extract.DOCS_INSTALL_HINT in str(exc_info.value)
+
+
+def test_scan_person_name_warnings_counts_and_denylists() -> None:
+    """Heuristic name scanner counts hits and skips denylisted phrases."""
+    from agoraiq.pii import scan_person_name_warnings
+
+    text = (
+        "Dr. Ada Lovelace spoke while United States policy and "
+        "Jordan Lee replied."
+    )
+    assert scan_person_name_warnings(text) >= 2
+    assert scan_person_name_warnings("United States alone") == 0
+
+
+def test_warn_names_opt_in_adds_irb_warnings_without_rewrite(
+    tmp_path: Path,
+) -> None:
+    """warn_names adds summary counts; sanitized_text stays unchanged."""
+    from agoraiq.pii import IngestOptions
+
+    doc = tmp_path / "hearing.txt"
+    body = "Jordan Lee supports zoning. Email keep@example.com stays redacted."
+    doc.write_text(body, encoding="utf-8")
+    baseline = ingest_and_redact_corpus(tmp_path)
+    warned = ingest_and_redact_corpus(
+        tmp_path, options=IngestOptions(warn_names=True)
+    )
+    assert "irb_warnings" not in baseline
+    assert warned["irb_warnings"]["person_name_like"] >= 1
+    assert (
+        baseline["records"][0]["sanitized_text"]
+        == warned["records"][0]["sanitized_text"]
+    )
+    assert "[REDACTED_EMAIL]" in warned["records"][0]["sanitized_text"]
+
+
+def test_warn_names_scan_overhead_within_budget(tmp_path: Path) -> None:
+    """Heuristic name scan should stay under +20% of baseline ingest time."""
+    import time
+
+    from agoraiq.pii import IngestOptions
+
+    for i in range(100):
+        (tmp_path / f"doc_{i:03d}.txt").write_text(
+            f"Speaker Jordan Lee discusses zoning item {i}. "
+            "Contact keep@example.com for follow-up.\n",
+            encoding="utf-8",
+        )
+    t0 = time.perf_counter()
+    ingest_and_redact_corpus(tmp_path)
+    baseline = time.perf_counter() - t0
+    t1 = time.perf_counter()
+    ingest_and_redact_corpus(
+        tmp_path, options=IngestOptions(warn_names=True)
+    )
+    warned = time.perf_counter() - t1
+    # Cold-start noise: allow absolute slack on tiny corpora.
+    assert warned <= max(baseline * 1.2, baseline + 0.5)

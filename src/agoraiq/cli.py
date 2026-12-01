@@ -121,6 +121,7 @@ def _build_extra_params(
     speaker_column: str | None = None,
     group_column: str | None = None,
     id_column: str | None = None,
+    warn_names: bool = False,
 ) -> dict[str, Any]:
     """Validate and assemble v0.3.0 step parameters for pipeline execution."""
     if dataset is not None:
@@ -150,6 +151,8 @@ def _build_extra_params(
         params["group_column"] = group_column
     if id_column is not None:
         params["id_column"] = id_column
+    if warn_names:
+        params["warn_names"] = True
     return params
 
 
@@ -179,6 +182,16 @@ IdColumnOpt = Annotated[
     typer.Option(
         "--id-column",
         help="CSV/JSONL document id field name override.",
+    ),
+]
+WarnNamesOpt = Annotated[
+    bool,
+    typer.Option(
+        "--warn-names",
+        help=(
+            "Opt-in IRB heuristic: count person-name-like spans "
+            "without rewriting sanitized text."
+        ),
     ),
 ]
 
@@ -278,6 +291,7 @@ def run_cmd(
     speaker_column: SpeakerColumnOpt = None,
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
+    warn_names: WarnNamesOpt = False,
 ) -> None:
     """Execute the full 5-stage empirical-to-simulation CSS workflow."""
     ui = TerminalUI()
@@ -294,6 +308,7 @@ def run_cmd(
             speaker_column=speaker_column,
             group_column=group_column,
             id_column=id_column,
+            warn_names=warn_names,
         )
     except Exception as exc:
         ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
@@ -376,6 +391,7 @@ def demo_cmd(
     speaker_column: SpeakerColumnOpt = None,
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
+    warn_names: WarnNamesOpt = False,
 ) -> None:
     """Provision 5 sample CSS transcripts and run the full pipeline."""
     ui = TerminalUI()
@@ -393,6 +409,7 @@ def demo_cmd(
             speaker_column=speaker_column,
             group_column=group_column,
             id_column=id_column,
+            warn_names=warn_names,
         )
     except Exception as exc:
         ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
@@ -454,6 +471,7 @@ def code_cmd(
     speaker_column: SpeakerColumnOpt = None,
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
+    warn_names: WarnNamesOpt = False,
 ) -> None:
     """Run PII redaction + dual-pass qualitative coding and Cohen's kappa."""
     ui = TerminalUI()
@@ -466,6 +484,7 @@ def code_cmd(
             speaker_column=speaker_column,
             group_column=group_column,
             id_column=id_column,
+            warn_names=warn_names,
         )
     except Exception as exc:
         ui.console.print(f"[bold red]Invalid options:[/bold red] {exc}")
@@ -500,6 +519,12 @@ def code_cmd(
         ui.show_verification(step, ver)
         if not ver.verified:
             raise typer.Exit(code=1)
+        if "irb_warnings" in out:
+            hits = int(out["irb_warnings"].get("person_name_like", 0))
+            ui.console.print(
+                "[bold yellow]IRB name-like warnings "
+                f"(not redacted):[/bold yellow] {hits}"
+            )
         if "irr_report" in out:
             ui.show_irr_summary(IRRReport.model_validate(out["irr_report"]))
 
@@ -614,6 +639,7 @@ def eval_cmd(
     speaker_column: SpeakerColumnOpt = None,
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
+    warn_names: WarnNamesOpt = False,
 ) -> None:
     """Evaluate qualitative coding quality against gold labels & spans."""
     ui = TerminalUI()
@@ -628,11 +654,21 @@ def eval_cmd(
                     "speaker_column": speaker_column,
                     "group_column": group_column,
                     "id_column": id_column,
+                    "warn_names": warn_names,
                 }
             )
-            records = ingest_and_redact_corpus(
+            ingested = ingest_and_redact_corpus(
                 resolved_dir, options=ingest_opts
-            )["records"]
+            )
+            records = ingested["records"]
+            if "irb_warnings" in ingested:
+                hits = int(
+                    ingested["irb_warnings"].get("person_name_like", 0)
+                )
+                ui.console.print(
+                    "[bold yellow]IRB name-like warnings "
+                    f"(not redacted):[/bold yellow] {hits}"
+                )
 
         if codebook is not None:
             cb = load_codebook(codebook)
@@ -717,6 +753,7 @@ def ablate_cmd(
     speaker_column: SpeakerColumnOpt = None,
     group_column: GroupColumnOpt = None,
     id_column: IdColumnOpt = None,
+    warn_names: WarnNamesOpt = False,
 ) -> None:
     """Run factorial multi-seed & grounded-vs-ungrounded ablation sweeps."""
     ui = TerminalUI()
@@ -748,11 +785,21 @@ def ablate_cmd(
                     "speaker_column": speaker_column,
                     "group_column": group_column,
                     "id_column": id_column,
+                    "warn_names": warn_names,
                 }
             )
-            records = ingest_and_redact_corpus(
+            ingested = ingest_and_redact_corpus(
                 resolved_dir, options=ingest_opts
-            )["records"]
+            )
+            records = ingested["records"]
+            if "irb_warnings" in ingested:
+                hits = int(
+                    ingested["irb_warnings"].get("person_name_like", 0)
+                )
+                ui.console.print(
+                    "[bold yellow]IRB name-like warnings "
+                    f"(not redacted):[/bold yellow] {hits}"
+                )
     except Exception as exc:
         ui.console.print(f"[bold red]Ablation failed:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc

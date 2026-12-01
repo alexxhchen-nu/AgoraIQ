@@ -81,7 +81,7 @@ AgoraIQ `v0.4.1` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
   <img src="./assets/readme/pipeline.svg" width="100%" alt="AgoraIQ 五阶段科学流水线 - 语料摄入脱敏、双盲质性编码、话语网络编译、双生世界仿真与复现包归档">
 </p>
 
-1. **结构化语料摄入与 PII 脱敏（`pii.py`, `datasets.py`）**：解析 `.txt`、`.md`、`.html`/`.htm`、`.json` 及逐行结构化 `.csv`/`.jsonl` 语料（或内置 CC0 基准集）。HTML 噪声在 PII 脱敏前清洗；可用列名覆盖指定 CSV/JSONL 的文本/发言人/分组/ID 字段。原始田野文件只读，并记录 SHA-256 哈希。
+1. **结构化语料摄入与 PII 脱敏（`pii.py`, `datasets.py`）**：解析 `.txt`、`.md`、`.html`/`.htm`、可选 `.pdf`/`.docx`（需安装 extras `[docs]`）、`.json` 及逐行结构化 `.csv`/`.jsonl` 语料（或内置 CC0 基准集）。HTML 噪声在 PII 脱敏前清洗；可用列名覆盖指定 CSV/JSONL 的文本/发言人/分组/ID 字段。可选 `--warn-names` 仅统计疑似人名跨度、不改写脱敏文本。原始田野文件只读，并记录 SHA-256 哈希。
 2. **演绎/归纳双盲质性编码与评估（`codebook.py`, `evaluation.py`）**：使用默认、自定义或归纳生成的编码簿完成双通道字符级标注，并计算 Macro/Micro F1、Cohen's $\kappa$、Krippendorff's $\alpha$ 与原文保真度。
 3. **话语信念网络与实证编译器（`discourse.py`, `models.py`）**：抽取二分背书与共现网络、计算中心性，并数学编译实证 `SocialAgentProfile` 群体。
 4. **可插拔双生世界仿真与消融实验（`dynamics.py`, `simulator.py`, `ablation.py`, `deliberation.py`）**：运行多种社会动力学与多时间步结构干预、里程碑符号-大模型协商，以及多种子因子消融扫描。
@@ -150,6 +150,8 @@ agora code --dir ./my_fieldwork_corpus --codebook ./my_codebook.json --offline
 agora code --dir ./regs_dot_gov_export --offline \
   --text-column comment --speaker-column author \
   --group-column cohort --id-column uid
+#    可选 IRB 启发式：仅统计疑似人名跨度（警告、不改写脱敏文本）
+agora code --dir ./my_fieldwork_corpus --warn-names --offline
 
 # 4. 独立运行指定动力学与干预策略的双生世界仿真
 agora simulate --dir ./my_fieldwork_corpus \

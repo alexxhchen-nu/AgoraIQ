@@ -136,3 +136,18 @@
      `docs/superpowers/plans/2026-11-30-agoraiq-rich-doc-irb-plan.md`
      (optional `[docs]` extras → ingest wire-up → opt-in IRB name warnings).
   3. Rebased verification-skills PR `#1` onto main after dirty-data `#2`.
+
+---
+
+## 2026-11-30 — Rich-doc ingest + IRB warn-names (PR-B/C/D)
+
+- **Status**: `IN PROGRESS` (PRs `#4`/`#5` open + green; PR-D branch ready).
+- **Delivered**:
+  1. **PR-B**: optional `[docs]` extras (`pypdf`, `python-docx`) + `docs_extract.py`.
+  2. **PR-C**: `.pdf`/`.docx` wired into `ingest_and_redact_corpus`.
+  3. **PR-D**: opt-in `--warn-names` / `IngestOptions.warn_names` emits
+     `irb_warnings.person_name_like` without rewriting sanitized text; CLI + API
+     schemas; bilingual README; Workbench checkbox deferred.
+- **Verification**: local `ruff` clean; `CI=true pytest --cov-fail-under=90` →
+  **455 passed**, **13 skipped**, **~95%** coverage; live
+  `agora code --warn-names --offline` shows warning counts.

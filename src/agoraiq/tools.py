@@ -397,16 +397,26 @@ def execute_step_action(step: WorkflowStep) -> dict[str, Any]:
             for rec in ingested["records"]
         )
         corpus_path.write_text(jsonl_body + "\n", encoding="utf-8")
-        return {
+        summary = (
+            f"Ingested {ingested['document_count']} documents with "
+            f"{ingested['total_redactions']} PII redactions -> "
+            f"{corpus_path.name}"
+        )
+        irb_warnings = ingested.get("irb_warnings")
+        if irb_warnings:
+            name_hits = int(irb_warnings.get("person_name_like", 0))
+            summary += (
+                f"; IRB name-like warnings (not redacted): {name_hits}"
+            )
+        payload: dict[str, Any] = {
             "sanitized_corpus_path": str(corpus_path),
             "document_count": ingested["document_count"],
             "total_redactions": ingested["total_redactions"],
-            "summary": (
-                f"Ingested {ingested['document_count']} documents with "
-                f"{ingested['total_redactions']} PII redactions -> "
-                f"{corpus_path.name}"
-            ),
+            "summary": summary,
         }
+        if irb_warnings is not None:
+            payload["irb_warnings"] = irb_warnings
+        return payload
 
     if step.action_type == ActionType.QUALITATIVE_CODING:
         out_dir.mkdir(parents=True, exist_ok=True)

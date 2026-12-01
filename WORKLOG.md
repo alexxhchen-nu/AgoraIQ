@@ -312,8 +312,9 @@
 
 ## 2026-12-01 — Fieldwork input sources (gov / OpenAlex / Firecrawl)
 
-- **Status**: `IN PROGRESS` on `cursor/fieldwork-sources-docs-7e5d`.
+- **Status**: `COMPLETED` (merged `#24` → `main` @ `78a5283`).
 - **Delivered**: new `docs/fieldwork-input-sources.md`; bilingual README
   section; HANDOVER link under pick **2**.
 - **Note**: docs-only — clarifies OpenAlex = scholarly graph, Firecrawl =
-  fetch tool, open-gov portals = primary PDF mines.
+  fetch tool, open-gov portals = primary PDF mines. Still waiting on
+  operator reply `1`/`2`/`3`/`4`.

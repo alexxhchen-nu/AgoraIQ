@@ -874,8 +874,10 @@ def test_report_html_explorer_boot_survives_nan_infinity_polarization(
         "  cfStat: byId['cf-tick-stat'].textContent\n"
         "}));\n"
     )
+    boot_file = tmp_path / "boot.js"
+    boot_file.write_text(boot_js, encoding="utf-8")
     proc = subprocess.run(
-        [node_bin, "-e", boot_js],
+        [node_bin, str(boot_file)],
         capture_output=True,
         text=True,
         check=False,

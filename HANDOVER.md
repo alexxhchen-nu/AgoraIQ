@@ -1,10 +1,10 @@
-# AgoraIQ — Project Handoff Document (`v0.5.2`)
+# AgoraIQ — Project Handoff Document (`v0.5.3`)
 
-- **Last Updated**: `2026-12-01T22:41:11-06:00`
+- **Last Updated**: `2026-12-01T22:53:11-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (synced with `origin/main` after dynamic EN/ZH bilingual pass)
-- **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
-- **CI**: `ruff` 0 warnings, `node --check` 0 errors, `tests/test_v040_workbench.py` passing (`8 passed, 4 skipped`), `tests/test_report_html.py` passing.
+- **Branch / HEAD**: `main` (synced with `origin/main` at `v0.5.3`)
+- **Latest Release**: [`v0.5.3`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.3)
+- **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `471 passed, 20 skipped` with **93.81%** statement coverage (`>=90%` gate).
 
 ## 1. Next
 

@@ -7,7 +7,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
-  <img src="https://img.shields.io/badge/version-v0.5.2-7b2cbf.svg" alt="AgoraIQ v0.5.2">
+  <img src="https://img.shields.io/badge/version-v0.5.3-7b2cbf.svg" alt="AgoraIQ v0.5.3">
   <img src="https://img.shields.io/badge/IRB%20Privacy-zero%20PII%20leak-0ea5e9.svg" alt="IRB Zero PII Leak">
   <a href="https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
   <a href="https://kaggle.com/kernels/welcome?src=https://github.com/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://kaggle.com/static/images/open-in-kaggle.svg" alt="Open In Kaggle"></a>
@@ -23,7 +23,7 @@
 
 ## 🔭 Dual Research Surfaces: Unified Air-Gapped Observatory (`explorer.html`) & 5-View Local Workbench (`agora serve`)
 
-AgoraIQ `v0.5.2` unifies both zero-CDN, zero-Node-build research surfaces under a shared **Waldenburg Monochrome Grotesk design system (`tokens.css`)**, a persistent **Light / Dark theme toggle**, an **EN / 简体中文 bilingual switch** in the workbench, and a shared pure-vanilla-JS **SVG visualization suite (`charts.js`)**:
+AgoraIQ `v0.5.3` unifies both zero-CDN, zero-Node-build research surfaces under a shared **Waldenburg Monochrome Grotesk design system (`tokens.css`)**, a persistent **Light / Dark theme toggle**, an **EN / 简体中文 bilingual switch** in the workbench, and a shared pure-vanilla-JS **SVG visualization suite (`charts.js`)**:
 
 1. **Surface A — Air-Gapped Single-File Observatory (`agoraiq_output/explorer.html`)**: Self-contained HTML artifact inlining `tokens.css` & `charts.js` verbatim for peer-review replication packages with 4 interactive tabs:
    - **Twin-World Observatory**: Interactive SVG opinion polarization trajectories with hover crosshair/tooltips, play/pause + scrubbable tick timeline, shock-window shading, dynamics/intervention badges, paired deliberation cards, and $\Delta\text{Frame Salience}$ bars.
@@ -42,7 +42,7 @@ AgoraIQ `v0.5.2` unifies both zero-CDN, zero-Node-build research surfaces under 
 </p>
 
 <p align="center">
-  <img src="./assets/readme/workbench-proof.png" width="100%" alt="AgoraIQ v0.5.2 Local Research Workbench - Waldenburg Monochrome Grotesk 5-View FastAPI SPA with EN/ZH Toggle, Dark Mode, and Parameter Sandbox">
+  <img src="./assets/readme/workbench-proof.png" width="100%" alt="AgoraIQ v0.5.3 Local Research Workbench - Waldenburg Monochrome Grotesk 5-View FastAPI SPA with EN/ZH Toggle, Dark Mode, and Parameter Sandbox">
 </p>
 
 ---
@@ -52,7 +52,7 @@ AgoraIQ `v0.5.2` unifies both zero-CDN, zero-Node-build research surfaces under 
 When explaining AgoraIQ to a colleague, reviewer, or stakeholder, the core difference is straightforward:
 
 > **First-generation AI tools (like NeurIQ)** ask an AI to **improvise a stage play from memory**;  
-> **AgoraIQ (`v0.5.2`)** builds a **transparent social science lab backed by real transcripts and controlled experiments**.
+> **AgoraIQ (`v0.5.3`)** builds a **transparent social science lab backed by real transcripts and controlled experiments**.
 
 - **Where do the virtual people come from?** Instead of inventing personas from a one-line prompt (which invites stereotypes), AgoraIQ extracts each virtual participant's stance, conviction, openness, and verbatim quotes directly from real interviews or survey transcripts.
 - **Can we trust the AI's labels?** Instead of a single black-box label, AgoraIQ runs two independent coders back-to-back, pinpoints the exact quoted sentence for every tag, scores their agreement, and lets a human researcher adjudicate disagreements right in the browser and re-run the simulation.
@@ -104,7 +104,7 @@ Full guide (locator order → download → `--dir` → IRB notes):
 
 ### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 
-First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.5.2`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:
+First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.5.3`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:
 
 | Bottleneck in First-Gen AI | AgoraIQ Methodological Solution | Scientific Artifact |
 | :--- | :--- | :--- |

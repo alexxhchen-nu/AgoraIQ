@@ -561,3 +561,26 @@
 - **Verify**: `node --check src/agoraiq/web/static/app.js` clean, `ruff check
   src tests` clean (`0` warnings), `tests/test_v040_workbench.py` (`8 passed,
   4 skipped`).
+
+
+---
+
+## 2026-12-01 — `v0.5.3` Release Preparation & Refreshed Proof Screenshots
+
+- **Status**: `COMPLETED` (tagged `v0.5.3` and pushed to `origin/main`).
+- **Delivered**:
+  - Bumped version strings to `0.5.3` across `pyproject.toml`,
+    `src/agoraiq/__init__.py`, `src/agoraiq/report_html.py`,
+    `src/agoraiq/web/static/{index.html,tokens.css}`, `README.md`,
+    `README.zh-CN.md`, and release-consistency tests.
+  - Refreshed `assets/readme/workbench-proof.png` (new `244px` left-sidebar
+    shell, Waldenburg Monochrome Grotesk tokens, neutral workspace path) and
+    `assets/readme/observatory-proof.png` (`v0.5.3` air-gapped Observatory
+    with Waldenburg tokens) via headless Chromium/Edge at `1440×900`.
+  - Fixed Windows `WinError 206` command-line length failure in
+    `tests/test_v040_observatory.py::test_report_html_explorer_boot_survives_nan_infinity_polarization`
+    by executing `boot.js` from `tmp_path`.
+- **Verify**: `ruff check src tests` clean (`0` warnings), `node --check` on
+  `charts.js` & `app.js` clean, full `CI=true pytest --cov=src/agoraiq
+  --cov-fail-under=90` passing (`471 passed, 20 skipped`, **93.81%** total
+  coverage).

@@ -344,7 +344,7 @@ def test_provenance_storage_crud_roundtrip(tmp_path: Path) -> None:
 
 def test_version_and_v030_enums_and_backward_compat_models() -> None:
     """v0.3.0 enums, additive defaults, and v0.2.0 JSON payloads validate."""
-    assert __version__ == "0.5.2"
+    assert __version__ == "0.5.3"
     assert DynamicsModel.HEGSELMANN_KRAUSE == "hegselmann_krause"
     assert DynamicsModel.DEFFUANT_WEISBUCH == "deffuant_weisbuch"
     assert DynamicsModel.FRIEDKIN_JOHNSEN == "friedkin_johnsen"

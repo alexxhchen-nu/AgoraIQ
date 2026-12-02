@@ -153,42 +153,11 @@ def _extract_numeric_stance(record: dict[str, Any]) -> float | None:
     return None
 
 
-def evaluate_coding(
+def _normalize_eval_records(
     corpus_records: list[dict[str, Any]],
-    *,
-    codebook: Codebook | None = None,
-    annotations: list[CodingAnnotation] | None = None,
-    dataset_id: str | None = None,
-    force_offline: bool = True,
-    model: str | None = None,
-    llm_client: LLMClient | None = None,
-) -> EvaluationReport:
-    """Evaluate coding accuracy, agreement, stance MAE, and span grounding.
-
-    When corpus records include ``gold_codes``, evaluates predicted codes
-    against gold labels. When ``gold_codes`` are absent, falls back to
-    dual-pass inter-rater evaluation (``coder_a`` vs. ``coder_b``).
-    """
-    if not corpus_records:
-        return EvaluationReport(
-            dataset_id=dataset_id,
-            mode="precomputed"
-            if annotations is not None
-            else ("offline" if force_offline else "live_llm"),
-            macro_f1=0.0,
-            micro_f1=0.0,
-            cohens_kappa=1.0,
-            krippendorffs_alpha=1.0,
-            stance_mae=None,
-            span_grounding_fidelity=0.0,
-            per_code_f1={},
-            telemetry=[],
-            num_docs=0,
-            num_annotations=0,
-        )
-
-    active_codebook = codebook or default_css_codebook()
-    normalized_records: list[dict[str, Any]] = []
+) -> list[dict[str, Any]]:
+    """Validate unique doc_ids and guarantee sanitized_text on each record."""
+    normalized: list[dict[str, Any]] = []
     seen_doc_ids: set[str] = set()
     for idx, rec in enumerate(corpus_records):
         raw_id = rec.get("doc_id")
@@ -205,74 +174,80 @@ def evaluate_coding(
         rec_copy["doc_id"] = doc_id
         if "sanitized_text" not in rec_copy:
             rec_copy["sanitized_text"] = _record_text(rec_copy)
-        normalized_records.append(rec_copy)
+        normalized.append(rec_copy)
+    return normalized
 
-    telemetry: list[LLMCallTelemetry] = []
-    if annotations is None:
-        active_annotations, _ = run_dual_pass_coding(
-            normalized_records,
-            codebook=active_codebook,
-            force_offline=force_offline,
-            model=model,
-            llm_client=llm_client,
-            telemetry_sink=telemetry,
-        )
-        mode = (
-            "live_llm"
-            if (
-                not force_offline
-                and any(not item.used_fallback for item in telemetry)
-            )
-            else "offline"
-        )
-    else:
-        active_annotations = list(annotations)
-        mode = "precomputed"
 
-    doc_ids = [str(rec["doc_id"]) for rec in normalized_records]
+def _collect_code_universe(
+    codebook: Codebook,
+    records: list[dict[str, Any]],
+    annotations: list[CodingAnnotation],
+) -> list[str]:
+    """Return sorted union of codebook, gold, and predicted code IDs."""
+    code_universe: set[str] = {c.code_id for c in codebook.codes}
+    for rec in records:
+        raw_gold = rec.get("gold_codes")
+        if not isinstance(raw_gold, list):
+            continue
+        for cid in raw_gold:
+            if isinstance(cid, str) and cid.strip():
+                code_universe.add(cid.strip())
+    for ann in annotations:
+        code_universe.add(ann.code_id)
+    return sorted(code_universe)
+
+
+def _index_annotations_by_doc(
+    doc_ids: list[str],
+    annotations: list[CodingAnnotation],
+) -> dict[str, set[str]]:
+    """Group annotation code_ids by doc_id restricted to doc_ids."""
+    by_doc: dict[str, set[str]] = {d: set() for d in doc_ids}
+    for ann in annotations:
+        if ann.doc_id in by_doc:
+            by_doc[ann.doc_id].add(ann.code_id)
+    return by_doc
+
+
+def _build_doc_code_sets(
+    records: list[dict[str, Any]],
+    annotations: list[CodingAnnotation],
+    coder_a_anns: list[CodingAnnotation],
+    coder_b_anns: list[CodingAnnotation],
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """Build (reference, predicted) code sets per document."""
+    doc_ids = [str(rec["doc_id"]) for rec in records]
     has_gold = any(
         isinstance(rec.get("gold_codes"), list) and len(rec["gold_codes"]) > 0
-        for rec in normalized_records
+        for rec in records
+    )
+    if has_gold:
+        ref_by_doc = {
+            str(rec["doc_id"]): {
+                str(c).strip()
+                for c in (rec.get("gold_codes") or [])
+                if str(c).strip()
+            }
+            for rec in records
+        }
+        pred_source = coder_a_anns or annotations
+        return ref_by_doc, _index_annotations_by_doc(doc_ids, pred_source)
+
+    ref_source = coder_a_anns or annotations
+    pred_source = coder_b_anns or ref_source
+    return (
+        _index_annotations_by_doc(doc_ids, ref_source),
+        _index_annotations_by_doc(doc_ids, pred_source),
     )
 
-    code_universe: set[str] = {c.code_id for c in active_codebook.codes}
-    for rec in normalized_records:
-        raw_gold = rec.get("gold_codes")
-        if isinstance(raw_gold, list):
-            for cid in raw_gold:
-                if isinstance(cid, str) and cid.strip():
-                    code_universe.add(cid.strip())
-    for ann in active_annotations:
-        code_universe.add(ann.code_id)
-    sorted_codes = sorted(code_universe)
 
-    coder_a_anns = [a for a in active_annotations if a.coder_id == "coder_a"]
-    coder_b_anns = [a for a in active_annotations if a.coder_id == "coder_b"]
-
-    ref_by_doc: dict[str, set[str]] = {d: set() for d in doc_ids}
-    pred_by_doc: dict[str, set[str]] = {d: set() for d in doc_ids}
-
-    if has_gold:
-        for rec in normalized_records:
-            did = str(rec["doc_id"])
-            raw_gold = rec.get("gold_codes") or []
-            ref_by_doc[did] = {
-                str(c).strip() for c in raw_gold if str(c).strip()
-            }
-        pred_source = coder_a_anns if coder_a_anns else active_annotations
-        for ann in pred_source:
-            if ann.doc_id in pred_by_doc:
-                pred_by_doc[ann.doc_id].add(ann.code_id)
-    else:
-        ref_source = coder_a_anns if coder_a_anns else active_annotations
-        pred_source = coder_b_anns if coder_b_anns else ref_source
-        for ann in ref_source:
-            if ann.doc_id in ref_by_doc:
-                ref_by_doc[ann.doc_id].add(ann.code_id)
-        for ann in pred_source:
-            if ann.doc_id in pred_by_doc:
-                pred_by_doc[ann.doc_id].add(ann.code_id)
-
+def _score_multilabel_f1(
+    doc_ids: list[str],
+    sorted_codes: list[str],
+    ref_by_doc: dict[str, set[str]],
+    pred_by_doc: dict[str, set[str]],
+) -> tuple[dict[str, float], float, float, list[int], list[int]]:
+    """Compute per-code F1, macro/micro F1, and flattened binary vectors."""
     per_code_f1: dict[str, float] = {}
     overall_ref: list[int] = []
     overall_pred: list[int] = []
@@ -300,18 +275,20 @@ def evaluate_coding(
     micro_f1 = (
         round((2 * total_tp) / micro_denom, 4) if micro_denom > 0 else 0.0
     )
+    return per_code_f1, macro_f1, micro_f1, overall_ref, overall_pred
 
-    kappa = compute_cohens_kappa(overall_ref, overall_pred)
-    alpha = compute_krippendorffs_alpha([overall_ref, overall_pred])
 
-    # Optional stance MAE when records supply numeric gold_stance / stance
-    stance_source = coder_a_anns if coder_a_anns else active_annotations
+def _compute_stance_mae(
+    records: list[dict[str, Any]],
+    stance_source: list[CodingAnnotation],
+) -> float | None:
+    """Compute mean absolute stance error when numeric gold stances exist."""
     stances_by_doc: dict[str, list[float]] = {}
     for ann in stance_source:
         stances_by_doc.setdefault(ann.doc_id, []).append(ann.stance)
 
     abs_errors: list[float] = []
-    for rec in normalized_records:
+    for rec in records:
         gold_stance = _extract_numeric_stance(rec)
         if gold_stance is None:
             continue
@@ -319,12 +296,87 @@ def evaluate_coding(
         if doc_stances:
             pred_mean = sum(doc_stances) / len(doc_stances)
             abs_errors.append(abs(pred_mean - gold_stance))
-    stance_mae = (
-        round(max(0.0, sum(abs_errors) / len(abs_errors)), 4)
-        if abs_errors
-        else None
-    )
+    if not abs_errors:
+        return None
+    return round(max(0.0, sum(abs_errors) / len(abs_errors)), 4)
 
+
+def evaluate_coding(
+    corpus_records: list[dict[str, Any]],
+    *,
+    codebook: Codebook | None = None,
+    annotations: list[CodingAnnotation] | None = None,
+    dataset_id: str | None = None,
+    force_offline: bool = True,
+    model: str | None = None,
+    llm_client: LLMClient | None = None,
+) -> EvaluationReport:
+    """Evaluate coding accuracy, agreement, stance MAE, and span grounding.
+
+    When corpus records include ``gold_codes``, evaluates predicted codes
+    against gold labels. When ``gold_codes`` are absent, falls back to
+    dual-pass inter-rater evaluation (``coder_a`` vs. ``coder_b``).
+    """
+    if not corpus_records:
+        empty_mode = (
+            "precomputed"
+            if annotations is not None
+            else ("offline" if force_offline else "live_llm")
+        )
+        return EvaluationReport(
+            dataset_id=dataset_id,
+            mode=empty_mode,
+            macro_f1=0.0,
+            micro_f1=0.0,
+            cohens_kappa=1.0,
+            krippendorffs_alpha=1.0,
+            stance_mae=None,
+            span_grounding_fidelity=0.0,
+            per_code_f1={},
+            telemetry=[],
+            num_docs=0,
+            num_annotations=0,
+        )
+
+    active_codebook = codebook or default_css_codebook()
+    normalized_records = _normalize_eval_records(corpus_records)
+
+    telemetry: list[LLMCallTelemetry] = []
+    if annotations is None:
+        active_annotations, _ = run_dual_pass_coding(
+            normalized_records,
+            codebook=active_codebook,
+            force_offline=force_offline,
+            model=model,
+            llm_client=llm_client,
+            telemetry_sink=telemetry,
+        )
+        used_live = not force_offline and any(
+            not item.used_fallback for item in telemetry
+        )
+        mode = "live_llm" if used_live else "offline"
+    else:
+        active_annotations = list(annotations)
+        mode = "precomputed"
+
+    doc_ids = [str(rec["doc_id"]) for rec in normalized_records]
+    sorted_codes = _collect_code_universe(
+        active_codebook, normalized_records, active_annotations
+    )
+    coder_a_anns = [a for a in active_annotations if a.coder_id == "coder_a"]
+    coder_b_anns = [a for a in active_annotations if a.coder_id == "coder_b"]
+
+    ref_by_doc, pred_by_doc = _build_doc_code_sets(
+        normalized_records, active_annotations, coder_a_anns, coder_b_anns
+    )
+    per_code_f1, macro_f1, micro_f1, overall_ref, overall_pred = (
+        _score_multilabel_f1(doc_ids, sorted_codes, ref_by_doc, pred_by_doc)
+    )
+    kappa = compute_cohens_kappa(overall_ref, overall_pred)
+    alpha = compute_krippendorffs_alpha([overall_ref, overall_pred])
+    stance_mae = _compute_stance_mae(
+        normalized_records, coder_a_anns or active_annotations
+    )
     fidelity = compute_span_grounding_fidelity(
         normalized_records, active_annotations
     )

@@ -536,6 +536,92 @@
     if (!was) setup.removeAttribute("open");
   }
 
+  function renderRunInspector(runSummary) {
+    var host = document.getElementById("run-inspector-host");
+    if (!host) return;
+    clearEl(host);
+    if (!runSummary) {
+      host.className = "empty-state";
+      host.textContent = t("empty_selected_run");
+      return;
+    }
+    host.className = "run-inspector-body";
+
+    var headRow = mkEl("div", "actions-row");
+    headRow.appendChild(mkEl("div", "run-inspector-id", runSummary.run_id));
+    if (runSummary.parent_run_id) {
+      headRow.appendChild(
+        mkEl("span", "lineage-badge", t("lbl_parent", { id: runSummary.parent_run_id }))
+      );
+    }
+    host.appendChild(headRow);
+    host.appendChild(mkEl("div", "run-inspector-goal", runSummary.goal || "\u2014"));
+
+    var kpis = mkEl("div", "run-inspector-kpis");
+    var k1 = mkEl("div", "kpi-card");
+    k1.appendChild(mkEl("div", "k-label", "Cohen's \u03ba"));
+    k1.appendChild(mkEl("div", "k-val", fmtNum(runSummary.cohens_kappa, 3)));
+    kpis.appendChild(k1);
+
+    var k2 = mkEl("div", "kpi-card");
+    k2.appendChild(mkEl("div", "k-label", "\u0394Pol."));
+    k2.appendChild(mkEl("div", "k-val", fmtSigned(runSummary.delta_polarization, 4)));
+    kpis.appendChild(k2);
+    host.appendChild(kpis);
+
+    var metaLine = mkEl(
+      "div",
+      "status-line",
+      methodLabel(runSummary.topology) + " \u00b7 " + runSummary.status
+    );
+    metaLine.style.marginBottom = "12px";
+    host.appendChild(metaLine);
+
+    var actRow = mkEl("div", "actions-row");
+    var inspBtn = mkEl("button", "primary-btn", t("btn_inspect"));
+    inspBtn.type = "button";
+    inspBtn.addEventListener("click", function () {
+      selectRun(runSummary.run_id).then(function () {
+        switchTab("observatory");
+      }).catch(function () {});
+    });
+    actRow.appendChild(inspBtn);
+
+    var netBtn = mkEl("button", "exp-btn", t("btn_network"));
+    netBtn.type = "button";
+    netBtn.addEventListener("click", function () {
+      selectRun(runSummary.run_id).then(function () {
+        switchTab("network");
+      }).catch(function () {});
+    });
+    actRow.appendChild(netBtn);
+
+    var adjBtn = mkEl("button", "exp-btn", t("btn_adjudicate"));
+    adjBtn.type = "button";
+    adjBtn.addEventListener("click", function () {
+      selectRun(runSummary.run_id).then(function () {
+        switchTab("adjudication");
+      }).catch(function () {});
+    });
+    actRow.appendChild(adjBtn);
+
+    var exportMenu = mkEl("details", "export-menu");
+    exportMenu.appendChild(
+      mkEl("summary", "exp-btn export-menu-summary", t("btn_export"))
+    );
+    var exportList = mkEl("div", "export-menu-list");
+    ["html", "json", "csv", "markdown"].forEach(function (fmt) {
+      var a = mkEl("a", "export-menu-item", fmt.toUpperCase());
+      a.href = "/api/runs/" + encodeURIComponent(runSummary.run_id) + "/export/" + fmt;
+      a.target = "_blank";
+      a.rel = "noopener";
+      exportList.appendChild(a);
+    });
+    exportMenu.appendChild(exportList);
+    actRow.appendChild(exportMenu);
+    host.appendChild(actRow);
+  }
+
   function renderRunsTable(runs) {
     var countEl = document.getElementById("runs-count-label");
     if (countEl) countEl.textContent = String(runs.length);
@@ -546,8 +632,13 @@
     if (!runs.length) {
       host.className = "empty-state";
       host.textContent = t("empty_runs");
+      renderRunInspector(null);
       return;
     }
+    var selectedSummary =
+      runs.find(function (r) { return r.run_id === state.activeRunId; }) || runs[0];
+    renderRunInspector(selectedSummary);
+
     host.className = "table-wrap";
     var tbl = mkEl("table", "data-table");
     var thead = mkEl("thead");
@@ -557,10 +648,8 @@
       t("col_goal"),
       t("col_status"),
       t("col_flags"),
-      t("col_topology"),
       "Cohen's \u03ba",
-      "\u0394Pol.",
-      t("col_inspect_export")
+      "\u0394Pol."
     ].forEach(function (h) {
       hr.appendChild(mkEl("th", "", h));
     });
@@ -569,8 +658,14 @@
 
     var tbody = mkEl("tbody");
     runs.forEach(function (r) {
-      var isSelected = r.run_id === state.activeRunId;
-      var tr = mkEl("tr", isSelected ? "row-selected" : "");
+      var isSelected = r.run_id === selectedSummary.run_id;
+      var tr = mkEl(
+        "tr",
+        isSelected ? "row-selected ledger-row-clickable" : "ledger-row-clickable"
+      );
+      tr.addEventListener("click", function () {
+        selectRun(r.run_id).catch(function () {});
+      });
 
       var idTd = mkEl("td", "");
       idTd.appendChild(mkEl("div", "mono-wrap", r.run_id));
@@ -579,56 +674,13 @@
       }
       tr.appendChild(idTd);
 
-      tr.appendChild(mkEl("td", "mono-wrap", r.goal || "\u2014"));
+      var goalTd = mkEl("td", "ledger-goal-cell", r.goal || "\u2014");
+      goalTd.title = r.goal || "";
+      tr.appendChild(goalTd);
       tr.appendChild(mkEl("td", "", r.status));
       tr.appendChild(renderIrbFlagsCell(r.irb_flags));
-      tr.appendChild(mkEl("td", "", methodLabel(r.topology)));
       tr.appendChild(mkEl("td", "", fmtNum(r.cohens_kappa, 3)));
       tr.appendChild(mkEl("td", "", fmtSigned(r.delta_polarization, 4)));
-
-      var actTd = mkEl("td", "actions-row");
-      var inspBtn = mkEl("button", "btn-sm btn-sm-accent", t("btn_inspect"));
-      inspBtn.type = "button";
-      inspBtn.addEventListener("click", function () {
-        selectRun(r.run_id).then(function () {
-          switchTab("observatory");
-        }).catch(function () {});
-      });
-      actTd.appendChild(inspBtn);
-
-      var netBtn = mkEl("button", "btn-sm", t("btn_network"));
-      netBtn.type = "button";
-      netBtn.addEventListener("click", function () {
-        selectRun(r.run_id).then(function () {
-          switchTab("network");
-        }).catch(function () {});
-      });
-      actTd.appendChild(netBtn);
-
-      var adjBtn = mkEl("button", "btn-sm", t("btn_adjudicate"));
-      adjBtn.type = "button";
-      adjBtn.addEventListener("click", function () {
-        selectRun(r.run_id).then(function () {
-          switchTab("adjudication");
-        }).catch(function () {});
-      });
-      actTd.appendChild(adjBtn);
-
-      var exportMenu = mkEl("details", "export-menu");
-      exportMenu.appendChild(
-        mkEl("summary", "btn-sm export-menu-summary", t("btn_export"))
-      );
-      var exportList = mkEl("div", "export-menu-list");
-      ["html", "json", "csv", "markdown"].forEach(function (fmt) {
-        var a = mkEl("a", "export-menu-item", fmt.toUpperCase());
-        a.href = "/api/runs/" + encodeURIComponent(r.run_id) + "/export/" + fmt;
-        a.target = "_blank";
-        a.rel = "noopener";
-        exportList.appendChild(a);
-      });
-      exportMenu.appendChild(exportList);
-      actTd.appendChild(exportMenu);
-      tr.appendChild(actTd);
       tbody.appendChild(tr);
     });
     tbl.appendChild(tbody);
@@ -2189,7 +2241,9 @@
     badge_custom: "Custom",
     status_bundle_fetched: "Fetched {count} read-only file(s) \u2192 {dir}",
     status_secret_saved: "Configured keys: {keys}",
-    btn_clear_fetched: "Use built-in dataset"
+    btn_clear_fetched: "Use built-in dataset",
+    title_selected_run: "Selected run",
+    empty_selected_run: "Click any row in the ledger to inspect metrics and export artifacts."
   };
 
   var I18N_ZH = {
@@ -2422,7 +2476,9 @@
     badge_custom: "\u81ea\u5b9a\u4e49",
     status_bundle_fetched: "\u5df2\u62c9\u53d6 {count} \u4efd\u53ea\u8bfb\u6587\u4ef6 \u2192 {dir}",
     status_secret_saved: "\u5df2\u914d\u7f6e\u7684 Key\uff1a{keys}",
-    btn_clear_fetched: "\u5207\u56de\u5185\u7f6e\u6570\u636e\u96c6"
+    btn_clear_fetched: "\u5207\u56de\u5185\u7f6e\u6570\u636e\u96c6",
+    title_selected_run: "\u5f53\u524d\u9009\u4e2d\u8fd0\u884c",
+    empty_selected_run: "\u70b9\u51fb\u5de6\u4fa7\u8d26\u672c\u4efb\u610f\u4e00\u884c\uff0c\u5373\u53ef\u67e5\u770b\u6307\u6807\u5e76\u5bfc\u51fa\u4ea7\u7269\u3002"
   };
 
   function syncThemeButtonLabel() {
@@ -2552,11 +2608,11 @@
     if (!host) return;
     clearEl(host);
     if (!state.sourceBundles.length) {
-      host.className = "agent-roster empty-state";
+      host.className = "bundle-shelf empty-state";
       host.textContent = t("empty_bundles");
       return;
     }
-    host.className = "agent-roster";
+    host.className = "bundle-shelf";
     state.sourceBundles.forEach(function (b) {
       var card = mkEl("div", "card-box bundle-card");
       card.appendChild(

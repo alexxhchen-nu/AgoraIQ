@@ -134,7 +134,14 @@ def test_workbench_styles_css_tokens_and_dark_safety(tmp_path: Path) -> None:
     assert "http://" not in css.lower()
     assert "https://" not in css.lower()
     assert "@import" not in css.lower()
-    assert "url(" not in css.lower()
+    font_urls = re.findall(r"url\(['\"]?([^'\")]+)['\"]?\)", css)
+    assert font_urls, "expected self-hosted local font URLs in styles.css"
+    for font_url in font_urls:
+        assert re.fullmatch(r"/static/fonts/[a-z0-9-]+\.woff2", font_url), (
+            f"unexpected non-local CSS url(): {font_url}"
+        )
+    assert client.get(font_urls[0]).status_code == 200
+    assert client.get("/static/fonts/not-allowed.woff2").status_code == 404
     assert "#ffffff" not in css.lower()
     assert "@media (max-width: 900px)" in css
     assert "@media (max-width: 520px)" in css

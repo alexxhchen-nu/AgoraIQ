@@ -106,6 +106,31 @@ __all__ = ["_safe_csv_cell", "create_app"]
 _NO_STORE_HEADERS = {"Cache-Control": "no-store"}
 
 
+_ALLOWED_FONTS = {
+    "instrument-serif-400.woff2",
+    "instrument-serif-400-italic.woff2",
+    "inter-tight-400.woff2",
+    "inter-tight-600.woff2",
+    "inter-tight-700.woff2",
+}
+
+
+def _read_static_font(filename: str) -> bytes:
+    """Load an allowlisted self-hosted woff2 font file."""
+    if filename not in _ALLOWED_FONTS:
+        raise FileNotFoundError(filename)
+    try:
+        pkg_font = resources.files("agoraiq.web").joinpath(
+            "static", "fonts", filename
+        )
+        return pkg_font.read_bytes()
+    except Exception:
+        fallback = (
+            Path(__file__).resolve().parent / "static" / "fonts" / filename
+        )
+        return fallback.read_bytes()
+
+
 def _read_static_asset(filename: str) -> str:
     """Load a static SPA asset via importlib.resources with local fallback."""
     try:
@@ -198,6 +223,20 @@ def create_app(
     def static_script() -> Response:
         return _static_asset_response(
             "app.js", "application/javascript; charset=utf-8"
+        )
+
+    @app.get("/static/fonts/{filename}")
+    def static_font(filename: str) -> Response:
+        try:
+            data = _read_static_font(filename)
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=404, detail=f"Font not found: {filename}"
+            ) from exc
+        return Response(
+            content=data,
+            media_type="font/woff2",
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
         )
 
     @app.get("/api/health", response_model=HealthResponse)

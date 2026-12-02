@@ -66,19 +66,94 @@
 
     <main class="main-canvas">
 
-    <!-- View 1: Studio & Runner -->
+    <!-- View 1: Studio & Runner (A+C Hybrid: Ready Template Shelf + Split Ledger & Inspector) -->
     <section id="tab-studio" data-panel="studio" class="panel active studio-stack" role="tabpanel">
-      <div id="studio-results" class="studio-results">
+      <!-- Direction A: Ready-to-use Source Bundle Starter Shelf -->
+      <div class="card-box studio-shelf-card" id="source-bundles-disclosure">
+        <div class="section-head">
+          <div>
+            <h2 class="panel-title" data-i18n="title_bundle_templates">Source Bundle Templates</h2>
+            <span class="status-line" id="bundle-status" data-i18n="status_bundles_ready">Snapshot-fetches into read-only local study folders.</span>
+          </div>
+          <div class="studio-meta">
+            <span><span data-i18n="meta_workspace">Workspace</span> <strong id="workspace-label" class="mono-wrap">loading...</strong></span>
+            <span><span data-i18n="meta_llm">LLM</span> <strong id="llm-key-label">checking...</strong></span>
+            <span><span data-i18n="meta_runs">Runs</span> <strong id="runs-count-label">0</strong></span>
+          </div>
+        </div>
+        <div id="source-bundles-list" class="bundle-shelf empty-state" data-i18n="empty_bundles">Loading source bundles...</div>
+        <div id="fetched-dir-banner" class="status-line" hidden></div>
+
+        <details class="setup-disclosure section-gap" id="custom-bundle-disclosure">
+          <summary class="setup-summary" data-i18n="title_custom_bundle">Add Custom Bundle or Local API Key</summary>
+          <div class="grid-2 section-gap">
+            <div>
+              <div class="form-grid">
+                <label class="field">
+                  <span data-i18n="lbl_bundle_id">Bundle ID</span>
+                  <input id="bundle-id" type="text" placeholder="my-hearing-pack" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lbl_bundle_name">Bundle Name</span>
+                  <input id="bundle-name" type="text" placeholder="Municipal Housing Pack" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lbl_source_type">Source Type</span>
+                  <select id="bundle-source-type">
+                    <option value="direct_url" data-i18n="opt_direct_url">Direct public URL</option>
+                    <option value="openalex" data-i18n="opt_openalex">OpenAlex scholarly API</option>
+                    <option value="govinfo" data-i18n="opt_govinfo">GovInfo hearings API</option>
+                    <option value="custom_json" data-i18n="opt_custom_json">Custom JSON endpoint</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="lbl_api_key_env">API Key Env (optional)</span>
+                  <input id="bundle-api-env" type="text" placeholder="GOVINFO_API_KEY" />
+                </label>
+                <label class="field field-wide">
+                  <span data-i18n="lbl_source_target">Public URL or Search Query</span>
+                  <input id="bundle-source-target" type="text" placeholder="example.org/hearing.pdf or search query" />
+                </label>
+              </div>
+              <div class="actions-row" style="margin-top: 10px;">
+                <button type="button" class="primary-btn" id="save-bundle-btn" data-i18n="btn_save_bundle">Save Custom Bundle</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="form-grid">
+                <label class="field">
+                  <span data-i18n="lbl_secret_env">Local API Key Name</span>
+                  <input id="secret-env-name" type="text" value="GOVINFO_API_KEY" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lbl_secret_val">API Key Value (local only)</span>
+                  <input id="secret-env-val" type="password" placeholder="Stored in ~/.agoraiq/secrets.local.json" />
+                </label>
+              </div>
+              <div class="actions-row" style="margin-top: 10px;">
+                <button type="button" class="exp-btn" id="save-secret-btn" data-i18n="btn_save_secret">Save Local API Key</button>
+                <span class="status-line" id="secret-status"></span>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Direction C: Split Provenance Ledger (Left) + Pinned Selected Run Inspector (Right) -->
+      <div id="studio-results" class="studio-results studio-split">
         <div class="card-box">
           <div class="section-head">
             <h2 class="panel-title" data-i18n="title_ledger">Provenance ledger</h2>
-            <div class="studio-meta">
-              <span><span data-i18n="meta_workspace">Workspace</span> <strong id="workspace-label" class="mono-wrap">loading...</strong></span>
-              <span><span data-i18n="meta_llm">LLM</span> <strong id="llm-key-label">checking...</strong></span>
-              <span><span data-i18n="meta_runs">Runs</span> <strong id="runs-count-label">0</strong></span>
-            </div>
           </div>
           <div id="runs-table-host" class="empty-state" data-i18n="empty_runs">No runs recorded yet.</div>
+        </div>
+
+        <div class="card-box run-inspector-card">
+          <div class="section-head">
+            <h2 class="panel-title" data-i18n="title_selected_run">Selected run</h2>
+          </div>
+          <div id="run-inspector-host" class="empty-state" data-i18n="empty_selected_run">Click any row in the ledger to inspect metrics and export artifacts.</div>
           <div
             id="irb-panel-host"
             class="irb-panel empty-state section-gap"
@@ -161,69 +236,6 @@
           </div>
           <span class="status-line" id="run-status" data-i18n="status_ready" title="Runs locally offline with deterministic results by default.">Offline deterministic.</span>
         </div>
-        </div>
-      </details>
-
-      <details class="setup-disclosure" id="source-bundles-disclosure">
-        <summary class="setup-summary" data-i18n="title_source_bundles">Source bundles &amp; public URL fetch</summary>
-        <div class="grid-2 studio-grid">
-          <div class="card-box">
-            <div class="section-head">
-              <h2 class="panel-title" data-i18n="title_bundle_templates">Source Bundle Templates</h2>
-              <span class="status-line" id="bundle-status" data-i18n="status_bundles_ready">Snapshot-fetches into read-only local study folders.</span>
-            </div>
-            <div id="source-bundles-list" class="agent-roster empty-state" data-i18n="empty_bundles">Loading source bundles...</div>
-            <div id="fetched-dir-banner" class="status-line" hidden></div>
-          </div>
-
-          <div class="card-box">
-            <h2 class="panel-title" data-i18n="title_custom_bundle">Add Custom Bundle or Local API Key</h2>
-            <div class="form-grid">
-              <label class="field">
-                <span data-i18n="lbl_bundle_id">Bundle ID</span>
-                <input id="bundle-id" type="text" placeholder="my-hearing-pack" />
-              </label>
-              <label class="field">
-                <span data-i18n="lbl_bundle_name">Bundle Name</span>
-                <input id="bundle-name" type="text" placeholder="Municipal Housing Pack" />
-              </label>
-              <label class="field">
-                <span data-i18n="lbl_source_type">Source Type</span>
-                <select id="bundle-source-type">
-                  <option value="direct_url" data-i18n="opt_direct_url">Direct public URL</option>
-                  <option value="openalex" data-i18n="opt_openalex">OpenAlex scholarly API</option>
-                  <option value="govinfo" data-i18n="opt_govinfo">GovInfo hearings API</option>
-                  <option value="custom_json" data-i18n="opt_custom_json">Custom JSON endpoint</option>
-                </select>
-              </label>
-              <label class="field">
-                <span data-i18n="lbl_api_key_env">API Key Env (optional)</span>
-                <input id="bundle-api-env" type="text" placeholder="GOVINFO_API_KEY" />
-              </label>
-              <label class="field field-wide">
-                <span data-i18n="lbl_source_target">Public URL or Search Query</span>
-                <input id="bundle-source-target" type="text" placeholder="example.org/hearing.pdf or search query" />
-              </label>
-            </div>
-            <div class="actions-row" style="margin-top: 10px;">
-              <button type="button" class="primary-btn" id="save-bundle-btn" data-i18n="btn_save_bundle">Save Custom Bundle</button>
-            </div>
-
-            <div class="form-grid" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule);">
-              <label class="field">
-                <span data-i18n="lbl_secret_env">Local API Key Name</span>
-                <input id="secret-env-name" type="text" value="GOVINFO_API_KEY" />
-              </label>
-              <label class="field">
-                <span data-i18n="lbl_secret_val">API Key Value (local only)</span>
-                <input id="secret-env-val" type="password" placeholder="Stored in ~/.agoraiq/secrets.local.json" />
-              </label>
-            </div>
-            <div class="actions-row" style="margin-top: 8px;">
-              <button type="button" class="exp-btn" id="save-secret-btn" data-i18n="btn_save_secret">Save Local API Key</button>
-              <span class="status-line" id="secret-status"></span>
-            </div>
-          </div>
         </div>
       </details>
     </section>

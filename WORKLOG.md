@@ -637,3 +637,15 @@
   - Implemented `src/agoraiq/web/sources_routes.py` (`tests/test_sources_api.py`), wired into `src/agoraiq/web/api.py`, and added the collapsible bilingual Source Bundles panel in `src/agoraiq/web/static/index.html` & `app.js` (zero `innerHTML`, zero external URLs, 1:1 EN/ZH key parity).
   - Submitted AgoraIQ v0.5.3 walkthrough video to `Vincentwei1021/video-shotcraft` showcase (`issues/173`).
 - **Verification**: `ruff check src tests` 0 warnings, `node --check` 0 errors, `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` = `486 passed, 20 skipped` (`93.21%` coverage).
+
+
+---
+
+## 2026-12-02 — Studio A+C Hybrid Layout Redesign & Self-Hosted 2-Font Typography
+
+- **Status**: `COMPLETED` (first pass pushed; further Workbench UI/UX polish planned)
+- **Deliverables**:
+  - Bundled 5 SIL OFL 1.1 `.woff2` font files in `src/agoraiq/web/static/fonts/` (`Instrument Serif` 400 regular/italic + `Inter Tight` 400/600/700) served via allowlisted `/static/fonts/{filename}` route in `src/agoraiq/web/api.py`, wired via `@font-face` in `src/agoraiq/web/static/styles.css` while keeping `src/agoraiq/web/static/tokens.css` 100% `url()`-free for standalone `report_html.py` exports.
+  - Applied the user-selected Mobbin-informed A+C Hybrid Studio layout in `src/agoraiq/web/static/{index.html,styles.css,app.js}`: always-visible 3-card Source Bundle Templates shelf at top (with custom bundle & local API key form collapsed beneath it) and 60/40 split Provenance Ledger (clickable 6-column single-line rows) + sticky Selected Run Inspector (KPI cards, Inspect/Network/Adjudicate/Export actions, and IRB warnings panel).
+  - Updated `tests/test_v040_workbench.py` to enforce strict `/static/fonts/[a-z0-9-]+\.woff2` allowlist validation and 200/404 font route checks.
+- **Verification**: `ruff check src tests` 0 warnings, `node --check` 0 errors, `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` = `486 passed, 20 skipped` (`93.17%` coverage), live `ego-browser` visual & click-to-inspect verification passed with 0 horizontal overflow.

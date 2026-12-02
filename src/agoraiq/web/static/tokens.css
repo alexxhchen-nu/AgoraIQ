@@ -1,5 +1,5 @@
-/* AgoraIQ v0.5.3 — Warm Editorial Lab × Waldenburg Grotesk Shared Design System (Light + Dark)
- * Zero-build, zero-external-asset CSS custom properties and UI primitives.
+/* AgoraIQ v0.5.3 — Warm Editorial Lab × Instrument Serif & Inter Tight (Light + Dark)
+ * Zero-build, zero-external-CDN CSS custom properties shared with standalone HTML reports.
  */
 
 :root,
@@ -39,10 +39,10 @@
   --shadow-sm: 0 1px 2px rgba(11, 15, 21, 0.05);
   --shadow-md: 0 8px 24px rgba(11, 15, 21, 0.10);
 
-  /* Typography (100% local Waldenburg / Inter Tight grotesk stack + CJK fallbacks) */
-  --serif: 'Waldenburg', 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --sans: 'Waldenburg', 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Typography (strict 2-font self-hosted system: Instrument Serif display + Inter Tight UI/tabular) */
+  --serif: 'Instrument Serif', Georgia, 'Songti SC', 'STSong', serif;
+  --sans: 'Inter Tight', 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --mono: 'Inter Tight', 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 
   /* Radii & Spacing */
   --radius: 10px;

@@ -435,6 +435,64 @@ def _estimate_sentence_stance(
     return round(max(-1.0, min(1.0, score)), 4)
 
 
+def _match_sentence_keywords(
+    quote_lower: str,
+    active_keywords: list[str],
+    coder_id: str,
+) -> list[str]:
+    """Match active codebook keywords against a lowercased sentence."""
+    if coder_id == "coder_a":
+        # Coder A: exact word-boundary keyword matching
+        return [
+            kw
+            for kw in active_keywords
+            if re.search(rf"\b{re.escape(kw.lower())}\b", quote_lower)
+        ]
+    # Coder B: stem/prefix + semantic neighborhood heuristic
+    return [
+        kw
+        for kw in active_keywords
+        if (
+            kw.lower()[:5] in quote_lower
+            if len(kw) >= 6
+            else re.search(rf"\b{re.escape(kw.lower())}\b", quote_lower)
+        )
+    ]
+
+
+def _find_best_code_span(
+    sentences: list[tuple[int, int, str]],
+    active_keywords: list[str],
+    coder_id: str,
+) -> tuple[tuple[int, int, str] | None, list[str]]:
+    """Return the highest-hit sentence span and its matched keywords."""
+    best_span: tuple[int, int, str] | None = None
+    best_hits = 0
+    matched_terms: list[str] = []
+
+    for start, end, quote in sentences:
+        hits = _match_sentence_keywords(
+            quote.lower(), active_keywords, coder_id
+        )
+        if len(hits) > best_hits:
+            best_hits = len(hits)
+            best_span = (start, end, quote)
+            matched_terms = hits
+
+    return best_span, matched_terms
+
+
+def _is_weak_coder_b_stem_match(
+    quote: str, matched_terms: list[str], coder_id: str
+) -> bool:
+    """Filter weak single-stem Coder B matches lacking an exact keyword."""
+    if coder_id != "coder_b" or len(matched_terms) != 1:
+        return False
+    kw0 = matched_terms[0].lower()
+    exact_present = bool(re.search(rf"\b{re.escape(kw0)}\b", quote.lower()))
+    return not exact_present and len(quote) < 65
+
+
 def _offline_code_document(
     doc_id: str,
     text: str,
@@ -446,10 +504,6 @@ def _offline_code_document(
     annotations: list[CodingAnnotation] = []
 
     for code in codebook.codes:
-        best_span: tuple[int, int, str] | None = None
-        best_hits = 0
-        matched_terms: list[str] = []
-
         active_keywords = [
             kw.strip()
             for kw in code.keywords
@@ -458,65 +512,37 @@ def _offline_code_document(
         if not active_keywords:
             continue
 
-        for start, end, quote in sentences:
-            lower_q = quote.lower()
-            if coder_id == "coder_a":
-                # Coder A: exact word-boundary keyword matching
-                hits = [
-                    kw
-                    for kw in active_keywords
-                    if re.search(rf"\b{re.escape(kw.lower())}\b", lower_q)
-                ]
-            else:
-                # Coder B: stem/prefix + semantic neighborhood heuristic
-                hits = [
-                    kw
-                    for kw in active_keywords
-                    if (
-                        kw.lower()[:5] in lower_q
-                        if len(kw) >= 6
-                        else re.search(
-                            rf"\b{re.escape(kw.lower())}\b", lower_q
-                        )
-                    )
-                ]
+        best_span, matched_terms = _find_best_code_span(
+            sentences, active_keywords, coder_id
+        )
+        if best_span is None or not matched_terms:
+            continue
 
-            if len(hits) > best_hits:
-                best_hits = len(hits)
-                best_span = (start, end, quote)
-                matched_terms = hits
-
-        #Coder B applies slightly stricter multi-cue threshold on weak single
+        start, end, quote = best_span
+        # Coder B applies slightly stricter multi-cue threshold on weak single
         # stem matches unless exact keyword is also present
-        if best_span is not None and best_hits > 0:
-            start, end, quote = best_span
-            if coder_id == "coder_b" and best_hits == 1:
-                kw0 = matched_terms[0].lower()
-                exact_present = bool(
-                    re.search(rf"\b{re.escape(kw0)}\b", quote.lower())
-                )
-                if not exact_present and len(quote) < 65:
-                    continue
+        if _is_weak_coder_b_stem_match(quote, matched_terms, coder_id):
+            continue
 
-            stance = _estimate_sentence_stance(quote, code.polarity_weight)
-            confidence = min(0.96, round(0.62 + 0.12 * best_hits, 3))
-            terms_str = ", ".join(matched_terms[:3])
-            annotations.append(
-                CodingAnnotation(
-                    doc_id=doc_id,
-                    coder_id=coder_id,
-                    code_id=code.code_id,
-                    quote=quote,
-                    start_char=start,
-                    end_char=end,
-                    stance=stance,
-                    confidence=confidence,
-                    rationale=(
-                        f"Matched construct '{code.label}' via empirical "
-                        f"indicators ({terms_str})."
-                    ),
-                )
+        stance = _estimate_sentence_stance(quote, code.polarity_weight)
+        confidence = min(0.96, round(0.62 + 0.12 * len(matched_terms), 3))
+        terms_str = ", ".join(matched_terms[:3])
+        annotations.append(
+            CodingAnnotation(
+                doc_id=doc_id,
+                coder_id=coder_id,
+                code_id=code.code_id,
+                quote=quote,
+                start_char=start,
+                end_char=end,
+                stance=stance,
+                confidence=confidence,
+                rationale=(
+                    f"Matched construct '{code.label}' via empirical "
+                    f"indicators ({terms_str})."
+                ),
             )
+        )
 
     return annotations
 
@@ -530,6 +556,51 @@ def _safe_finite_float(value: Any, default: float) -> float:
     except (TypeError, ValueError):
         return default
     return parsed if math.isfinite(parsed) else default
+
+
+def _parse_llm_annotation(
+    item: Any,
+    *,
+    doc_id: str,
+    text: str,
+    coder_id: str,
+    valid_codes: set[str],
+    seen_codes: set[str],
+) -> CodingAnnotation | None:
+    """Validate and ground a single LLM annotation item against text."""
+    if not isinstance(item, dict):
+        return None
+    code_id = str(item.get("code_id", ""))
+    raw_quote = item.get("quote")
+    quote = raw_quote.strip() if isinstance(raw_quote, str) else ""
+    if code_id not in valid_codes or not quote or code_id in seen_codes:
+        return None
+    idx = text.find(quote)
+    if idx < 0:
+        return None
+
+    seen_codes.add(code_id)
+    stance_val = max(
+        -1.0, min(1.0, _safe_finite_float(item.get("stance"), 0.0))
+    )
+    conf_val = max(
+        0.0, min(1.0, _safe_finite_float(item.get("confidence"), 0.75))
+    )
+    raw_rationale = item.get("rationale")
+    rationale = (
+        str(raw_rationale).strip() if raw_rationale is not None else ""
+    ) or "LLM grounded annotation."
+    return CodingAnnotation(
+        doc_id=doc_id,
+        coder_id=coder_id,
+        code_id=code_id,
+        quote=text[idx : idx + len(quote)],
+        start_char=idx,
+        end_char=idx + len(quote),
+        stance=stance_val,
+        confidence=conf_val,
+        rationale=rationale,
+    )
 
 
 def _llm_code_document(
@@ -576,41 +647,121 @@ def _llm_code_document(
     seen_codes: set[str] = set()
 
     for item in raw_annotations:
-        if not isinstance(item, dict):
-            continue
-        code_id = str(item.get("code_id", ""))
-        raw_quote = item.get("quote")
-        quote = raw_quote.strip() if isinstance(raw_quote, str) else ""
-        if code_id not in valid_codes or not quote or code_id in seen_codes:
-            continue
-        idx = text.find(quote)
-        if idx < 0:
-            continue
-        seen_codes.add(code_id)
-        stance_val = max(
-            -1.0, min(1.0, _safe_finite_float(item.get("stance"), 0.0))
+        ann = _parse_llm_annotation(
+            item,
+            doc_id=doc_id,
+            text=text,
+            coder_id=coder_id,
+            valid_codes=valid_codes,
+            seen_codes=seen_codes,
         )
-        conf_val = max(
-            0.0, min(1.0, _safe_finite_float(item.get("confidence"), 0.75))
-        )
-        raw_rationale = item.get("rationale")
-        rationale = (
-            str(raw_rationale).strip() if raw_rationale is not None else ""
-        ) or "LLM grounded annotation."
-        verified.append(
-            CodingAnnotation(
-                doc_id=doc_id,
-                coder_id=coder_id,
-                code_id=code_id,
-                quote=text[idx : idx + len(quote)],
-                start_char=idx,
-                end_char=idx + len(quote),
-                stance=stance_val,
-                confidence=conf_val,
-                rationale=rationale,
-            )
-        )
+        if ann is not None:
+            verified.append(ann)
     return verified
+
+
+def _mark_fallback_telemetry(
+    active_client: LLMClient | None,
+    start_idx: int,
+    exc: Exception,
+) -> None:
+    """Annotate client telemetry entries from a failed live pass."""
+    if active_client is None:
+        return
+    for item in active_client.telemetry_history[start_idx:]:
+        item.used_fallback = True
+        if item.error is None:
+            item.error = f"{type(exc).__name__}: {exc}"
+
+
+def _run_single_coder_pass(
+    doc_id: str,
+    text: str,
+    codebook: Codebook,
+    coder_id: str,
+    *,
+    use_live: bool,
+    model_name: str,
+    active_client: LLMClient | None,
+) -> list[CodingAnnotation]:
+    """Run one coder pass via live LLM (with offline fallback) or offline."""
+    if not use_live:
+        return _offline_code_document(doc_id, text, codebook, coder_id)
+
+    tel_start = (
+        len(active_client.telemetry_history)
+        if active_client is not None
+        else 0
+    )
+    try:
+        return _llm_code_document(
+            doc_id,
+            text,
+            codebook,
+            coder_id,
+            model_name,
+            llm_client=active_client,
+        )
+    except Exception as exc:
+        _mark_fallback_telemetry(active_client, tel_start, exc)
+        return _offline_code_document(doc_id, text, codebook, coder_id)
+
+
+def _build_irr_report(
+    doc_ids: list[str],
+    codebook: Codebook,
+    presence_a: dict[tuple[str, str], int],
+    presence_b: dict[tuple[str, str], int],
+) -> IRRReport:
+    """Compute per-code and macro IRR metrics from binary presence tables."""
+    overall_a: list[int] = []
+    overall_b: list[int] = []
+    per_code_kappa: dict[str, float] = {}
+    adjudication_needed: list[str] = []
+
+    for code in codebook.codes:
+        vec_a = [presence_a[(d, code.code_id)] for d in doc_ids]
+        vec_b = [presence_b[(d, code.code_id)] for d in doc_ids]
+        per_code_kappa[code.code_id] = compute_cohens_kappa(vec_a, vec_b)
+        overall_a.extend(vec_a)
+        overall_b.extend(vec_b)
+        adjudication_needed.extend(
+            f"{d}:{code.code_id}"
+            for d in doc_ids
+            if presence_a[(d, code.code_id)] != presence_b[(d, code.code_id)]
+        )
+
+    total_pairs = len(overall_a)
+    agreements = sum(1 for a, b in zip(overall_a, overall_b) if a == b)
+    percent_agreement = (
+        round(agreements / total_pairs, 4) if total_pairs > 0 else 1.0
+    )
+    macro_kappa = compute_cohens_kappa(overall_a, overall_b)
+
+    return IRRReport(
+        total_documents=len(doc_ids),
+        total_codes=len(codebook.codes),
+        percent_agreement=percent_agreement,
+        cohens_kappa=macro_kappa,
+        per_code_kappa=per_code_kappa,
+        adjudication_needed=sorted(adjudication_needed),
+    )
+
+
+def _record_doc_presence(
+    doc_id: str,
+    codebook: Codebook,
+    anns_a: list[CodingAnnotation],
+    anns_b: list[CodingAnnotation],
+    presence_a: dict[tuple[str, str], int],
+    presence_b: dict[tuple[str, str], int],
+) -> None:
+    """Populate binary code presence maps for one document across coders."""
+    coded_a = {a.code_id for a in anns_a}
+    coded_b = {b.code_id for b in anns_b}
+    for code in codebook.codes:
+        presence_a[(doc_id, code.code_id)] = int(code.code_id in coded_a)
+        presence_b[(doc_id, code.code_id)] = int(code.code_id in coded_b)
 
 
 def run_dual_pass_coding(
@@ -647,108 +798,37 @@ def run_dual_pass_coding(
         doc_id = str(record["doc_id"])
         text = str(record["sanitized_text"])
 
-        if use_live:
-            tel_a_start = (
-                len(active_client.telemetry_history)
-                if active_client is not None
-                else 0
-            )
-            try:
-                anns_a = _llm_code_document(
-                    doc_id,
-                    text,
-                    active_codebook,
-                    "coder_a",
-                    model_name,
-                    llm_client=active_client,
-                )
-            except Exception as exc:
-                if active_client is not None:
-                    for item in active_client.telemetry_history[tel_a_start:]:
-                        item.used_fallback = True
-                        if item.error is None:
-                            item.error = f"{type(exc).__name__}: {exc}"
-                anns_a = _offline_code_document(
-                    doc_id, text, active_codebook, "coder_a"
-                )
-
-            tel_b_start = (
-                len(active_client.telemetry_history)
-                if active_client is not None
-                else 0
-            )
-            try:
-                anns_b = _llm_code_document(
-                    doc_id,
-                    text,
-                    active_codebook,
-                    "coder_b",
-                    model_name,
-                    llm_client=active_client,
-                )
-            except Exception as exc:
-                if active_client is not None:
-                    for item in active_client.telemetry_history[tel_b_start:]:
-                        item.used_fallback = True
-                        if item.error is None:
-                            item.error = f"{type(exc).__name__}: {exc}"
-                anns_b = _offline_code_document(
-                    doc_id, text, active_codebook, "coder_b"
-                )
-        else:
-            anns_a = _offline_code_document(
-                doc_id, text, active_codebook, "coder_a"
-            )
-            anns_b = _offline_code_document(
-                doc_id, text, active_codebook, "coder_b"
-            )
+        anns_a = _run_single_coder_pass(
+            doc_id,
+            text,
+            active_codebook,
+            "coder_a",
+            use_live=use_live,
+            model_name=model_name,
+            active_client=active_client,
+        )
+        anns_b = _run_single_coder_pass(
+            doc_id,
+            text,
+            active_codebook,
+            "coder_b",
+            use_live=use_live,
+            model_name=model_name,
+            active_client=active_client,
+        )
 
         all_annotations.extend(anns_a)
         all_annotations.extend(anns_b)
-
-        coded_a = {a.code_id for a in anns_a}
-        coded_b = {b.code_id for b in anns_b}
-        for code in active_codebook.codes:
-            presence_a[(doc_id, code.code_id)] = (
-                1 if code.code_id in coded_a else 0
-            )
-            presence_b[(doc_id, code.code_id)] = (
-                1 if code.code_id in coded_b else 0
-            )
+        _record_doc_presence(
+            doc_id, active_codebook, anns_a, anns_b, presence_a, presence_b
+        )
 
     if telemetry_sink is not None and active_client is not None:
         telemetry_sink.extend(active_client.telemetry_history[history_start:])
 
     doc_ids = [str(r["doc_id"]) for r in corpus_records]
-    overall_a: list[int] = []
-    overall_b: list[int] = []
-    per_code_kappa: dict[str, float] = {}
-    adjudication_needed: list[str] = []
-
-    for code in active_codebook.codes:
-        vec_a = [presence_a[(d, code.code_id)] for d in doc_ids]
-        vec_b = [presence_b[(d, code.code_id)] for d in doc_ids]
-        per_code_kappa[code.code_id] = compute_cohens_kappa(vec_a, vec_b)
-        overall_a.extend(vec_a)
-        overall_b.extend(vec_b)
-        for d in doc_ids:
-            if presence_a[(d, code.code_id)] != presence_b[(d, code.code_id)]:
-                adjudication_needed.append(f"{d}:{code.code_id}")
-
-    total_pairs = len(overall_a)
-    agreements = sum(1 for a, b in zip(overall_a, overall_b) if a == b)
-    percent_agreement = (
-        round(agreements / total_pairs, 4) if total_pairs > 0 else 1.0
-    )
-    macro_kappa = compute_cohens_kappa(overall_a, overall_b)
-
-    irr_report = IRRReport(
-        total_documents=len(corpus_records),
-        total_codes=len(active_codebook.codes),
-        percent_agreement=percent_agreement,
-        cohens_kappa=macro_kappa,
-        per_code_kappa=per_code_kappa,
-        adjudication_needed=sorted(adjudication_needed),
+    irr_report = _build_irr_report(
+        doc_ids, active_codebook, presence_a, presence_b
     )
     return all_annotations, irr_report
 
@@ -844,10 +924,8 @@ def _estimate_cluster_polarity(
 _REDACTED_PLACEHOLDER_RE = re.compile(r"\[REDACTED_[A-Z_]+\]")
 
 
-def _discover_inductive_offline(
-    texts: list[str], *, max_codes: int = 6
-) -> Codebook:
-    """Deterministically discover emergent themes via TF-IDF & co-occurrence."""
+def _tokenize_inductive_corpus(texts: list[str]) -> list[list[str]]:
+    """Tokenize sanitized texts for offline inductive TF-IDF discovery."""
     cleaned_texts = [
         _REDACTED_PLACEHOLDER_RE.sub(" ", text) for text in texts
     ]
@@ -867,12 +945,18 @@ def _discover_inductive_offline(
     if not any(doc_tokens):
         msg = "Corpus contains no lexical tokens for inductive discovery."
         raise ValueError(msg)
+    return doc_tokens
 
+
+def _build_tfidf_vectors(
+    doc_tokens: list[list[str]],
+    max_codes: int,
+) -> tuple[dict[str, dict[int, float]], dict[str, float]]:
+    """Build term-to-document TF-IDF vectors and aggregate term scores."""
     n_docs = len(doc_tokens)
     df: Counter[str] = Counter()
     for tokens in doc_tokens:
-        for term in set(tokens):
-            df[term] += 1
+        df.update(set(tokens))
 
     min_preferred = max(3, max_codes)
     preferred_vocab = [
@@ -903,19 +987,25 @@ def _discover_inductive_offline(
     term_scores = {
         term: sum(vec.values()) for term, vec in tfidf_vecs.items()
     }
-    ranked_vocab = sorted(vocab, key=lambda t: (-term_scores[t], t))
-    top_v = min(len(ranked_vocab), max(18, max_codes * 7))
-    candidates = ranked_vocab[:top_v]
+    return tfidf_vecs, term_scores
 
+
+def _compute_target_cluster_count(num_candidates: int, max_codes: int) -> int:
+    """Choose deterministic cluster count bounded by candidates & max_codes."""
     if max_codes < 3:
-        target_k = min(max_codes, len(candidates))
-    elif len(candidates) >= 3:
-        target_k = min(
-            max_codes, max(3, len(candidates) // 3), len(candidates)
-        )
-    else:
-        target_k = len(candidates)
+        return min(max_codes, num_candidates)
+    if num_candidates >= 3:
+        return min(max_codes, max(3, num_candidates // 3), num_candidates)
+    return num_candidates
 
+
+def _select_cluster_seeds(
+    candidates: list[str],
+    tfidf_vecs: dict[str, dict[int, float]],
+    term_scores: dict[str, float],
+    target_k: int,
+) -> list[str]:
+    """Greedily select high-scoring, mutually diverse seed terms."""
     top_score = max(term_scores[candidates[0]], 1e-12)
     score_norm = {t: term_scores[t] / top_score for t in candidates}
 
@@ -936,7 +1026,15 @@ def _discover_inductive_offline(
             ),
         )
         seeds.append(best_term)
+    return seeds
 
+
+def _assign_terms_to_clusters(
+    candidates: list[str],
+    seeds: list[str],
+    tfidf_vecs: dict[str, dict[int, float]],
+) -> list[list[str]]:
+    """Assign candidate terms to their most similar seed cluster."""
     clusters: list[list[str]] = [[seed] for seed in seeds]
     seed_set = set(seeds)
     for term in candidates:
@@ -957,7 +1055,16 @@ def _discover_inductive_offline(
             )
             if len(clusters[smallest_idx]) < 3:
                 clusters[smallest_idx].append(term)
+    return clusters
 
+
+def _build_cluster_code_definitions(
+    clusters: list[list[str]],
+    tfidf_vecs: dict[str, dict[int, float]],
+    term_scores: dict[str, float],
+    texts: list[str],
+) -> list[CodeDefinition]:
+    """Convert term clusters into deduplicated CodeDefinition objects."""
     used_ids: set[str] = set()
     code_defs: list[CodeDefinition] = []
     for cluster in clusters:
@@ -993,12 +1100,93 @@ def _discover_inductive_offline(
                 polarity_weight=polarity,
             )
         )
+    return code_defs
+
+
+def _discover_inductive_offline(
+    texts: list[str], *, max_codes: int = 6
+) -> Codebook:
+    """Deterministically discover emergent themes via TF-IDF & co-occurrence."""
+    doc_tokens = _tokenize_inductive_corpus(texts)
+    tfidf_vecs, term_scores = _build_tfidf_vectors(doc_tokens, max_codes)
+
+    ranked_vocab = sorted(tfidf_vecs, key=lambda t: (-term_scores[t], t))
+    top_v = min(len(ranked_vocab), max(18, max_codes * 7))
+    candidates = ranked_vocab[:top_v]
+
+    target_k = _compute_target_cluster_count(len(candidates), max_codes)
+    seeds = _select_cluster_seeds(
+        candidates, tfidf_vecs, term_scores, target_k
+    )
+    clusters = _assign_terms_to_clusters(candidates, seeds, tfidf_vecs)
+    code_defs = _build_cluster_code_definitions(
+        clusters, tfidf_vecs, term_scores, texts
+    )
 
     return Codebook(
         name="Inductively Discovered Codebook",
         domain="Grounded-Theory Emergent Discourse Themes",
         codes=code_defs,
     )
+
+
+def _clean_optional_str(value: Any, default: str) -> str:
+    """Return stripped non-empty string representation, or default."""
+    cleaned = str(value).strip() if value is not None else ""
+    return cleaned or default
+
+
+def _clean_inductive_keywords(raw_keywords: Any) -> list[str]:
+    """Normalize and deduplicate inductive keyword entries from LLM output."""
+    if not isinstance(raw_keywords, list):
+        return []
+    return list(
+        dict.fromkeys(
+            str(kw).strip().lower()
+            for kw in raw_keywords
+            if kw is not None
+            and isinstance(kw, (str, int, float))
+            and not isinstance(kw, bool)
+            and str(kw).strip()
+        )
+    )
+
+
+def _parse_inductive_polarity(raw_val: Any) -> float:
+    """Parse finite bounded [-1.0, 1.0] polarity weight from LLM output."""
+    try:
+        raw_pol = float(raw_val)
+    except (TypeError, ValueError):
+        raw_pol = 0.0
+    if not math.isfinite(raw_pol):
+        raw_pol = 0.0
+    return round(max(-1.0, min(1.0, raw_pol)), 4)
+
+
+def _normalize_llm_code_item(
+    item: Any, used_ids: set[str]
+) -> dict[str, Any] | None:
+    """Validate and normalize a single LLM-proposed inductive code dict."""
+    if not isinstance(item, dict):
+        return None
+    keywords = _clean_inductive_keywords(item.get("keywords", []))
+    if not keywords:
+        return None
+
+    raw_id = str(item.get("code_id") or keywords[0])
+    code_id = _dedupe_code_id(_to_snake_case(raw_id), used_ids)
+    cleaned_label = _clean_optional_str(
+        item.get("label"), code_id.replace("_", " ").title()
+    )
+    cleaned_desc = _clean_optional_str(item.get("description"), cleaned_label)
+    polarity = _parse_inductive_polarity(item.get("polarity_weight", 0.0))
+    return {
+        "code_id": code_id,
+        "label": cleaned_label,
+        "description": cleaned_desc,
+        "keywords": keywords,
+        "polarity_weight": polarity,
+    }
 
 
 def _discover_inductive_llm(
@@ -1042,65 +1230,22 @@ def _discover_inductive_llm(
     used_ids: set[str] = set()
     cleaned_codes: list[dict[str, Any]] = []
     for item in raw_codes:
-        if not isinstance(item, dict):
+        normalized = _normalize_llm_code_item(item, used_ids)
+        if normalized is None:
             continue
-        raw_keywords = item.get("keywords", [])
-        if not isinstance(raw_keywords, list):
-            continue
-        keywords = list(
-            dict.fromkeys(
-                str(kw).strip().lower()
-                for kw in raw_keywords
-                if kw is not None
-                and isinstance(kw, (str, int, float))
-                and not isinstance(kw, bool)
-                and str(kw).strip()
-            )
-        )
-        if not keywords:
-            continue
-        raw_id = str(item.get("code_id") or keywords[0])
-        code_id = _dedupe_code_id(_to_snake_case(raw_id), used_ids)
-        raw_label = item.get("label")
-        cleaned_label = (
-            (str(raw_label).strip() if raw_label is not None else "")
-            or code_id.replace("_", " ").title()
-        )
-        raw_desc = item.get("description")
-        cleaned_desc = (
-            (str(raw_desc).strip() if raw_desc is not None else "")
-            or cleaned_label
-        )
-        try:
-            raw_pol = float(item.get("polarity_weight", 0.0))
-        except (TypeError, ValueError):
-            raw_pol = 0.0
-        if not math.isfinite(raw_pol):
-            raw_pol = 0.0
-        polarity = round(max(-1.0, min(1.0, raw_pol)), 4)
-        cleaned_codes.append(
-            {
-                "code_id": code_id,
-                "label": cleaned_label,
-                "description": cleaned_desc,
-                "keywords": keywords,
-                "polarity_weight": polarity,
-            }
-        )
+        cleaned_codes.append(normalized)
         if len(cleaned_codes) >= max_codes:
             break
 
     if not cleaned_codes:
         raise ValueError("LLM inductive discovery returned zero valid codes.")
 
-    raw_name = parsed.get("name")
-    cleaned_name = (
-        str(raw_name).strip() if raw_name is not None else ""
-    ) or "Inductively Discovered Codebook"
-    raw_domain = parsed.get("domain")
-    cleaned_domain = (
-        str(raw_domain).strip() if raw_domain is not None else ""
-    ) or "Grounded-Theory Emergent Discourse Themes"
+    cleaned_name = _clean_optional_str(
+        parsed.get("name"), "Inductively Discovered Codebook"
+    )
+    cleaned_domain = _clean_optional_str(
+        parsed.get("domain"), "Grounded-Theory Emergent Discourse Themes"
+    )
 
     return Codebook.model_validate(
         {
@@ -1158,6 +1303,56 @@ def discover_inductive_codebook(
     return _discover_inductive_offline(texts, max_codes=max_codes)
 
 
+def _resolve_custom_adjudication(
+    group: list[CodingAnnotation],
+    coder_a: list[CodingAnnotation],
+    coder_b: list[CodingAnnotation],
+    adj: AdjudicationDecision,
+) -> CodingAnnotation:
+    """Build a custom adjudicated annotation from a coder group."""
+    base = coder_a[0] if coder_a else (coder_b[0] if coder_b else group[0])
+    if adj.resolved_stance is not None:
+        stance = round(max(-1.0, min(1.0, float(adj.resolved_stance))), 4)
+    else:
+        mean_stance = sum(a.stance for a in group) / len(group)
+        stance = round(max(-1.0, min(1.0, mean_stance)), 4)
+    note_clean = adj.note.strip()
+    rationale = (
+        f"Adjudicated ({note_clean}) | {base.rationale}"
+        if note_clean
+        else f"Adjudicated custom resolution | {base.rationale}"
+    )
+    return base.model_copy(
+        update={
+            "coder_id": "adjudicated",
+            "stance": stance,
+            "confidence": 1.0,
+            "rationale": rationale,
+        }
+    )
+
+
+def _resolve_adjudication_group(
+    group: list[CodingAnnotation],
+    adj: AdjudicationDecision,
+) -> list[CodingAnnotation]:
+    """Apply a single adjudication decision to one (doc_id, code_id) group."""
+    coder_a = [a for a in group if a.coder_id == "coder_a"]
+    coder_b = [a for a in group if a.coder_id == "coder_b"]
+
+    if adj.decision == "accept_coder_a":
+        return [a.model_copy() for a in coder_a]
+    if adj.decision == "accept_coder_b":
+        return [a.model_copy() for a in coder_b]
+    if adj.decision == "accept_both":
+        return [a.model_copy() for a in group]
+    if adj.decision == "reject":
+        return []
+    if adj.decision == "custom":
+        return [_resolve_custom_adjudication(group, coder_a, coder_b, adj)]
+    return []
+
+
 def apply_adjudications(
     annotations: list[CodingAnnotation],
     adjudications: list[AdjudicationDecision | dict[str, Any]],
@@ -1184,48 +1379,9 @@ def apply_adjudications(
     for key, group in groups.items():
         if key not in decision_map:
             resolved.extend(a.model_copy() for a in group)
-            continue
-
-        adj = decision_map[key]
-        coder_a = [a for a in group if a.coder_id == "coder_a"]
-        coder_b = [a for a in group if a.coder_id == "coder_b"]
-
-        if adj.decision == "accept_coder_a":
-            resolved.extend(a.model_copy() for a in coder_a)
-        elif adj.decision == "accept_coder_b":
-            resolved.extend(a.model_copy() for a in coder_b)
-        elif adj.decision == "accept_both":
-            resolved.extend(a.model_copy() for a in group)
-        elif adj.decision == "reject":
-            continue
-        elif adj.decision == "custom":
-            base = (
-                coder_a[0]
-                if coder_a
-                else (coder_b[0] if coder_b else group[0])
-            )
-            if adj.resolved_stance is not None:
-                stance = round(
-                    max(-1.0, min(1.0, float(adj.resolved_stance))), 4
-                )
-            else:
-                mean_stance = sum(a.stance for a in group) / len(group)
-                stance = round(max(-1.0, min(1.0, mean_stance)), 4)
-            note_clean = adj.note.strip()
-            rationale = (
-                f"Adjudicated ({note_clean}) | {base.rationale}"
-                if note_clean
-                else f"Adjudicated custom resolution | {base.rationale}"
-            )
-            resolved.append(
-                base.model_copy(
-                    update={
-                        "coder_id": "adjudicated",
-                        "stance": stance,
-                        "confidence": 1.0,
-                        "rationale": rationale,
-                    }
-                )
+        else:
+            resolved.extend(
+                _resolve_adjudication_group(group, decision_map[key])
             )
 
     return resolved

@@ -540,3 +540,24 @@
 - **Verify**: `node --check` on `charts.js` & `app.js` clean, `ruff check src
   tests` clean (`0` warnings), `tests/test_v040_workbench.py` (`7 passed, 4
   skipped`), and `tests/test_report_html.py` passing.
+
+
+---
+
+## 2026-12-01 — Full Dynamic EN/ZH Bilingual Workbench Support
+
+- **Status**: `COMPLETED` (pushed to `origin/main`).
+- **Delivered**:
+  - Added `currentLang()`, `t(key, vars)`, and `rerenderActiveViews()` in
+    `src/agoraiq/web/static/app.js` with 1:1 EN/ZH dictionary parity across
+    all 5 views (Datasets table & preview, Runs ledger & action buttons, IRB
+    ingest summary, Twin-World KPIs & deliberation cards, Discourse Network &
+    inspector metrics, IRR Adjudication cards & decision buttons, and Lab
+    eval/ablation/compare tables).
+  - Updated `methodLabel(id)` to resolve via `t("opt_" + id)` and preserved
+    selected dataset + unsaved adjudication drafts across live language toggles.
+  - Added regression test `test_workbench_dynamic_bilingual_i18n_coverage` in
+    `tests/test_v040_workbench.py` enforcing 1:1 EN/ZH key parity.
+- **Verify**: `node --check src/agoraiq/web/static/app.js` clean, `ruff check
+  src tests` clean (`0` warnings), `tests/test_v040_workbench.py` (`8 passed,
+  4 skipped`).

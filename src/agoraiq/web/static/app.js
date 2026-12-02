@@ -3,10 +3,13 @@
 
   var state = {
     datasets: [],
+    selectedDatasetId: null,
     runs: [],
     activeRunId: null,
     activeRun: null,
     lastSim: null,
+    lastSimSource: null,
+    hasLlmKey: null,
     activeTick: 0,
     adjDrafts: {},
     sandboxTimer: null,
@@ -16,31 +19,37 @@
   };
 
   var DECISION_OPTIONS = [
-    { id: "accept_coder_a", label: "Accept Coder A", cls: "active-accept" },
-    { id: "accept_coder_b", label: "Accept Coder B", cls: "active-accept" },
-    { id: "accept_both", label: "Accept Both", cls: "active-accept" },
-    { id: "reject", label: "Reject", cls: "active-reject" },
-    { id: "custom", label: "Custom Stance", cls: "active-pending" }
+    { id: "accept_coder_a", labelKey: "dec_accept_coder_a", cls: "active-accept" },
+    { id: "accept_coder_b", labelKey: "dec_accept_coder_b", cls: "active-accept" },
+    { id: "accept_both", labelKey: "dec_accept_both", cls: "active-accept" },
+    { id: "reject", labelKey: "dec_reject", cls: "active-reject" },
+    { id: "custom", labelKey: "dec_custom", cls: "active-pending" }
   ];
 
-  var METHOD_LABELS = {
-    echo_chamber: "Echo chamber",
-    watts_strogatz: "Watts\u2013Strogatz",
-    barabasi_albert: "Barab\u00e1si\u2013Albert",
-    complete: "Complete",
-    hegselmann_krause: "Hegselmann\u2013Krause",
-    deffuant_weisbuch: "Deffuant\u2013Weisbuch",
-    friedkin_johnsen: "Friedkin\u2013Johnsen",
-    backfire_polarization: "Backfire",
-    framing_shock: "Framing shock",
-    bridge_tie_injection: "Bridge ties",
-    hub_inoculation: "Hub inoculation",
-    norm_broadcast: "Norm broadcast"
-  };
+  function currentLang() {
+    return document.documentElement.getAttribute("lang") === "zh-CN" ? "zh" : "en";
+  }
+
+  function t(key, vars) {
+    var dict = currentLang() === "zh" ? I18N_ZH : I18N_EN;
+    var raw = Object.prototype.hasOwnProperty.call(dict, key)
+      ? dict[key]
+      : Object.prototype.hasOwnProperty.call(I18N_EN, key)
+        ? I18N_EN[key]
+        : key;
+    if (!vars) return raw;
+    return String(raw).replace(/\{([a-z0-9_]+)\}/gi, function (_m, name) {
+      return Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : "";
+    });
+  }
 
   function methodLabel(id) {
     if (!id) return "\u2014";
-    return METHOD_LABELS[id] || id;
+    var optKey = "opt_" + id;
+    if (Object.prototype.hasOwnProperty.call(I18N_EN, optKey)) {
+      return t("opt_" + id);
+    }
+    return id;
   }
 
   function clearEl(el) {
@@ -169,7 +178,7 @@
   function updateTopbarActiveRun(run) {
     var activeEl = document.getElementById("active-run-label");
     if (!activeEl) return;
-    activeEl.textContent = run ? run.run_id : "none";
+    activeEl.textContent = run ? run.run_id : t("val_none");
   }
 
   function populateDatasetSelects(datasets) {
@@ -188,7 +197,7 @@
       datasets.forEach(function (ds) {
         var opt = document.createElement("option");
         opt.value = ds.dataset_id;
-        opt.textContent = ds.dataset_id + " (" + ds.document_count + " docs)";
+        opt.textContent = t("opt_dataset_docs", { id: ds.dataset_id, count: ds.document_count });
         sel.appendChild(opt);
       });
       if (prev && Array.prototype.some.call(sel.options, function (o) { return o.value === prev; })) {
@@ -207,17 +216,14 @@
         var emptyOpt = document.createElement("option");
         emptyOpt.value = "";
         emptyOpt.setAttribute("data-i18n", "opt_no_runs");
-        emptyOpt.textContent =
-          document.documentElement.getAttribute("lang") === "zh-CN"
-            ? "\u6682\u65e0\u8fd0\u884c\u8bb0\u5f55"
-            : "No runs recorded";
+        emptyOpt.textContent = t("opt_no_runs");
         sel.appendChild(emptyOpt);
         return;
       }
       runs.forEach(function (r) {
         var opt = document.createElement("option");
         opt.value = r.run_id;
-        var suffix = r.parent_run_id ? " [child of " + r.parent_run_id + "]" : "";
+        var suffix = r.parent_run_id ? " " + t("run_child_tag", { parent: r.parent_run_id }) : "";
         opt.textContent = r.run_id + " \u00b7 " + methodLabel(r.topology) + suffix;
         sel.appendChild(opt);
       });
@@ -236,17 +242,14 @@
         var emptyOpt = document.createElement("option");
         emptyOpt.value = "";
         emptyOpt.setAttribute("data-i18n", "opt_no_runs");
-        emptyOpt.textContent =
-          document.documentElement.getAttribute("lang") === "zh-CN"
-            ? "\u6682\u65e0\u8fd0\u884c\u8bb0\u5f55"
-            : "No runs recorded";
+        emptyOpt.textContent = t("opt_no_runs");
         sel.appendChild(emptyOpt);
         return;
       }
       runs.forEach(function (r) {
         var opt = document.createElement("option");
         opt.value = r.run_id;
-        var suffix = r.parent_run_id ? " (child of " + r.parent_run_id + ")" : "";
+        var suffix = r.parent_run_id ? " " + t("run_child_tag", { parent: r.parent_run_id }) : "";
         opt.textContent = r.run_id + " \u00b7 " + methodLabel(r.topology) + suffix;
         sel.appendChild(opt);
       });
@@ -264,28 +267,29 @@
     clearEl(host);
     if (!ds) {
       host.className = "dataset-preview empty-state";
-      host.textContent = "Select a dataset row to inspect its schema.";
+      host.textContent = t("empty_dataset_preview");
       return;
     }
+    state.selectedDatasetId = ds.dataset_id;
     host.className = "dataset-preview";
     host.appendChild(mkEl("div", "dataset-preview-title", ds.title || ds.dataset_id));
     host.appendChild(
       mkEl(
         "div",
         "dataset-preview-desc",
-        (ds.description || "Empirical CSS corpus.") +
-          " (" +
-          ds.document_count +
-          " documents, license: " +
-          ds.license +
-          (ds.has_gold_codes ? ", gold codes included" : "") +
-          ")"
+        (ds.description || t("ds_default_desc")) +
+          " " +
+          t("ds_meta_line", {
+            count: ds.document_count,
+            license: ds.license,
+            gold: ds.has_gold_codes ? t("ds_gold_suffix") : ""
+          })
       )
     );
 
     if (ds.groups && ds.groups.length) {
       var grpRow = mkEl("div", "chip-row");
-      grpRow.appendChild(mkEl("span", "chip chip-base", "Groups:"));
+      grpRow.appendChild(mkEl("span", "chip chip-base", t("lbl_groups")));
       ds.groups.forEach(function (g) {
         grpRow.appendChild(mkEl("span", "chip", g));
       });
@@ -294,7 +298,7 @@
 
     if (ds.code_ids && ds.code_ids.length) {
       var codeRow = mkEl("div", "chip-row");
-      codeRow.appendChild(mkEl("span", "chip chip-cf", "Codebook:"));
+      codeRow.appendChild(mkEl("span", "chip chip-cf", t("lbl_codebook")));
       ds.code_ids.forEach(function (c) {
         codeRow.appendChild(mkEl("span", "chip", c));
       });
@@ -302,15 +306,15 @@
     }
 
     var actions = mkEl("div", "actions-row section-gap");
-    var useRunBtn = mkEl("button", "btn-sm btn-sm-accent", "Load in Runner");
+    var useRunBtn = mkEl("button", "btn-sm btn-sm-accent", t("btn_load_runner"));
     useRunBtn.type = "button";
     useRunBtn.addEventListener("click", function () {
       var sel = document.getElementById("run-dataset");
       if (sel) sel.value = ds.dataset_id;
       var st = document.getElementById("run-status");
-      if (st) st.textContent = "Selected dataset " + ds.dataset_id + " for pipeline run.";
+      if (st) st.textContent = t("status_selected_dataset", { id: ds.dataset_id });
     });
-    var usePrevBtn = mkEl("button", "btn-sm", "Open in Sandbox");
+    var usePrevBtn = mkEl("button", "btn-sm", t("btn_open_sandbox"));
     usePrevBtn.type = "button";
     usePrevBtn.addEventListener("click", function () {
       var sel = document.getElementById("prev-dataset");
@@ -329,23 +333,27 @@
     clearEl(host);
     if (!datasets.length) {
       host.className = "empty-state";
-      host.textContent = "No built-in datasets available.";
+      host.textContent = t("empty_datasets");
       renderDatasetPreview(null);
       return;
     }
+    var selectedDs = datasets.find(function (d) {
+      return d.dataset_id === state.selectedDatasetId;
+    }) || datasets[0];
     host.className = "table-wrap";
     var tbl = mkEl("table", "data-table");
     var thead = mkEl("thead");
     var hr = mkEl("tr");
-    ["Dataset ID", "Domain", "Docs", "License"].forEach(function (h) {
+    [t("col_dataset_id"), t("col_domain"), t("col_docs"), t("col_license")].forEach(function (h) {
       hr.appendChild(mkEl("th", "", h));
     });
     thead.appendChild(hr);
     tbl.appendChild(thead);
 
     var tbody = mkEl("tbody");
-    datasets.forEach(function (ds, idx) {
-      var tr = mkEl("tr", "row-clickable" + (idx === 0 ? " row-selected" : ""));
+    datasets.forEach(function (ds) {
+      var isSel = ds.dataset_id === selectedDs.dataset_id;
+      var tr = mkEl("tr", "row-clickable" + (isSel ? " row-selected" : ""));
       tr.appendChild(mkEl("td", "", ds.dataset_id));
       tr.appendChild(mkEl("td", "", ds.domain));
       tr.appendChild(mkEl("td", "", ds.document_count));
@@ -361,7 +369,7 @@
     });
     tbl.appendChild(tbody);
     host.appendChild(tbl);
-    renderDatasetPreview(datasets[0]);
+    renderDatasetPreview(selectedDs);
   }
 
   function renderIrbFlagsCell(flags) {
@@ -412,30 +420,25 @@
       Number(flags.quality_flagged) > 0;
     if (!run || (!hasWarn && !hasFlags && !hasQuality)) {
       host.className = "irb-panel empty-state";
-      host.textContent =
-        "IRB name warnings appear here after a run with Warn names enabled.";
+      host.textContent = t("empty_irb");
       return;
     }
     host.className = "irb-panel";
-    host.appendChild(mkEl("div", "irb-panel-title", "IRB ingest summary"));
+    host.appendChild(mkEl("div", "irb-panel-title", t("irb_summary_title")));
     var metaBits = [];
-    if (flags.warn_names) metaBits.push("warn-names on");
-    if (flags.redact_names) metaBits.push("redact-names on");
+    if (flags.warn_names) metaBits.push(t("irb_warn_on"));
+    if (flags.redact_names) metaBits.push(t("irb_redact_on"));
     if (Number(flags.ocr_count) > 0) {
-      metaBits.push("OCR fallback: " + flags.ocr_count + " PDF(s)");
+      metaBits.push(t("irb_ocr_pdfs", { count: flags.ocr_count }));
     }
     if (hasWarn) {
-      metaBits.push(
-        "person-name-like hits: " + warnings.person_name_like
-      );
+      metaBits.push(t("irb_name_hits", { count: warnings.person_name_like }));
     }
     if (hasQuality) {
-      metaBits.push(
-        "quality-flagged docs: " + quality.document_count_flagged
-      );
+      metaBits.push(t("irb_quality_docs", { count: quality.document_count_flagged }));
     }
     host.appendChild(
-      mkEl("div", "irb-panel-meta", metaBits.join(" · ") || "No IRB flags")
+      mkEl("div", "irb-panel-meta", metaBits.join(" · ") || t("irb_no_flags"))
     );
 
     if (hasQuality && quality.by_code) {
@@ -449,7 +452,7 @@
           mkEl(
             "div",
             "irb-panel-meta",
-            "Quality signals: " + codeBits.join(", ")
+            t("irb_quality_signals", { codes: codeBits.join(", ") })
           )
         );
       }
@@ -464,7 +467,7 @@
       Array.isArray(warnings.samples) &&
       warnings.samples.length
     ) {
-      host.appendChild(mkEl("div", "irb-panel-meta", "Sample spans"));
+      host.appendChild(mkEl("div", "irb-panel-meta", t("irb_sample_spans")));
       var ul = mkEl("ul", "irb-sample-list");
       warnings.samples.slice(0, 12).forEach(function (sample) {
         ul.appendChild(mkEl("li", "mono-wrap", sample));
@@ -473,19 +476,21 @@
     }
 
     if (hasByDoc) {
-      host.appendChild(mkEl("div", "irb-panel-meta", "By document"));
+      host.appendChild(mkEl("div", "irb-panel-meta", t("irb_by_doc")));
       var docHost = mkEl("div", "irb-doc-list");
       warnings.by_doc.slice(0, 8).forEach(function (entry) {
         var details = mkEl("details", "irb-doc-details");
-        var summaryLabel =
-          (entry.doc_id || "?") + ": " + (entry.count || 0) + " hit(s)";
+        var summaryLabel = t("irb_doc_hits", {
+          doc: entry.doc_id || "?",
+          count: entry.count || 0
+        });
         var summary = mkEl("summary", "irb-doc-summary mono-wrap", summaryLabel);
         details.appendChild(summary);
         var sampleUl = mkEl("ul", "irb-doc-samples irb-sample-list");
         var samples = Array.isArray(entry.samples) ? entry.samples : [];
         if (!samples.length) {
           sampleUl.appendChild(
-            mkEl("li", "mono-wrap", "(no sample spans for this document)")
+            mkEl("li", "mono-wrap", t("irb_no_doc_samples"))
           );
         } else {
           samples.forEach(function (sample) {
@@ -500,7 +505,7 @@
 
     var actions = mkEl("div", "actions-row");
     if (flags.has_candidates || run.irb_name_candidates_path) {
-      var a = mkEl("a", "btn-sm btn-sm-accent", "Download name candidates");
+      var a = mkEl("a", "btn-sm btn-sm-accent", t("btn_dl_candidates"));
       a.href =
         "/api/runs/" +
         encodeURIComponent(run.run_id) +
@@ -537,7 +542,7 @@
     clearEl(host);
     if (!runs.length) {
       host.className = "empty-state";
-      host.textContent = "No workflow runs recorded yet.";
+      host.textContent = t("empty_runs");
       return;
     }
     host.className = "table-wrap";
@@ -545,14 +550,14 @@
     var thead = mkEl("thead");
     var hr = mkEl("tr");
     [
-      "Run ID & Lineage",
-      "Goal",
-      "Status",
-      "Flags",
-      "Topology",
+      t("col_run_lineage"),
+      t("col_goal"),
+      t("col_status"),
+      t("col_flags"),
+      t("col_topology"),
       "Cohen's \u03ba",
       "\u0394Pol.",
-      "Inspect & Export"
+      t("col_inspect_export")
     ].forEach(function (h) {
       hr.appendChild(mkEl("th", "", h));
     });
@@ -567,7 +572,7 @@
       var idTd = mkEl("td", "");
       idTd.appendChild(mkEl("div", "mono-wrap", r.run_id));
       if (r.parent_run_id) {
-        idTd.appendChild(mkEl("span", "lineage-badge", "Parent: " + r.parent_run_id));
+        idTd.appendChild(mkEl("span", "lineage-badge", t("lbl_parent", { id: r.parent_run_id })));
       }
       tr.appendChild(idTd);
 
@@ -579,7 +584,7 @@
       tr.appendChild(mkEl("td", "", fmtSigned(r.delta_polarization, 4)));
 
       var actTd = mkEl("td", "actions-row");
-      var inspBtn = mkEl("button", "btn-sm btn-sm-accent", "Inspect");
+      var inspBtn = mkEl("button", "btn-sm btn-sm-accent", t("btn_inspect"));
       inspBtn.type = "button";
       inspBtn.addEventListener("click", function () {
         selectRun(r.run_id).then(function () {
@@ -588,7 +593,7 @@
       });
       actTd.appendChild(inspBtn);
 
-      var netBtn = mkEl("button", "btn-sm", "Network");
+      var netBtn = mkEl("button", "btn-sm", t("btn_network"));
       netBtn.type = "button";
       netBtn.addEventListener("click", function () {
         selectRun(r.run_id).then(function () {
@@ -597,7 +602,7 @@
       });
       actTd.appendChild(netBtn);
 
-      var adjBtn = mkEl("button", "btn-sm", "Adjudicate");
+      var adjBtn = mkEl("button", "btn-sm", t("btn_adjudicate"));
       adjBtn.type = "button";
       adjBtn.addEventListener("click", function () {
         selectRun(r.run_id).then(function () {
@@ -608,7 +613,7 @@
 
       var exportMenu = mkEl("details", "export-menu");
       exportMenu.appendChild(
-        mkEl("summary", "btn-sm export-menu-summary", "Export")
+        mkEl("summary", "btn-sm export-menu-summary", t("btn_export"))
       );
       var exportList = mkEl("div", "export-menu-list");
       ["html", "json", "csv", "markdown"].forEach(function (fmt) {
@@ -639,7 +644,7 @@
     var turns = delib && Array.isArray(delib.turns) ? delib.turns : [];
     if (!turns.length) {
       host.className = "empty-state";
-      host.textContent = "No deliberation turns recorded for this simulation.";
+      host.textContent = t("empty_delib_sim");
       return;
     }
 
@@ -670,7 +675,7 @@
       mkEl(
         "div",
         "status-line",
-        "Showing deliberation snapshot at tick " + nearest + " (active cursor: tick " + tick + ")"
+        t("delib_snapshot_status", { nearest: nearest, tick: tick })
       )
     );
 
@@ -680,7 +685,7 @@
       var col = mkEl("div", "");
       col.appendChild(mkEl("div", "delib-col-title " + cls, title));
       if (!items.length) {
-        col.appendChild(mkEl("div", "empty-state", "No turns at this tick."));
+        col.appendChild(mkEl("div", "empty-state", t("empty_delib_tick")));
         return col;
       }
       items.slice(0, 4).forEach(function (item) {
@@ -704,8 +709,8 @@
       return col;
     }
 
-    grid.appendChild(buildCol("Baseline World", "is-base", baseTurns));
-    grid.appendChild(buildCol("Counterfactual World", "is-cf", cfTurns));
+    grid.appendChild(buildCol(t("world_baseline"), "is-base", baseTurns));
+    grid.appendChild(buildCol(t("world_counterfactual"), "is-cf", cfTurns));
     host.appendChild(grid);
   }
 
@@ -717,7 +722,7 @@
     var deltas = delib && delib.delta_frame_salience ? delib.delta_frame_salience : null;
     if (!deltas || !Object.keys(deltas).length) {
       host.className = "empty-state";
-      host.textContent = "No frame salience shifts recorded for this simulation.";
+      host.textContent = t("empty_salience_sim");
       return;
     }
 
@@ -747,6 +752,7 @@
 
   function renderSimulationView(sim, sourceLabel) {
     state.lastSim = sim;
+    state.lastSimSource = sourceLabel || null;
     var base = (sim && sim.baseline_trajectory) || [];
     var cf = (sim && sim.counterfactual_trajectory) || [];
     var lastBase = base.length ? base[base.length - 1] : null;
@@ -766,13 +772,13 @@
       : "\u2014";
 
     renderKpiCards(document.getElementById("preview-kpis"), [
-      ["Dynamics", methodLabel(sim.dynamics_model)],
-      ["Strategy", methodLabel(sim.intervention && sim.intervention.strategy)],
-      ["\u0394Polarization", fmtSigned(sim.delta_polarization, 4)],
-      ["\u0394Mean Opinion", fmtSigned(sim.delta_mean_opinion, 4)],
-      ["Peak Divergence", fmtNum(peakDiv, 4)],
-      ["CF Clusters", clusters],
-      ["Agents", sim.agent_count !== undefined ? String(sim.agent_count) : "\u2014"]
+      [t("kpi_dynamics"), methodLabel(sim.dynamics_model)],
+      [t("kpi_strategy"), methodLabel(sim.intervention && sim.intervention.strategy)],
+      [t("kpi_delta_pol"), fmtSigned(sim.delta_polarization, 4)],
+      [t("kpi_delta_mean"), fmtSigned(sim.delta_mean_opinion, 4)],
+      [t("kpi_peak_div"), fmtNum(peakDiv, 4)],
+      [t("kpi_cf_clusters"), clusters],
+      [t("kpi_agents"), sim.agent_count !== undefined ? String(sim.agent_count) : "\u2014"]
     ]);
 
     var chartHost = document.getElementById("preview-chart");
@@ -896,17 +902,17 @@
     var agent = node.node_type === "actor" ? findAgentForNode(run, node) : null;
     var metrics = mkEl("div", "inspector-metrics");
     var metricPairs = [
-      ["Mean Stance", fmtSigned(node.mean_stance, 3)],
-      ["Degree Centrality", fmtNum(node.degree_centrality, 3)],
-      ["Incident Edges", String(edges.length)],
-      ["Node Weight", fmtNum(node.weight, 2)]
+      [t("m_mean_stance"), fmtSigned(node.mean_stance, 3)],
+      [t("m_degree_cent"), fmtNum(node.degree_centrality, 3)],
+      [t("m_incident_edges"), String(edges.length)],
+      [t("m_node_weight"), fmtNum(node.weight, 2)]
     ];
     if (agent) {
       metricPairs = [
-        ["Initial Opinion", fmtSigned(agent.initial_opinion, 3)],
-        ["Bounded Conf.", fmtNum(agent.bounded_confidence, 3)],
-        ["Conviction", fmtNum(agent.conviction, 3)],
-        ["Connections", String(edges.length)]
+        [t("m_init_opinion"), fmtSigned(agent.initial_opinion, 3)],
+        [t("m_bounded_conf"), fmtNum(agent.bounded_confidence, 3)],
+        [t("m_conviction"), fmtNum(agent.conviction, 3)],
+        [t("m_connections"), String(edges.length)]
       ];
     }
     metricPairs.forEach(function (pair) {
@@ -963,9 +969,9 @@
       }
     });
 
-    host.appendChild(mkEl("div", "status-line section-gap", "Quotes"));
+    host.appendChild(mkEl("div", "status-line section-gap", t("lbl_quotes")));
     if (!quotes.length) {
-      host.appendChild(mkEl("div", "empty-state", "No verbatim quotes linked to this node."));
+      host.appendChild(mkEl("div", "empty-state", t("empty_quotes")));
     } else {
       var qList = mkEl("div", "quote-list");
       quotes.slice(0, 6).forEach(function (q) {
@@ -988,22 +994,22 @@
     var inspHost = document.getElementById("agent-inspector");
 
     if (!run || !run.graph || !(run.graph.nodes || []).length) {
-      if (st) st.textContent = "No discourse graph available for the selected run.";
+      if (st) st.textContent = t("status_no_graph");
       if (chartHost) {
         clearEl(chartHost);
         chartHost.appendChild(
-          mkEl("div", "empty-state", "Execute or inspect a run to render its discourse network.")
+          mkEl("div", "empty-state", t("empty_network"))
         );
       }
       if (rosterHost) {
         clearEl(rosterHost);
         rosterHost.className = "agent-roster empty-state";
-        rosterHost.textContent = "No grounded agents loaded.";
+        rosterHost.textContent = t("empty_roster");
       }
       if (inspHost) {
         clearEl(inspHost);
         inspHost.appendChild(
-          mkEl("div", "empty-state", "Select a run with a discourse graph to inspect agents.")
+          mkEl("div", "empty-state", t("empty_inspector"))
         );
       }
       state.netHandle = null;
@@ -1013,16 +1019,12 @@
     var nodes = run.graph.nodes || [];
     var edges = run.graph.edges || [];
     if (st) {
-      st.textContent =
-        "Run " +
-        run.run_id +
-        " \u2014 " +
-        nodes.length +
-        " nodes, " +
-        edges.length +
-        " edges, " +
-        (run.agents || []).length +
-        " grounded agents.";
+      st.textContent = t("status_network_loaded", {
+        run: run.run_id,
+        nodes: nodes.length,
+        edges: edges.length,
+        agents: (run.agents || []).length
+      });
     }
 
     if (chartHost && window.AgoraCharts && window.AgoraCharts.renderDiscourseNetwork) {
@@ -1215,15 +1217,17 @@
       if (queueHost) {
         clearEl(queueHost);
         queueHost.appendChild(
-          mkEl("div", "empty-state", "No active run selected. Execute or inspect a run from Studio.")
+          mkEl("div", "empty-state", t("empty_adj"))
         );
       }
-      if (st) st.textContent = "Select a run to review Coder A vs. Coder B annotations.";
+      if (st) st.textContent = t("status_adj");
       return;
     }
 
     if (lineageEl && run.parent_run_id) {
-      lineageEl.appendChild(mkEl("span", "lineage-badge", "Child of " + run.parent_run_id));
+      lineageEl.appendChild(
+        mkEl("span", "lineage-badge", t("lbl_child_of", { parent: run.parent_run_id }))
+      );
     }
 
     var savedMap = {};
@@ -1250,33 +1254,29 @@
 
     renderKpiCards(kpiHost, [
       ["Cohen's \u03ba", fmtNum(irr.cohens_kappa !== undefined ? irr.cohens_kappa : run.cohens_kappa, 3)],
-      ["% Agreement", irr.percent_agreement !== undefined ? (irr.percent_agreement * 100).toFixed(1) + "%" : "\u2014"],
-      ["Review Items", String(items.length)],
-      ["Flagged Disagreements", String(disagreementCount)],
-      ["Adjudications Saved", String(savedItems.length)]
+      [t("kpi_agreement"), irr.percent_agreement !== undefined ? (irr.percent_agreement * 100).toFixed(1) + "%" : "\u2014"],
+      [t("kpi_review_items"), String(items.length)],
+      [t("kpi_disagreements"), String(disagreementCount)],
+      [t("kpi_adj_saved"), String(savedItems.length)]
     ]);
 
     if (!queueHost) return;
     clearEl(queueHost);
     if (!items.length) {
       queueHost.appendChild(
-        mkEl("div", "empty-state", "No dual-coder annotations found on disk for run " + run.run_id + ".")
+        mkEl("div", "empty-state", t("empty_adj_run", { run: run.run_id }))
       );
-      if (st) st.textContent = "Run " + run.run_id + " has no annotation items to adjudicate.";
+      if (st) st.textContent = t("status_adj_none", { run: run.run_id });
       return;
     }
 
     if (st) {
-      st.textContent =
-        "Loaded " +
-        items.length +
-        " coded spans (" +
-        disagreementCount +
-        " flagged, " +
-        savedItems.length +
-        " persisted) for run " +
-        run.run_id +
-        ".";
+      st.textContent = t("status_adj_loaded", {
+        total: items.length,
+        flagged: disagreementCount,
+        saved: savedItems.length,
+        run: run.run_id
+      });
     }
 
     items.forEach(function (item) {
@@ -1294,13 +1294,13 @@
         mkEl(
           "span",
           "chip " + (item.isDisagreement ? "chip-base" : "chip-pos"),
-          item.isDisagreement ? "Disagreement / Review" : "Coder Agreement"
+          item.isDisagreement ? t("badge_disagreement") : t("badge_agreement")
         )
       );
       var statusChip = mkEl(
         "span",
         "chip " + (saved ? "chip-pos" : ""),
-        saved ? "Saved: " + saved.decision : "Pending"
+        saved ? t("badge_saved", { decision: saved.decision }) : t("badge_pending")
       );
       badges.appendChild(statusChip);
       head.appendChild(badges);
@@ -1317,22 +1317,22 @@
 
       var codersGrid = mkEl("div", "adj-coders");
       [
-        { label: "Coder A", ann: item.coder_a },
-        { label: "Coder B", ann: item.coder_b }
+        { label: t("lbl_coder_a"), ann: item.coder_a },
+        { label: t("lbl_coder_b"), ann: item.coder_b }
       ].forEach(function (pair) {
         var box = mkEl("div", "coder-box");
         box.appendChild(mkEl("div", "coder-box-title", pair.label));
         if (!pair.ann) {
-          box.appendChild(mkEl("div", "status-line", "Not coded by " + pair.label + "."));
+          box.appendChild(mkEl("div", "status-line", t("lbl_not_coded", { coder: pair.label })));
         } else {
           box.appendChild(
             mkEl(
               "div",
               "mono-wrap",
-              "Stance: " +
-                fmtSigned(pair.ann.stance, 2) +
-                " \u00b7 Conf: " +
-                fmtNum(pair.ann.confidence, 2)
+              t("lbl_stance_conf", {
+                stance: fmtSigned(pair.ann.stance, 2),
+                conf: fmtNum(pair.ann.confidence, 2)
+              })
             )
           );
           box.appendChild(mkEl("div", "delib-quote", "\u201c" + (pair.ann.quote || "") + "\u201d"));
@@ -1357,7 +1357,7 @@
 
       var noteInput = document.createElement("input");
       noteInput.type = "text";
-      noteInput.placeholder = "Adjudicator rationale note (optional)";
+      noteInput.placeholder = t("ph_adj_note");
       if (saved && saved.note) {
         noteInput.value = saved.note;
       }
@@ -1385,7 +1385,7 @@
       }
 
       DECISION_OPTIONS.forEach(function (opt) {
-        var btn = mkEl("button", "dec-btn", opt.label);
+        var btn = mkEl("button", "dec-btn", t(opt.labelKey));
         btn.type = "button";
         btn.setAttribute("data-decision", opt.id);
         if (saved && saved.decision === opt.id) {
@@ -1397,7 +1397,7 @@
           });
           btn.classList.add(opt.cls);
           ensureDraft(opt.id);
-          statusChip.textContent = "Draft: " + opt.id;
+          statusChip.textContent = t("badge_draft", { decision: opt.id });
           statusChip.className = "chip chip-cf";
           card.classList.add("is-adjudicated");
         });
@@ -1417,9 +1417,9 @@
       });
 
       var inputsGrid = mkEl("div", "adj-inputs");
-      var stanceField = mkEl("label", "field", "Resolved Stance (-1..1)");
+      var stanceField = mkEl("label", "field", t("lbl_resolved_stance"));
       stanceField.appendChild(stanceInput);
-      var noteField = mkEl("label", "field", "Researcher Note");
+      var noteField = mkEl("label", "field", t("lbl_researcher_note"));
       noteField.appendChild(noteInput);
       inputsGrid.appendChild(stanceField);
       inputsGrid.appendChild(noteField);
@@ -1442,13 +1442,11 @@
     }
     if (count > 0) {
       badge.hidden = false;
-      badge.textContent = "OCR FALLBACK (" + count + ")";
-      badge.title =
-        count +
-        " PDF(s) used Indra OCR because the embedded text layer was empty or near-empty";
+      badge.textContent = t("badge_ocr_count", { count: count });
+      badge.title = t("badge_ocr_title", { count: count });
     } else {
       badge.hidden = true;
-      badge.textContent = "OCR FALLBACK";
+      badge.textContent = t("badge_ocr");
     }
   }
 
@@ -1488,7 +1486,8 @@
     var wsEl = document.getElementById("workspace-label");
     if (wsEl) wsEl.textContent = health.workspace;
     var keyEl = document.getElementById("llm-key-label");
-    if (keyEl) keyEl.textContent = health.has_llm_key ? "configured" : "offline";
+    state.hasLlmKey = Boolean(health.has_llm_key);
+    if (keyEl) keyEl.textContent = state.hasLlmKey ? t("llm_configured") : t("llm_offline");
 
     var datasets = await apiJson("/api/datasets");
     state.datasets = datasets;
@@ -1747,8 +1746,8 @@
             ["Micro F1", fmtNum(rep.micro_f1, 3)],
             ["Cohen's \u03ba", fmtNum(rep.cohens_kappa, 3)],
             ["Krippendorff \u03b1", fmtNum(rep.krippendorffs_alpha, 3)],
-            ["Stance MAE", fmtNum(rep.stance_mae, 3)],
-            ["Span Fidelity", (rep.span_grounding_fidelity * 100).toFixed(1) + "%"]
+            [t("kpi_stance_mae"), fmtNum(rep.stance_mae, 3)],
+            [t("kpi_span_fidelity"), (rep.span_grounding_fidelity * 100).toFixed(1) + "%"]
           ]);
 
           var perHost = document.getElementById("eval-percode-host");
@@ -1758,7 +1757,7 @@
             var tbl = mkEl("table", "data-table");
             var thead = mkEl("thead");
             var hr = mkEl("tr");
-            ["Code ID", "F1 Score"].forEach(function (h) {
+            [t("col_code_id"), t("col_f1_score")].forEach(function (h) {
               hr.appendChild(mkEl("th", "", h));
             });
             thead.appendChild(hr);
@@ -1815,7 +1814,14 @@
             var tbl = mkEl("table", "data-table");
             var thead = mkEl("thead");
             var hr = mkEl("tr");
-            ["Condition", "Grounded", "Topology", "Dynamics", "Mean \u0394Pol.", "CI95"].forEach(
+            [
+              t("col_condition"),
+              t("col_grounded"),
+              t("col_topology"),
+              t("kpi_dynamics"),
+              t("col_mean_dpol"),
+              "CI95"
+            ].forEach(
               function (h) {
                 hr.appendChild(mkEl("th", "", h));
               }
@@ -1826,8 +1832,8 @@
             (abl.cells || []).forEach(function (c) {
               var tr = mkEl("tr");
               tr.appendChild(mkEl("td", "", c.condition_id));
-              tr.appendChild(mkEl("td", "", c.grounded ? "yes" : "no"));
-              tr.appendChild(mkEl("td", "", c.topology));
+              tr.appendChild(mkEl("td", "", c.grounded ? t("val_yes") : t("val_no")));
+              tr.appendChild(mkEl("td", "", methodLabel(c.topology)));
               tr.appendChild(mkEl("td", "", methodLabel(c.dynamics_model)));
               tr.appendChild(mkEl("td", "", fmtSigned(c.mean_delta_polarization, 4)));
               tr.appendChild(mkEl("td", "", fmtNum(c.ci95_delta_polarization, 4)));
@@ -1876,11 +1882,11 @@
           }
           var host = document.getElementById("compare-output");
           renderKpiCards(host, [
-            ["Left Model", methodLabel(cmp.left.dynamics_model)],
-            ["Left \u0394Pol.", fmtSigned(cmp.left.delta_polarization, 4)],
-            ["Right Model", methodLabel(cmp.right.dynamics_model)],
-            ["Right \u0394Pol.", fmtSigned(cmp.right.delta_polarization, 4)],
-            ["Diff (R \u2212 L)", fmtSigned(cmp.delta_polarization_diff, 4)]
+            [t("kpi_left_model"), methodLabel(cmp.left.dynamics_model)],
+            [t("kpi_left_dpol"), fmtSigned(cmp.left.delta_polarization, 4)],
+            [t("kpi_right_model"), methodLabel(cmp.right.dynamics_model)],
+            [t("kpi_right_dpol"), fmtSigned(cmp.right.delta_polarization, 4)],
+            [t("kpi_diff_rl"), fmtSigned(cmp.delta_polarization_diff, 4)]
           ]);
         } catch (err) {
           if (st) st.textContent = "Error: " + err.message;
@@ -1920,7 +1926,7 @@
             var tbl = mkEl("table", "data-table");
             var thead = mkEl("thead");
             var hr = mkEl("tr");
-            ["Run ID", "Parent Run", "Topology", "Cohen's \u03ba", "\u0394Pol."].forEach(
+            [t("col_run_id"), t("col_parent_run"), t("col_topology"), "Cohen's \u03ba", "\u0394Pol."].forEach(
               function (h) {
                 hr.appendChild(mkEl("th", "", h));
               }
@@ -2042,7 +2048,117 @@
     status_compare_scenarios: "Ready.",
     title_compare_runs: "Run-vs-Run / Parent-vs-Child Comparison",
     btn_compare_runs: "Compare Stored Runs",
-    status_compare_runs: "Pick two runs."
+    status_compare_runs: "Pick two runs.",
+    val_none: "none",
+    val_yes: "yes",
+    val_no: "no",
+    llm_configured: "configured",
+    llm_offline: "offline",
+    opt_dataset_docs: "{id} ({count} docs)",
+    run_child_tag: "[child of {parent}]",
+    ds_default_desc: "Empirical CSS corpus.",
+    ds_meta_line: "({count} documents, license: {license}{gold})",
+    ds_gold_suffix: ", gold codes included",
+    lbl_groups: "Groups:",
+    lbl_codebook: "Codebook:",
+    btn_load_runner: "Load in Runner",
+    btn_open_sandbox: "Open in Sandbox",
+    status_selected_dataset: "Selected dataset {id} for pipeline run.",
+    empty_datasets: "No built-in datasets available.",
+    col_dataset_id: "Dataset ID",
+    col_domain: "Domain",
+    col_docs: "Docs",
+    col_license: "License",
+    col_run_lineage: "Run ID & Lineage",
+    col_goal: "Goal",
+    col_status: "Status",
+    col_flags: "Flags",
+    col_topology: "Topology",
+    col_inspect_export: "Inspect & Export",
+    col_code_id: "Code ID",
+    col_f1_score: "F1 Score",
+    col_condition: "Condition",
+    col_grounded: "Grounded",
+    col_mean_dpol: "Mean \u0394Pol.",
+    col_run_id: "Run ID",
+    col_parent_run: "Parent Run",
+    lbl_parent: "Parent: {id}",
+    lbl_child_of: "Child of {parent}",
+    btn_inspect: "Inspect",
+    btn_network: "Network",
+    btn_adjudicate: "Adjudicate",
+    btn_export: "Export",
+    irb_summary_title: "IRB ingest summary",
+    irb_warn_on: "warn-names on",
+    irb_redact_on: "redact-names on",
+    irb_ocr_pdfs: "OCR fallback: {count} PDF(s)",
+    irb_name_hits: "person-name-like hits: {count}",
+    irb_quality_docs: "quality-flagged docs: {count}",
+    irb_no_flags: "No IRB flags",
+    irb_quality_signals: "Quality signals: {codes}",
+    irb_sample_spans: "Sample spans",
+    irb_by_doc: "By document",
+    irb_doc_hits: "{doc}: {count} hit(s)",
+    irb_no_doc_samples: "(no sample spans for this document)",
+    btn_dl_candidates: "Download name candidates",
+    empty_delib_sim: "No deliberation turns recorded for this simulation.",
+    delib_snapshot_status: "Showing deliberation snapshot at tick {nearest} (active cursor: tick {tick})",
+    empty_delib_tick: "No turns at this tick.",
+    world_baseline: "Baseline World",
+    world_counterfactual: "Counterfactual World",
+    empty_salience_sim: "No frame salience shifts recorded for this simulation.",
+    kpi_dynamics: "Dynamics",
+    kpi_strategy: "Strategy",
+    kpi_delta_pol: "\u0394Polarization",
+    kpi_delta_mean: "\u0394Mean Opinion",
+    kpi_peak_div: "Peak Divergence",
+    kpi_cf_clusters: "CF Clusters",
+    kpi_agents: "Agents",
+    kpi_agreement: "% Agreement",
+    kpi_review_items: "Review Items",
+    kpi_disagreements: "Flagged Disagreements",
+    kpi_adj_saved: "Adjudications Saved",
+    kpi_stance_mae: "Stance MAE",
+    kpi_span_fidelity: "Span Fidelity",
+    kpi_left_model: "Left Model",
+    kpi_left_dpol: "Left \u0394Pol.",
+    kpi_right_model: "Right Model",
+    kpi_right_dpol: "Right \u0394Pol.",
+    kpi_diff_rl: "Diff (R \u2212 L)",
+    m_mean_stance: "Mean Stance",
+    m_degree_cent: "Degree Centrality",
+    m_incident_edges: "Incident Edges",
+    m_node_weight: "Node Weight",
+    m_init_opinion: "Initial Opinion",
+    m_bounded_conf: "Bounded Conf.",
+    m_conviction: "Conviction",
+    m_connections: "Connections",
+    lbl_quotes: "Quotes",
+    empty_quotes: "No verbatim quotes linked to this node.",
+    status_no_graph: "No discourse graph available for the selected run.",
+    status_network_loaded: "Run {run} \u2014 {nodes} nodes, {edges} edges, {agents} grounded agents.",
+    empty_adj_run: "No dual-coder annotations found on disk for run {run}.",
+    status_adj_none: "Run {run} has no annotation items to adjudicate.",
+    status_adj_loaded: "Loaded {total} coded spans ({flagged} flagged, {saved} persisted) for run {run}.",
+    badge_disagreement: "Disagreement / Review",
+    badge_agreement: "Coder Agreement",
+    badge_saved: "Saved: {decision}",
+    badge_draft: "Draft: {decision}",
+    badge_pending: "Pending",
+    lbl_coder_a: "Coder A",
+    lbl_coder_b: "Coder B",
+    lbl_not_coded: "Not coded by {coder}.",
+    lbl_stance_conf: "Stance: {stance} \u00b7 Conf: {conf}",
+    ph_adj_note: "Adjudicator rationale note (optional)",
+    lbl_resolved_stance: "Resolved Stance (-1..1)",
+    lbl_researcher_note: "Researcher Note",
+    dec_accept_coder_a: "Accept Coder A",
+    dec_accept_coder_b: "Accept Coder B",
+    dec_accept_both: "Accept Both",
+    dec_reject: "Reject",
+    dec_custom: "Custom Stance",
+    badge_ocr_count: "OCR FALLBACK ({count})",
+    badge_ocr_title: "{count} PDF(s) used Indra OCR because the embedded text layer was empty or near-empty"
   };
 
   var I18N_ZH = {
@@ -2140,7 +2256,117 @@
     status_compare_scenarios: "\u5df2\u5c31\u7eea\u3002",
     title_compare_runs: "\u5386\u53f2\u8fd0\u884c / \u7236\u5b50\u8fd0\u884c\u5bf9\u6bd4",
     btn_compare_runs: "\u5bf9\u6bd4\u5df2\u5b58\u8fd0\u884c",
-    status_compare_runs: "\u8bf7\u9009\u62e9\u4e24\u6761\u8fd0\u884c\u3002"
+    status_compare_runs: "\u8bf7\u9009\u62e9\u4e24\u6761\u8fd0\u884c\u3002",
+    val_none: "\u65e0",
+    val_yes: "\u662f",
+    val_no: "\u5426",
+    llm_configured: "\u5df2\u914d\u7f6e",
+    llm_offline: "\u79bb\u7ebf",
+    opt_dataset_docs: "{id}\uff08{count} \u7bc7\u6587\u6863\uff09",
+    run_child_tag: "[\u7236\u8fd0\u884c {parent}]",
+    ds_default_desc: "\u5b9e\u8bc1\u8ba1\u7b97\u793e\u4f1a\u79d1\u5b66\u8bed\u6599\u3002",
+    ds_meta_line: "\uff08{count} \u7bc7\u6587\u6863\uff0c\u534f\u8bae {license}{gold}\uff09",
+    ds_gold_suffix: "\uff0c\u542b\u6807\u51c6\u7f16\u7801",
+    lbl_groups: "\u53d1\u8a00\u7fa4\u4f53\uff1a",
+    lbl_codebook: "\u7f16\u7801\u8868\uff1a",
+    btn_load_runner: "\u8f7d\u5165\u8fd0\u884c\u5668",
+    btn_open_sandbox: "\u5728\u6c99\u76d2\u6253\u5f00",
+    status_selected_dataset: "\u5df2\u9009\u62e9\u6570\u636e\u96c6 {id} \u7528\u4e8e\u6d41\u6c34\u7ebf\u8fd0\u884c\u3002",
+    empty_datasets: "\u6682\u65e0\u53ef\u7528\u7684\u5185\u7f6e\u6570\u636e\u96c6\u3002",
+    col_dataset_id: "\u6570\u636e\u96c6 ID",
+    col_domain: "\u7814\u7a76\u9886\u57df",
+    col_docs: "\u6587\u6863\u6570",
+    col_license: "\u534f\u8bae",
+    col_run_lineage: "\u8fd0\u884c ID \u4e0e\u8c31\u7cfb",
+    col_goal: "\u7814\u7a76\u76ee\u6807",
+    col_status: "\u72b6\u6001",
+    col_flags: "\u6807\u8bb0",
+    col_topology: "\u7f51\u7edc\u7ed3\u6784",
+    col_inspect_export: "\u67e5\u770b\u4e0e\u5bfc\u51fa",
+    col_code_id: "\u7f16\u7801 ID",
+    col_f1_score: "F1 \u5206\u6570",
+    col_condition: "\u5b9e\u9a8c\u6761\u4ef6",
+    col_grounded: "\u5b9e\u8bc1\u951a\u5b9a",
+    col_mean_dpol: "\u5e73\u5747 \u0394\u6781\u5316",
+    col_run_id: "\u8fd0\u884c ID",
+    col_parent_run: "\u7236\u8fd0\u884c",
+    lbl_parent: "\u7236\u8fd0\u884c\uff1a{id}",
+    lbl_child_of: "\u6d3e\u751f\u81ea {parent}",
+    btn_inspect: "\u67e5\u770b",
+    btn_network: "\u7f51\u7edc",
+    btn_adjudicate: "\u88c1\u5b9a",
+    btn_export: "\u5bfc\u51fa",
+    irb_summary_title: "IRB \u6444\u5165\u6458\u8981",
+    irb_warn_on: "\u5df2\u5f00\u542f\u59d3\u540d\u9884\u8b66",
+    irb_redact_on: "\u5df2\u5f00\u542f\u59d3\u540d\u8131\u654f",
+    irb_ocr_pdfs: "OCR \u8865\u5168\uff1a{count} \u4efd PDF",
+    irb_name_hits: "\u7591\u4f3c\u59d3\u540d\u547d\u4e2d\uff1a{count}",
+    irb_quality_docs: "\u8d28\u91cf\u6807\u8bb0\u6587\u6863\uff1a{count}",
+    irb_no_flags: "\u65e0 IRB \u6807\u8bb0",
+    irb_quality_signals: "\u8d28\u91cf\u4fe1\u53f7\uff1a{codes}",
+    irb_sample_spans: "\u6837\u672c\u7247\u6bb5",
+    irb_by_doc: "\u6309\u6587\u6863\u5c55\u5f00",
+    irb_doc_hits: "{doc}\uff1a{count} \u5904\u547d\u4e2d",
+    irb_no_doc_samples: "\uff08\u8be5\u6587\u6863\u65e0\u6837\u672c\u7247\u6bb5\uff09",
+    btn_dl_candidates: "\u4e0b\u8f7d\u59d3\u540d\u5019\u9009\u8868",
+    empty_delib_sim: "\u672c\u6b21\u63a8\u6f14\u6ca1\u6709\u8bb0\u5f55\u534f\u5546\u53d1\u8a00\u3002",
+    delib_snapshot_status: "\u5f53\u524d\u5c55\u793a\u7b2c {nearest} \u6b65\u534f\u5546\u5feb\u7167\uff08\u65f6\u95f4\u8f74\u4f4d\u7f6e\uff1a\u7b2c {tick} \u6b65\uff09",
+    empty_delib_tick: "\u8be5\u65f6\u95f4\u6b65\u65e0\u53d1\u8a00\u3002",
+    world_baseline: "\u57fa\u7ebf\u4e16\u754c",
+    world_counterfactual: "\u53cd\u4e8b\u5b9e\u4e16\u754c",
+    empty_salience_sim: "\u672c\u6b21\u63a8\u6f14\u6ca1\u6709\u8bb0\u5f55\u6846\u67b6\u663e\u8457\u5ea6\u53d8\u5316\u3002",
+    kpi_dynamics: "\u6f14\u5316\u6a21\u578b",
+    kpi_strategy: "\u5e72\u9884\u7b56\u7565",
+    kpi_delta_pol: "\u0394\u6781\u5316\u5ea6",
+    kpi_delta_mean: "\u0394\u89c2\u70b9\u5747\u503c",
+    kpi_peak_div: "\u5cf0\u503c\u5206\u5316",
+    kpi_cf_clusters: "\u53cd\u4e8b\u5b9e\u805a\u7c7b",
+    kpi_agents: "\u667a\u80fd\u4f53\u6570",
+    kpi_agreement: "\u4e00\u81f4\u7387",
+    kpi_review_items: "\u5f85\u5ba1\u6761\u76ee",
+    kpi_disagreements: "\u5206\u6b67\u6807\u8bb0",
+    kpi_adj_saved: "\u5df2\u4fdd\u5b58\u88c1\u5b9a",
+    kpi_stance_mae: "\u7acb\u573a MAE",
+    kpi_span_fidelity: "\u539f\u6587\u6eaf\u6e90\u7387",
+    kpi_left_model: "\u5de6\u4fa7\u6a21\u578b",
+    kpi_left_dpol: "\u5de6\u4fa7 \u0394\u6781\u5316",
+    kpi_right_model: "\u53f3\u4fa7\u6a21\u578b",
+    kpi_right_dpol: "\u53f3\u4fa7 \u0394\u6781\u5316",
+    kpi_diff_rl: "\u5dee\u503c (\u53f3 \u2212 \u5de6)",
+    m_mean_stance: "\u5e73\u5747\u7acb\u573a",
+    m_degree_cent: "\u5ea6\u4e2d\u5fc3\u6027",
+    m_incident_edges: "\u5173\u8054\u8fb9\u6570",
+    m_node_weight: "\u8282\u70b9\u6743\u91cd",
+    m_init_opinion: "\u521d\u59cb\u89c2\u70b9",
+    m_bounded_conf: "\u6709\u754c\u4fe1\u4efb",
+    m_conviction: "\u56fa\u6267\u5ea6",
+    m_connections: "\u8fde\u63a5\u6570",
+    lbl_quotes: "\u539f\u8bdd\u5f15\u7528",
+    empty_quotes: "\u8be5\u8282\u70b9\u6682\u65e0\u5173\u8054\u539f\u8bdd\u3002",
+    status_no_graph: "\u5f53\u524d\u8fd0\u884c\u6ca1\u6709\u8bdd\u8bed\u7f51\u7edc\u56fe\u3002",
+    status_network_loaded: "\u8fd0\u884c {run}\uff1a{nodes} \u4e2a\u8282\u70b9\uff0c{edges} \u6761\u8fb9\uff0c{agents} \u4e2a\u5b9e\u8bc1\u667a\u80fd\u4f53\u3002",
+    empty_adj_run: "\u8fd0\u884c {run} \u672a\u627e\u5230\u53cc\u7f16\u7801\u5458\u6807\u6ce8\u3002",
+    status_adj_none: "\u8fd0\u884c {run} \u6ca1\u6709\u5f85\u88c1\u5b9a\u6761\u76ee\u3002",
+    status_adj_loaded: "\u5df2\u52a0\u8f7d\u8fd0\u884c {run} \u7684 {total} \u6761\u6807\u6ce8\uff08{flagged} \u6761\u5206\u6b67\uff0c{saved} \u6761\u5df2\u4fdd\u5b58\uff09\u3002",
+    badge_disagreement: "\u5206\u6b67 / \u5f85\u5ba1",
+    badge_agreement: "\u7f16\u7801\u4e00\u81f4",
+    badge_saved: "\u5df2\u4fdd\u5b58\uff1a{decision}",
+    badge_draft: "\u8349\u7a3f\uff1a{decision}",
+    badge_pending: "\u5f85\u88c1\u5b9a",
+    lbl_coder_a: "\u7f16\u7801\u5458 A",
+    lbl_coder_b: "\u7f16\u7801\u5458 B",
+    lbl_not_coded: "{coder} \u672a\u6807\u6ce8\u3002",
+    lbl_stance_conf: "\u7acb\u573a\uff1a{stance} \u00b7 \u7f6e\u4fe1\u5ea6\uff1a{conf}",
+    ph_adj_note: "\u88c1\u5b9a\u7406\u7531\u5907\u6ce8\uff08\u53ef\u9009\uff09",
+    lbl_resolved_stance: "\u88c1\u5b9a\u7acb\u573a (-1..1)",
+    lbl_researcher_note: "\u7814\u7a76\u8005\u5907\u6ce8",
+    dec_accept_coder_a: "\u91c7\u7eb3\u7f16\u7801\u5458 A",
+    dec_accept_coder_b: "\u91c7\u7eb3\u7f16\u7801\u5458 B",
+    dec_accept_both: "\u540c\u65f6\u91c7\u7eb3",
+    dec_reject: "\u62d2\u7edd\u6807\u6ce8",
+    dec_custom: "\u81ea\u5b9a\u4e49\u7acb\u573a",
+    badge_ocr_count: "OCR \u8865\u5168 ({count})",
+    badge_ocr_title: "\u5171 {count} \u4efd PDF \u56e0\u5185\u5d4c\u6587\u672c\u5c42\u4e3a\u7a7a\u800c\u542f\u7528\u4e86 Indra OCR"
   };
 
   function syncThemeButtonLabel() {
@@ -2152,6 +2378,38 @@
       themeBtn.textContent = isDark ? "\u6d45\u8272\u6a21\u5f0f" : "\u6df1\u8272\u6a21\u5f0f";
     } else {
       themeBtn.textContent = isDark ? "Light Mode" : "Dark Mode";
+    }
+  }
+
+  function rerenderActiveViews() {
+    var keyEl = document.getElementById("llm-key-label");
+    if (keyEl && state.hasLlmKey !== null) {
+      keyEl.textContent = state.hasLlmKey ? t("llm_configured") : t("llm_offline");
+    }
+    updateTopbarActiveRun(state.activeRun);
+    updateOcrBadge(state.activeRun);
+    if (state.datasets.length) {
+      populateDatasetSelects(state.datasets);
+      renderDatasetsTable(state.datasets);
+    }
+    populateRunSelects(state.runs);
+    renderRunsTable(state.runs);
+    renderIrbPanel(state.activeRun);
+    if (state.lastSim) {
+      renderSimulationView(state.lastSim, state.lastSimSource);
+    }
+    if (state.activeRun) {
+      renderNetworkView(state.activeRun);
+      var draftSnapshot = Object.keys(state.adjDrafts).map(function (k) {
+        return state.adjDrafts[k];
+      });
+      var savedList = Array.isArray(state.activeRun.adjudications)
+        ? state.activeRun.adjudications
+        : [];
+      renderAdjudicationView(
+        state.activeRun,
+        draftSnapshot.length ? draftSnapshot : savedList
+      );
     }
   }
 
@@ -2171,6 +2429,7 @@
       langBtn.setAttribute("aria-pressed", code === "zh" ? "true" : "false");
     }
     syncThemeButtonLabel();
+    rerenderActiveViews();
     try {
       window.localStorage.setItem("agoraiq_lang", code);
     } catch (_err) {

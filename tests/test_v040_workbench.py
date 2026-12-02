@@ -234,6 +234,35 @@ def test_workbench_a11y_mobile_and_dead_hook_hygiene(tmp_path: Path) -> None:
     assert "topbar-delta-label" not in js
 
 
+def test_workbench_dynamic_bilingual_i18n_coverage(tmp_path: Path) -> None:
+    """Dynamic JS UI strings must use t() with 1:1 EN/ZH dictionary parity."""
+    app = _make_app(tmp_path)
+    client = TestClient(app)
+    js = client.get("/static/app.js").text
+
+    assert "function t(" in js
+    assert 't("opt_" + id)' in js
+    assert 'labelKey: "dec_accept_coder_a"' in js
+    assert 't("btn_load_runner")' in js
+    assert 't("btn_open_sandbox")' in js
+    assert 't("col_run_lineage")' in js
+    assert 't("irb_summary_title")' in js
+    assert 't("kpi_dynamics")' in js
+    assert 't("world_baseline")' in js
+    assert 't("world_counterfactual")' in js
+    assert "rerenderActiveViews(" in js
+
+    en_block = js.split("var I18N_EN = {", 1)[1].split("};", 1)[0]
+    zh_block = js.split("var I18N_ZH = {", 1)[1].split("};", 1)[0]
+    en_keys = set(re.findall(r"^\s*([a-z0-9_]+)\s*:", en_block, re.MULTILINE))
+    zh_keys = set(re.findall(r"^\s*([a-z0-9_]+)\s*:", zh_block, re.MULTILINE))
+    assert en_keys, "I18N_EN keys must not be empty"
+    assert en_keys == zh_keys, (
+        f"EN/ZH key mismatch: only_en={en_keys - zh_keys}, "
+        f"only_zh={zh_keys - en_keys}"
+    )
+
+
 def test_workbench_ledger_flags_and_export_menu_polish(
     tmp_path: Path,
 ) -> None:

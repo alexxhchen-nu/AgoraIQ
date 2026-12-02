@@ -7,7 +7,8 @@ import hashlib
 import io
 import json
 import re
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -538,33 +539,42 @@ def _redact_metadata_value(
     return value
 
 
+def _clean_code_items(items: list[Any] | tuple[Any, ...]) -> list[str]:
+    """Trim non-empty stringified items from a sequence of gold codes."""
+    result: list[str] = []
+    for item in items:
+        if item is None:
+            continue
+        cleaned = str(item).strip()
+        if cleaned:
+            result.append(cleaned)
+    return result
+
+
+def _parse_gold_codes_str(raw: str) -> list[str]:
+    """Parse gold codes from a JSON array string or semicolon/comma text."""
+    stripped = raw.strip()
+    if not stripped:
+        return []
+    if stripped.startswith("["):
+        try:
+            parsed = json.loads(stripped)
+        except json.JSONDecodeError:
+            parsed = None
+        if isinstance(parsed, list):
+            return _clean_code_items(parsed)
+    parts = re.split(r"[;,]", stripped)
+    return [part.strip() for part in parts if part.strip()]
+
+
 def _parse_gold_codes(value: Any) -> list[str]:
     """Normalize gold_codes from list, JSON array string, or delimited text."""
     if value is None:
         return []
     if isinstance(value, (list, tuple)):
-        return [
-            str(item).strip()
-            for item in value
-            if item is not None and str(item).strip()
-        ]
+        return _clean_code_items(value)
     if isinstance(value, str):
-        stripped = value.strip()
-        if not stripped:
-            return []
-        if stripped.startswith("["):
-            try:
-                parsed = json.loads(stripped)
-            except json.JSONDecodeError:
-                parsed = None
-            if isinstance(parsed, list):
-                return [
-                    str(item).strip()
-                    for item in parsed
-                    if item is not None and str(item).strip()
-                ]
-        parts = re.split(r"[;,]", stripped)
-        return [part.strip() for part in parts if part.strip()]
+        return _parse_gold_codes_str(value)
     scalar = str(value).strip()
     return [scalar] if scalar else []
 
@@ -667,6 +677,157 @@ def _pick_mapped_column(
     return None
 
 
+@dataclass(frozen=True)
+class _ColumnCandidates:
+    """Resolved column name candidates for structured row ingestion."""
+
+    text: tuple[str, ...]
+    doc_id: tuple[str, ...]
+    speaker: tuple[str, ...]
+    group: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _ResolvedColumns:
+    """Original column/key names resolved for one table header or JSON row."""
+
+    text: str
+    doc_id: str | None
+    speaker: str | None
+    group: str | None
+    timestamp: str | None
+    gold_codes: str | None
+    metadata: str | None
+    reserved: frozenset[str]
+
+
+def _build_column_candidates(options: IngestOptions) -> _ColumnCandidates:
+    """Resolve column candidate tuples honoring explicit option overrides."""
+    return _ColumnCandidates(
+        text=_override_candidates(options.text_column, _TEXT_FIELD_CANDIDATES),
+        doc_id=_override_candidates(options.id_column, _DOC_ID_CANDIDATES),
+        speaker=_override_candidates(
+            options.speaker_column, _SPEAKER_FIELD_CANDIDATES
+        ),
+        group=_override_candidates(
+            options.group_column, _GROUP_FIELD_CANDIDATES
+        ),
+    )
+
+
+def _normalize_field_map(keys: Iterable[Any]) -> dict[str, str]:
+    """Map normalized lowercase field names to their first original key."""
+    norm_to_orig: dict[str, str] = {}
+    for key in keys:
+        if key is None:
+            continue
+        norm = str(key).strip().lower()
+        if norm and norm not in norm_to_orig:
+            norm_to_orig[norm] = key
+    return norm_to_orig
+
+
+def _resolve_columns(
+    norm_to_orig: dict[str, str],
+    candidates: _ColumnCandidates,
+) -> _ResolvedColumns | None:
+    """Resolve required text and optional structured columns for a row."""
+    text_col = _pick_mapped_column(norm_to_orig, candidates.text)
+    if text_col is None:
+        return None
+    doc_id_col = _pick_mapped_column(norm_to_orig, candidates.doc_id)
+    speaker_col = _pick_mapped_column(norm_to_orig, candidates.speaker)
+    group_col = _pick_mapped_column(norm_to_orig, candidates.group)
+
+    reserved_items = [
+        col
+        for col in (text_col, doc_id_col, speaker_col, group_col)
+        if col is not None
+    ]
+    reserved_items.extend(
+        norm_to_orig[opt] for opt in _OPTIONAL_FIELDS if opt in norm_to_orig
+    )
+    return _ResolvedColumns(
+        text=text_col,
+        doc_id=doc_id_col,
+        speaker=speaker_col,
+        group=group_col,
+        timestamp=norm_to_orig.get("timestamp"),
+        gold_codes=norm_to_orig.get("gold_codes"),
+        metadata=norm_to_orig.get("metadata"),
+        reserved=frozenset(reserved_items),
+    )
+
+
+def _row_field_value(row: dict[Any, Any], col: str | None) -> Any:
+    """Return row[col] when col is resolved, else None."""
+    return row.get(col) if col is not None else None
+
+
+def _parse_json_object(raw: str) -> dict[str, Any] | None:
+    """Decode a JSON object string, returning None if malformed or non-dict."""
+    if not raw.startswith("{"):
+        return None
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _extract_csv_row_metadata(
+    row: dict[Any, Any], cols: _ResolvedColumns
+) -> dict[str, Any]:
+    """Build per-row metadata dict from a CSV row and non-reserved columns."""
+    metadata: dict[str, Any] = {}
+    raw_meta = _clean_optional_str(_row_field_value(row, cols.metadata))
+    if raw_meta is not None:
+        parsed_meta = _parse_json_object(raw_meta)
+        if parsed_meta is not None:
+            metadata.update(parsed_meta)
+        else:
+            metadata["metadata"] = raw_meta
+
+    for orig_key, val in row.items():
+        if orig_key is None or orig_key in cols.reserved:
+            continue
+        key_name = orig_key.strip()
+        if key_name and val is not None and str(val).strip() != "":
+            metadata[key_name] = val
+    return metadata
+
+
+def _build_csv_row_record(
+    *,
+    row: dict[Any, Any],
+    row_idx: int,
+    cols: _ResolvedColumns,
+    file_path: Path,
+    sha256_hex: str,
+    local_seen: set[str],
+    options: IngestOptions,
+) -> tuple[dict[str, Any], dict[str, int]] | None:
+    """Convert one CSV row into a sanitized record, or None when empty."""
+    raw_row_text = str(row.get(cols.text) or "")
+    if not raw_row_text.strip():
+        return None
+    raw_doc_id = _clean_optional_str(_row_field_value(row, cols.doc_id))
+    candidate_doc_id = raw_doc_id or f"{file_path.stem}_row{row_idx}"
+    return _build_structured_record(
+        raw_row_text=raw_row_text,
+        candidate_doc_id=candidate_doc_id,
+        filename=file_path.name,
+        sha256_hex=sha256_hex,
+        speaker=_clean_optional_str(_row_field_value(row, cols.speaker)),
+        group=_clean_optional_str(_row_field_value(row, cols.group)),
+        timestamp=_clean_optional_str(_row_field_value(row, cols.timestamp)),
+        gold_codes=_parse_gold_codes(_row_field_value(row, cols.gold_codes)),
+        metadata=_extract_csv_row_metadata(row, cols),
+        seen_doc_ids=local_seen,
+        options=options,
+    )
+
+
 def _ingest_structured_csv(
     file_path: Path,
     raw_text: str,
@@ -684,46 +845,10 @@ def _ingest_structured_csv(
     if not fieldnames:
         return None
 
-    norm_to_orig: dict[str, str] = {}
-    for field in fieldnames:
-        if field is None:
-            continue
-        norm = field.strip().lower()
-        if norm and norm not in norm_to_orig:
-            norm_to_orig[norm] = field
-
-    text_candidates = _override_candidates(
-        options.text_column, _TEXT_FIELD_CANDIDATES
-    )
-    text_col = _pick_mapped_column(norm_to_orig, text_candidates)
-    if text_col is None:
+    norm_to_orig = _normalize_field_map(fieldnames)
+    cols = _resolve_columns(norm_to_orig, _build_column_candidates(options))
+    if cols is None:
         return None
-
-    id_candidates = _override_candidates(
-        options.id_column, _DOC_ID_CANDIDATES
-    )
-    doc_id_col = _pick_mapped_column(norm_to_orig, id_candidates)
-
-    speaker_candidates = _override_candidates(
-        options.speaker_column, _SPEAKER_FIELD_CANDIDATES
-    )
-    speaker_col = _pick_mapped_column(norm_to_orig, speaker_candidates)
-
-    group_candidates = _override_candidates(
-        options.group_column, _GROUP_FIELD_CANDIDATES
-    )
-    group_col = _pick_mapped_column(norm_to_orig, group_candidates)
-
-    reserved_orig = {text_col}
-    if doc_id_col is not None:
-        reserved_orig.add(doc_id_col)
-    if speaker_col is not None:
-        reserved_orig.add(speaker_col)
-    if group_col is not None:
-        reserved_orig.add(group_col)
-    for opt in _OPTIONAL_FIELDS:
-        if opt in norm_to_orig:
-            reserved_orig.add(norm_to_orig[opt])
 
     rows_out: list[dict[str, Any]] = []
     file_counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
@@ -731,71 +856,18 @@ def _ingest_structured_csv(
 
     try:
         for row_idx, row in enumerate(reader, start=1):
-            raw_row_text = str(row.get(text_col) or "")
-            if not raw_row_text.strip():
-                continue
-
-            raw_doc_id = (
-                _clean_optional_str(row.get(doc_id_col))
-                if doc_id_col is not None
-                else None
-            )
-            candidate_doc_id = raw_doc_id or f"{file_path.stem}_row{row_idx}"
-
-            speaker = _clean_optional_str(
-                row.get(speaker_col) if speaker_col is not None else None
-            )
-            group = _clean_optional_str(
-                row.get(group_col) if group_col is not None else None
-            )
-            timestamp = _clean_optional_str(
-                row.get(norm_to_orig["timestamp"])
-                if "timestamp" in norm_to_orig
-                else None
-            )
-            gold_codes = _parse_gold_codes(
-                row.get(norm_to_orig["gold_codes"])
-                if "gold_codes" in norm_to_orig
-                else None
-            )
-
-            metadata: dict[str, Any] = {}
-            if "metadata" in norm_to_orig:
-                raw_meta = _clean_optional_str(
-                    row.get(norm_to_orig["metadata"])
-                )
-                if raw_meta is not None:
-                    parsed_meta: Any = None
-                    if raw_meta.startswith("{"):
-                        try:
-                            parsed_meta = json.loads(raw_meta)
-                        except json.JSONDecodeError:
-                            parsed_meta = None
-                    if isinstance(parsed_meta, dict):
-                        metadata.update(parsed_meta)
-                    else:
-                        metadata["metadata"] = raw_meta
-
-            for orig_key, val in row.items():
-                if orig_key is None or orig_key in reserved_orig:
-                    continue
-                key_name = orig_key.strip()
-                if key_name and val is not None and str(val).strip() != "":
-                    metadata[key_name] = val
-
-            record, row_counts = _build_structured_record(
-                raw_row_text=raw_row_text,
-                candidate_doc_id=candidate_doc_id,
-                filename=file_path.name,
+            built = _build_csv_row_record(
+                row=row,
+                row_idx=row_idx,
+                cols=cols,
+                file_path=file_path,
                 sha256_hex=sha256_hex,
-                speaker=speaker,
-                group=group,
-                timestamp=timestamp,
-                gold_codes=gold_codes,
-                metadata=metadata,
-                seen_doc_ids=local_seen,
+                local_seen=local_seen,
                 options=options,
             )
+            if built is None:
+                continue
+            record, row_counts = built
             rows_out.append(record)
             _merge_counts(file_counts, row_counts)
     except csv.Error:
@@ -808,14 +880,8 @@ def _ingest_structured_csv(
     return rows_out, file_counts
 
 
-def _ingest_structured_jsonl(
-    file_path: Path,
-    raw_text: str,
-    sha256_hex: str,
-    seen_doc_ids: set[str],
-    options: IngestOptions,
-) -> tuple[list[dict[str, Any]], dict[str, int]] | None:
-    """Parse a JSONL file into per-row records, or return None to fall back."""
+def _parse_jsonl_objects(raw_text: str) -> list[dict[str, Any]] | None:
+    """Parse non-empty JSONL lines into dicts, or return None on bad input."""
     lines = [
         line
         for line in raw_text.lstrip("\ufeff").split("\n")
@@ -823,7 +889,6 @@ def _ingest_structured_jsonl(
     ]
     if not lines:
         return None
-
     parsed_rows: list[dict[str, Any]] = []
     for line in lines:
         try:
@@ -833,115 +898,109 @@ def _ingest_structured_jsonl(
         if not isinstance(obj, dict):
             return None
         parsed_rows.append(obj)
+    return parsed_rows
 
-    text_candidates = _override_candidates(
-        options.text_column, _TEXT_FIELD_CANDIDATES
-    )
-    has_text_field = False
+
+def _has_any_text_field(
+    parsed_rows: list[dict[str, Any]], text_candidates: tuple[str, ...]
+) -> bool:
+    """Return True if any JSONL object contains a recognized text field."""
     for obj in parsed_rows:
         norm_keys = {str(k).strip().lower() for k in obj}
         if any(cand in norm_keys for cand in text_candidates):
-            has_text_field = True
-            break
-    if not has_text_field:
+            return True
+    return False
+
+
+def _extract_jsonl_row_metadata(
+    obj: dict[str, Any], cols: _ResolvedColumns
+) -> dict[str, Any]:
+    """Build per-row metadata dict from a JSONL object and extra keys."""
+    metadata: dict[str, Any] = {}
+    if cols.metadata is not None:
+        meta_val = obj.get(cols.metadata)
+        if isinstance(meta_val, dict):
+            metadata.update(meta_val)
+        elif meta_val is not None:
+            metadata["metadata"] = meta_val
+
+    for orig_key, val in obj.items():
+        if orig_key in cols.reserved:
+            continue
+        key_name = str(orig_key).strip()
+        if key_name:
+            metadata[key_name] = val
+    return metadata
+
+
+def _build_jsonl_row_record(
+    *,
+    obj: dict[str, Any],
+    row_idx: int,
+    candidates: _ColumnCandidates,
+    file_path: Path,
+    sha256_hex: str,
+    local_seen: set[str],
+    options: IngestOptions,
+) -> tuple[dict[str, Any], dict[str, int]] | None:
+    """Convert one JSONL object into a sanitized record, or None to skip."""
+    cols = _resolve_columns(_normalize_field_map(obj.keys()), candidates)
+    if cols is None:
+        return None
+    raw_val = obj.get(cols.text)
+    raw_row_text = "" if raw_val is None else str(raw_val)
+    if not raw_row_text.strip():
+        return None
+    raw_doc_id = _clean_optional_str(_row_field_value(obj, cols.doc_id))
+    candidate_doc_id = raw_doc_id or f"{file_path.stem}_row{row_idx}"
+    return _build_structured_record(
+        raw_row_text=raw_row_text,
+        candidate_doc_id=candidate_doc_id,
+        filename=file_path.name,
+        sha256_hex=sha256_hex,
+        speaker=_clean_optional_str(_row_field_value(obj, cols.speaker)),
+        group=_clean_optional_str(_row_field_value(obj, cols.group)),
+        timestamp=_clean_optional_str(_row_field_value(obj, cols.timestamp)),
+        gold_codes=_parse_gold_codes(_row_field_value(obj, cols.gold_codes)),
+        metadata=_extract_jsonl_row_metadata(obj, cols),
+        seen_doc_ids=local_seen,
+        options=options,
+    )
+
+
+def _ingest_structured_jsonl(
+    file_path: Path,
+    raw_text: str,
+    sha256_hex: str,
+    seen_doc_ids: set[str],
+    options: IngestOptions,
+) -> tuple[list[dict[str, Any]], dict[str, int]] | None:
+    """Parse a JSONL file into per-row records, or return None to fall back."""
+    parsed_rows = _parse_jsonl_objects(raw_text)
+    if parsed_rows is None:
         return None
 
-    id_candidates = _override_candidates(
-        options.id_column, _DOC_ID_CANDIDATES
-    )
-    speaker_candidates = _override_candidates(
-        options.speaker_column, _SPEAKER_FIELD_CANDIDATES
-    )
-    group_candidates = _override_candidates(
-        options.group_column, _GROUP_FIELD_CANDIDATES
-    )
+    candidates = _build_column_candidates(options)
+    if not _has_any_text_field(parsed_rows, candidates.text):
+        return None
 
     rows_out: list[dict[str, Any]] = []
     file_counts = {"email": 0, "id": 0, "phone": 0, "handle": 0}
     local_seen = set(seen_doc_ids)
 
     for row_idx, obj in enumerate(parsed_rows, start=1):
-        norm_to_orig: dict[str, str] = {}
-        for k in obj:
-            norm = str(k).strip().lower()
-            if norm and norm not in norm_to_orig:
-                norm_to_orig[norm] = k
-
-        text_key = _pick_mapped_column(norm_to_orig, text_candidates)
-        if text_key is None:
-            continue
-
-        raw_val = obj.get(text_key)
-        raw_row_text = "" if raw_val is None else str(raw_val)
-        if not raw_row_text.strip():
-            continue
-
-        doc_id_key = _pick_mapped_column(norm_to_orig, id_candidates)
-        raw_doc_id = (
-            _clean_optional_str(obj.get(doc_id_key))
-            if doc_id_key is not None
-            else None
-        )
-        candidate_doc_id = raw_doc_id or f"{file_path.stem}_row{row_idx}"
-
-        speaker_key = _pick_mapped_column(norm_to_orig, speaker_candidates)
-        group_key = _pick_mapped_column(norm_to_orig, group_candidates)
-        speaker = _clean_optional_str(
-            obj.get(speaker_key) if speaker_key is not None else None
-        )
-        group = _clean_optional_str(
-            obj.get(group_key) if group_key is not None else None
-        )
-        timestamp = _clean_optional_str(
-            obj.get(norm_to_orig["timestamp"])
-            if "timestamp" in norm_to_orig
-            else None
-        )
-        gold_codes = _parse_gold_codes(
-            obj.get(norm_to_orig["gold_codes"])
-            if "gold_codes" in norm_to_orig
-            else None
-        )
-
-        reserved_orig = {text_key}
-        if doc_id_key is not None:
-            reserved_orig.add(doc_id_key)
-        if speaker_key is not None:
-            reserved_orig.add(speaker_key)
-        if group_key is not None:
-            reserved_orig.add(group_key)
-        for opt in _OPTIONAL_FIELDS:
-            if opt in norm_to_orig:
-                reserved_orig.add(norm_to_orig[opt])
-
-        metadata: dict[str, Any] = {}
-        if "metadata" in norm_to_orig:
-            meta_val = obj.get(norm_to_orig["metadata"])
-            if isinstance(meta_val, dict):
-                metadata.update(meta_val)
-            elif meta_val is not None:
-                metadata["metadata"] = meta_val
-
-        for orig_key, val in obj.items():
-            if orig_key in reserved_orig:
-                continue
-            key_name = str(orig_key).strip()
-            if key_name:
-                metadata[key_name] = val
-
-        record, row_counts = _build_structured_record(
-            raw_row_text=raw_row_text,
-            candidate_doc_id=candidate_doc_id,
-            filename=file_path.name,
+        built = _build_jsonl_row_record(
+            obj=obj,
+            row_idx=row_idx,
+            candidates=candidates,
+            file_path=file_path,
             sha256_hex=sha256_hex,
-            speaker=speaker,
-            group=group,
-            timestamp=timestamp,
-            gold_codes=gold_codes,
-            metadata=metadata,
-            seen_doc_ids=local_seen,
+            local_seen=local_seen,
             options=options,
         )
+        if built is None:
+            continue
+        record, row_counts = built
         rows_out.append(record)
         _merge_counts(file_counts, row_counts)
 
@@ -950,6 +1009,217 @@ def _ingest_structured_jsonl(
 
     seen_doc_ids.update(local_seen)
     return rows_out, file_counts
+
+
+@dataclass
+class _CorpusIngestState:
+    """Mutable accumulator for corpus-level ingestion records and summaries."""
+
+    records: list[dict[str, Any]] = field(default_factory=list)
+    aggregate_counts: dict[str, int] = field(
+        default_factory=lambda: {
+            "email": 0,
+            "id": 0,
+            "phone": 0,
+            "handle": 0,
+            "name": 0,
+        }
+    )
+    irb_name_hits: int = 0
+    irb_sample_seen: set[str] = field(default_factory=set)
+    irb_samples: list[str] = field(default_factory=list)
+    irb_by_doc: list[dict[str, Any]] = field(default_factory=list)
+    irb_span_maps: list[dict[str, Any]] = field(default_factory=list)
+    quality_by_doc: list[dict[str, Any]] = field(default_factory=list)
+    seen_doc_ids: set[str] = field(default_factory=set)
+    ocr_doc_ids: list[str] = field(default_factory=list)
+
+    def accumulate_name_warnings(
+        self, doc_id: str, samples: list[str]
+    ) -> None:
+        """Record per-doc and capped corpus-level person-name warnings."""
+        if not samples:
+            return
+        self.irb_name_hits += len(samples)
+        _merge_irb_doc_warning(self.irb_by_doc, doc_id=doc_id, samples=samples)
+        for sample in samples:
+            key = sample.lower()
+            if key in self.irb_sample_seen:
+                continue
+            if len(self.irb_samples) >= _IRB_SAMPLE_CAP:
+                break
+            self.irb_sample_seen.add(key)
+            self.irb_samples.append(sample)
+
+    def record_quality(
+        self,
+        record: dict[str, Any],
+        doc_id: str,
+        signals: list[dict[str, str]],
+    ) -> None:
+        """Attach non-empty quality signals to a record and corpus ledger."""
+        if not signals:
+            return
+        record["quality_signals"] = signals
+        self.quality_by_doc.append({"doc_id": doc_id, "signals": signals})
+
+    def absorb_structured_records(
+        self,
+        file_records: list[dict[str, Any]],
+        file_counts: dict[str, int],
+        opts: IngestOptions,
+    ) -> None:
+        """Merge structured row records, IRB metadata, and quality signals."""
+        _merge_counts(self.aggregate_counts, file_counts)
+        for rec in file_records:
+            doc_id = str(rec.get("doc_id", ""))
+            samples = list(rec.pop("_irb_name_samples", []) or [])
+            span_map = list(rec.pop("_irb_name_span_map", []) or [])
+            if opts.warn_names:
+                self.accumulate_name_warnings(doc_id, samples)
+            if span_map:
+                self.irb_span_maps.append({"doc_id": doc_id, "spans": span_map})
+            q_signals = assess_text_quality(
+                str(rec.get("sanitized_text", "") or ""),
+                extract_method="plain",
+            )
+            self.record_quality(rec, doc_id, q_signals)
+        self.records.extend(file_records)
+
+    def build_payload(
+        self, corpus_path: Path, opts: IngestOptions
+    ) -> dict[str, Any]:
+        """Assemble the final corpus ingestion payload dictionary."""
+        payload: dict[str, Any] = {
+            "target_directory": str(corpus_path),
+            "document_count": len(self.records),
+            "total_redactions": sum(self.aggregate_counts.values()),
+            "redaction_breakdown": self.aggregate_counts,
+            "records": self.records,
+            "ocr_fallback": {
+                "document_count": len(self.ocr_doc_ids),
+                "doc_ids": self.ocr_doc_ids,
+            },
+        }
+        if opts.warn_names:
+            payload["irb_warnings"] = {
+                "person_name_like": self.irb_name_hits,
+                "samples": self.irb_samples,
+                "by_doc": self.irb_by_doc,
+            }
+        if self.irb_span_maps:
+            payload["irb_name_span_map"] = self.irb_span_maps
+        if self.quality_by_doc:
+            payload["corpus_quality"] = aggregate_corpus_quality(
+                self.quality_by_doc
+            )
+        return payload
+
+
+def _collect_corpus_files(target_dir: Path | str) -> tuple[Path, list[Path]]:
+    """Validate corpus directory and return sorted supported file paths."""
+    corpus_path = Path(target_dir).expanduser().resolve()
+    if not corpus_path.exists():
+        msg = f"Target corpus directory does not exist: {corpus_path}"
+        raise FileNotFoundError(msg)
+    if not corpus_path.is_dir():
+        msg = f"Target path is a file, not a directory: {corpus_path}"
+        raise NotADirectoryError(msg)
+
+    candidate_files = sorted(
+        p
+        for p in corpus_path.iterdir()
+        if p.is_file()
+        and not p.name.startswith(".")
+        and p.suffix.lower() in _SUPPORTED_SUFFIXES
+    )
+    if not candidate_files:
+        msg = f"No supported text documents found in {corpus_path}"
+        raise ValueError(msg)
+    return corpus_path, candidate_files
+
+
+def _read_corpus_file(file_path: Path) -> tuple[str, str, str, int | None]:
+    """Read raw bytes, compute SHA-256, and extract plain or rich text."""
+    raw_bytes = file_path.read_bytes()
+    sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
+    suffix = file_path.suffix.lower()
+    if suffix in _RICH_DOC_SUFFIXES:
+        raw_text, extract_method, text_layer_chars = (
+            _extract_rich_document_text(file_path, suffix)
+        )
+        return raw_text, sha256_hex, extract_method, text_layer_chars
+    raw_text = raw_bytes.decode("utf-8", errors="replace")
+    return raw_text, sha256_hex, "plain", None
+
+
+def _try_structured_ingest(
+    file_path: Path,
+    suffix: str,
+    raw_text: str,
+    sha256_hex: str,
+    seen_doc_ids: set[str],
+    opts: IngestOptions,
+) -> tuple[list[dict[str, Any]], dict[str, int]] | None:
+    """Attempt CSV or JSONL structured row expansion when enabled."""
+    if not opts.structured:
+        return None
+    if suffix == ".csv":
+        return _ingest_structured_csv(
+            file_path, raw_text, sha256_hex, seen_doc_ids, opts
+        )
+    if suffix == ".jsonl":
+        return _ingest_structured_jsonl(
+            file_path, raw_text, sha256_hex, seen_doc_ids, opts
+        )
+    return None
+
+
+def _ingest_flat_document(
+    *,
+    file_path: Path,
+    raw_text: str,
+    sha256_hex: str,
+    extract_method: str,
+    text_layer_chars: int | None,
+    state: _CorpusIngestState,
+    opts: IngestOptions,
+) -> None:
+    """Redact and append a single flat document record to corpus state."""
+    prepared = _prepare_text_body(raw_text, opts)
+    sanitized_text, counts = redact_pii_text(prepared)
+    sanitized_text, name_samples, name_span_map = _apply_name_policy(
+        sanitized_text, opts, counts
+    )
+    sanitized_stem, stem_counts = redact_pii_text(file_path.stem)
+    _merge_counts(counts, stem_counts)
+    _merge_counts(state.aggregate_counts, counts)
+    doc_id = _ensure_unique_doc_id(sanitized_stem, state.seen_doc_ids)
+
+    record: dict[str, Any] = {
+        "doc_id": doc_id,
+        "filename": file_path.name,
+        "sha256": sha256_hex,
+        "char_length": len(sanitized_text),
+        "redaction_counts": counts,
+        "sanitized_text": sanitized_text,
+        "extract_method": extract_method,
+    }
+    if text_layer_chars is not None:
+        record["text_layer_chars"] = text_layer_chars
+    q_signals = assess_text_quality(
+        sanitized_text,
+        extract_method=extract_method,
+        text_layer_chars=text_layer_chars,
+    )
+    state.record_quality(record, doc_id, q_signals)
+    state.records.append(record)
+    if extract_method == "pdf_ocr":
+        state.ocr_doc_ids.append(doc_id)
+    if opts.warn_names:
+        state.accumulate_name_warnings(doc_id, name_samples)
+    if name_span_map:
+        state.irb_span_maps.append({"doc_id": doc_id, "spans": name_span_map})
 
 
 def ingest_and_redact_corpus(
@@ -973,176 +1243,36 @@ def ingest_and_redact_corpus(
     hashes still cover the raw on-disk bytes.
     """
     opts = _resolve_options(structured, options)
-    corpus_path = Path(target_dir).expanduser().resolve()
-    if not corpus_path.exists():
-        msg = f"Target corpus directory does not exist: {corpus_path}"
-        raise FileNotFoundError(msg)
-    if not corpus_path.is_dir():
-        msg = f"Target path is a file, not a directory: {corpus_path}"
-        raise NotADirectoryError(msg)
-
-    candidate_files = sorted(
-        p
-        for p in corpus_path.iterdir()
-        if p.is_file()
-        and not p.name.startswith(".")
-        and p.suffix.lower() in _SUPPORTED_SUFFIXES
-    )
-    if not candidate_files:
-        msg = f"No supported text documents found in {corpus_path}"
-        raise ValueError(msg)
-
-    records: list[dict[str, Any]] = []
-    aggregate_counts = {
-        "email": 0,
-        "id": 0,
-        "phone": 0,
-        "handle": 0,
-        "name": 0,
-    }
-    irb_name_hits = 0
-    irb_sample_seen: set[str] = set()
-    irb_samples: list[str] = []
-    irb_by_doc: list[dict[str, Any]] = []
-    irb_span_maps: list[dict[str, Any]] = []
-    quality_by_doc: list[dict[str, Any]] = []
-    seen_doc_ids: set[str] = set()
-
-    def _accumulate_name_warnings(
-        doc_id: str, samples: list[str]
-    ) -> None:
-        nonlocal irb_name_hits
-        if not samples:
-            return
-        irb_name_hits += len(samples)
-        _merge_irb_doc_warning(irb_by_doc, doc_id=doc_id, samples=samples)
-        for sample in samples:
-            key = sample.lower()
-            if key in irb_sample_seen:
-                continue
-            if len(irb_samples) >= _IRB_SAMPLE_CAP:
-                break
-            irb_sample_seen.add(key)
-            irb_samples.append(sample)
-
-    ocr_doc_ids: list[str] = []
+    corpus_path, candidate_files = _collect_corpus_files(target_dir)
+    state = _CorpusIngestState()
 
     for file_path in candidate_files:
-        raw_bytes = file_path.read_bytes()
-        sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
-        suffix = file_path.suffix.lower()
-        extract_method = "plain"
-        text_layer_chars: int | None = None
-        if suffix in _RICH_DOC_SUFFIXES:
-            raw_text, extract_method, text_layer_chars = (
-                _extract_rich_document_text(file_path, suffix)
-            )
-        else:
-            raw_text = raw_bytes.decode("utf-8", errors="replace")
-
-        structured_result: (
-            tuple[list[dict[str, Any]], dict[str, int]] | None
-        ) = None
-        if opts.structured and suffix == ".csv":
-            structured_result = _ingest_structured_csv(
-                file_path, raw_text, sha256_hex, seen_doc_ids, opts
-            )
-        elif opts.structured and suffix == ".jsonl":
-            structured_result = _ingest_structured_jsonl(
-                file_path, raw_text, sha256_hex, seen_doc_ids, opts
-            )
-
+        raw_text, sha256_hex, extract_method, text_layer_chars = (
+            _read_corpus_file(file_path)
+        )
+        structured_result = _try_structured_ingest(
+            file_path,
+            file_path.suffix.lower(),
+            raw_text,
+            sha256_hex,
+            state.seen_doc_ids,
+            opts,
+        )
         if structured_result is not None:
             file_records, file_counts = structured_result
-            _merge_counts(aggregate_counts, file_counts)
-            for rec in file_records:
-                samples = list(rec.pop("_irb_name_samples", []) or [])
-                span_map = list(rec.pop("_irb_name_span_map", []) or [])
-                if opts.warn_names:
-                    _accumulate_name_warnings(
-                        str(rec.get("doc_id", "")), samples
-                    )
-                if span_map:
-                    irb_span_maps.append(
-                        {
-                            "doc_id": str(rec.get("doc_id", "")),
-                            "spans": span_map,
-                        }
-                    )
-                q_signals = assess_text_quality(
-                    str(rec.get("sanitized_text", "") or ""),
-                    extract_method="plain",
-                )
-                if q_signals:
-                    rec["quality_signals"] = q_signals
-                    quality_by_doc.append(
-                        {
-                            "doc_id": str(rec.get("doc_id", "")),
-                            "signals": q_signals,
-                        }
-                    )
-            records.extend(file_records)
+            state.absorb_structured_records(file_records, file_counts, opts)
             continue
-
-        prepared = _prepare_text_body(raw_text, opts)
-        sanitized_text, counts = redact_pii_text(prepared)
-        sanitized_text, name_samples, name_span_map = _apply_name_policy(
-            sanitized_text, opts, counts
-        )
-        sanitized_stem, stem_counts = redact_pii_text(file_path.stem)
-        _merge_counts(counts, stem_counts)
-        _merge_counts(aggregate_counts, counts)
-        doc_id = _ensure_unique_doc_id(sanitized_stem, seen_doc_ids)
-        q_signals = assess_text_quality(
-            sanitized_text,
+        _ingest_flat_document(
+            file_path=file_path,
+            raw_text=raw_text,
+            sha256_hex=sha256_hex,
             extract_method=extract_method,
             text_layer_chars=text_layer_chars,
+            state=state,
+            opts=opts,
         )
-        record: dict[str, Any] = {
-            "doc_id": doc_id,
-            "filename": file_path.name,
-            "sha256": sha256_hex,
-            "char_length": len(sanitized_text),
-            "redaction_counts": counts,
-            "sanitized_text": sanitized_text,
-            "extract_method": extract_method,
-        }
-        if text_layer_chars is not None:
-            record["text_layer_chars"] = text_layer_chars
-        if q_signals:
-            record["quality_signals"] = q_signals
-            quality_by_doc.append({"doc_id": doc_id, "signals": q_signals})
-        records.append(record)
-        if extract_method == "pdf_ocr":
-            ocr_doc_ids.append(doc_id)
-        if opts.warn_names:
-            _accumulate_name_warnings(doc_id, name_samples)
-        if name_span_map:
-            irb_span_maps.append({"doc_id": doc_id, "spans": name_span_map})
 
-    total_redactions = sum(aggregate_counts.values())
-    payload: dict[str, Any] = {
-        "target_directory": str(corpus_path),
-        "document_count": len(records),
-        "total_redactions": total_redactions,
-        "redaction_breakdown": aggregate_counts,
-        "records": records,
-        "ocr_fallback": {
-            "document_count": len(ocr_doc_ids),
-            "doc_ids": ocr_doc_ids,
-        },
-    }
-    if opts.warn_names:
-        payload["irb_warnings"] = {
-            "person_name_like": irb_name_hits,
-            "samples": irb_samples,
-            "by_doc": irb_by_doc,
-        }
-    if irb_span_maps:
-        payload["irb_name_span_map"] = irb_span_maps
-    if quality_by_doc:
-        payload["corpus_quality"] = aggregate_corpus_quality(quality_by_doc)
-    return payload
+    return state.build_payload(corpus_path, opts)
 
 
 def write_irb_name_candidates_jsonl(

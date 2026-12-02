@@ -28,6 +28,95 @@ _MOJIBAKE_MARKERS: tuple[str, ...] = (
 )
 
 
+def _make_signal(
+    code: str, detail: str, severity: str = "warn"
+) -> dict[str, str]:
+    """Construct a single warn-only quality signal dictionary."""
+    return {"code": code, "detail": detail, "severity": severity}
+
+
+def _check_body_length_signal(length: int) -> dict[str, str] | None:
+    """Flag empty or near-empty extracted document bodies."""
+    if length == 0:
+        return _make_signal("empty_body", "Extracted body is empty")
+    if length < _NEAR_EMPTY_CHARS:
+        return _make_signal(
+            "near_empty", f"Only {length} characters after extract"
+        )
+    return None
+
+
+def _check_replacement_chars_signal(
+    stripped: str, length: int
+) -> dict[str, str] | None:
+    """Flag excessive U+FFFD replacement characters indicating decode damage."""
+    replacement = stripped.count("\ufffd")
+    if replacement >= 3 or (length >= 20 and replacement / length >= 0.02):
+        return _make_signal(
+            "replacement_chars",
+            (
+                f"{replacement} U+FFFD replacement character(s); "
+                "possible decode/encoding damage"
+            ),
+        )
+    return None
+
+
+def _check_mojibake_signal(stripped: str) -> dict[str, str] | None:
+    """Flag repeated UTF-8-as-Latin-1 mojibake markers."""
+    mojibake_hits = sum(stripped.count(marker) for marker in _MOJIBAKE_MARKERS)
+    if mojibake_hits >= 2:
+        return _make_signal(
+            "mojibake",
+            f"{mojibake_hits} mojibake marker hit(s); check source encoding",
+        )
+    return None
+
+
+def _check_low_alpha_signal(
+    stripped: str, length: int
+) -> dict[str, str] | None:
+    """Flag non-short bodies with a low proportion of alphabetic characters."""
+    if length < _NEAR_EMPTY_CHARS:
+        return None
+    alpha = sum(1 for ch in stripped if ch.isalpha())
+    ratio = alpha / length
+    if ratio < 0.35:
+        return _make_signal(
+            "low_alpha_ratio",
+            (
+                f"Alphabetic ratio {ratio:.2f} (< 0.35); "
+                "body may be garbled or non-prose"
+            ),
+        )
+    return None
+
+
+def _check_extract_method_signal(
+    extract_method: str, text_layer_chars: int | None
+) -> dict[str, str] | None:
+    """Flag PDF OCR fallback usage or short un-OCRed PDF text layers."""
+    method = (extract_method or "plain").strip().lower()
+    if method == "pdf_ocr":
+        detail = "Indra OCR fallback used"
+        if text_layer_chars is not None:
+            detail += f" (text layer had {text_layer_chars} char(s))"
+        return _make_signal("ocr_fallback", detail, severity="info")
+    if (
+        method == "pdf_text"
+        and text_layer_chars is not None
+        and text_layer_chars < _NEAR_EMPTY_CHARS
+    ):
+        return _make_signal(
+            "short_text_layer",
+            (
+                f"PDF text layer only {text_layer_chars} char(s) "
+                f"(threshold {_NEAR_EMPTY_CHARS}); OCR not applied"
+            ),
+        )
+    return None
+
+
 def assess_text_quality(
     text: str,
     *,
@@ -38,97 +127,16 @@ def assess_text_quality(
 
     Never mutates text. Codes are stable strings for ledger / meta aggregation.
     """
-    signals: list[dict[str, str]] = []
     stripped = (text or "").strip()
     n = len(stripped)
-
-    if n == 0:
-        signals.append(
-            {
-                "code": "empty_body",
-                "detail": "Extracted body is empty",
-                "severity": "warn",
-            }
-        )
-    elif n < _NEAR_EMPTY_CHARS:
-        signals.append(
-            {
-                "code": "near_empty",
-                "detail": f"Only {n} characters after extract",
-                "severity": "warn",
-            }
-        )
-
-    replacement = stripped.count("\ufffd")
-    if replacement >= 3 or (n >= 20 and replacement / n >= 0.02):
-        signals.append(
-            {
-                "code": "replacement_chars",
-                "detail": (
-                    f"{replacement} U+FFFD replacement character(s); "
-                    "possible decode/encoding damage"
-                ),
-                "severity": "warn",
-            }
-        )
-
-    mojibake_hits = sum(stripped.count(marker) for marker in _MOJIBAKE_MARKERS)
-    if mojibake_hits >= 2:
-        signals.append(
-            {
-                "code": "mojibake",
-                "detail": (
-                    f"{mojibake_hits} mojibake marker hit(s); "
-                    "check source encoding"
-                ),
-                "severity": "warn",
-            }
-        )
-
-    if n >= _NEAR_EMPTY_CHARS:
-        alpha = sum(1 for ch in stripped if ch.isalpha())
-        ratio = alpha / n
-        if ratio < 0.35:
-            signals.append(
-                {
-                    "code": "low_alpha_ratio",
-                    "detail": (
-                        f"Alphabetic ratio {ratio:.2f} (< 0.35); "
-                        "body may be garbled or non-prose"
-                    ),
-                    "severity": "warn",
-                }
-            )
-
-    method = (extract_method or "plain").strip().lower()
-    if method == "pdf_ocr":
-        detail = "Indra OCR fallback used"
-        if text_layer_chars is not None:
-            detail += f" (text layer had {text_layer_chars} char(s))"
-        signals.append(
-            {
-                "code": "ocr_fallback",
-                "detail": detail,
-                "severity": "info",
-            }
-        )
-    elif (
-        method == "pdf_text"
-        and text_layer_chars is not None
-        and text_layer_chars < _NEAR_EMPTY_CHARS
-    ):
-        signals.append(
-            {
-                "code": "short_text_layer",
-                "detail": (
-                    f"PDF text layer only {text_layer_chars} char(s) "
-                    f"(threshold {_NEAR_EMPTY_CHARS}); OCR not applied"
-                ),
-                "severity": "warn",
-            }
-        )
-
-    return signals
+    candidates = (
+        _check_body_length_signal(n),
+        _check_replacement_chars_signal(stripped, n),
+        _check_mojibake_signal(stripped),
+        _check_low_alpha_signal(stripped, n),
+        _check_extract_method_signal(extract_method, text_layer_chars),
+    )
+    return [sig for sig in candidates if sig is not None]
 
 
 def aggregate_corpus_quality(

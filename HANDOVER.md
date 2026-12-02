@@ -1,12 +1,29 @@
 # AgoraIQ — Project Handoff Document (`v0.5.3`)
 
-- **Last Updated**: `2026-12-02T17:28:53-06:00`
+- **Last Updated**: `2026-12-02T17:30:10-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (synced with `origin/main` after A+C Hybrid Studio layout redesign & self-hosted 2-font typography)
+- **Branch / HEAD**: `main` at `6adca01` (synced with `origin/main`)
 - **Latest Release**: [`v0.5.3`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.3)
 - **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `486 passed, 20 skipped` with **93.17%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
 
-## 1. Next
+## 0. Active Workstream — Next-Session Pickup
+
+**Workbench UI/UX Redesign (In Progress — First Pass Pushed in `6adca01`, More Work Needed)**
+
+- **Just shipped (`6adca01`)**:
+  - **Self-hosted 2-font offline typography**: 5 SIL OFL 1.1 `.woff2` files in `src/agoraiq/web/static/fonts/` (`Instrument Serif` 400 regular/italic for display titles + `Inter Tight` 400/600/700 for UI & tabular data), served via allowlisted `/static/fonts/{filename}` in `src/agoraiq/web/api.py` and loaded via `@font-face` in `src/agoraiq/web/static/styles.css` (`tokens.css` stays 100% `url()`-free for standalone `report_html.py` exports).
+  - **Studio & Runner A+C Hybrid layout** (informed by Mobbin Craft / Coda / Clay / Adaline / LangChain): always-visible 3-card Source Bundle Templates shelf at top (with custom bundle & local API key form collapsed beneath it) + 60/40 split Provenance Ledger (clickable single-line 6-column rows) & sticky Selected Run Inspector (`Cohen's κ`, `ΔPol.`, Inspect / Network / Adjudicate / Export actions, and IRB warnings).
+- **What still needs work next**:
+  1. **Continue Studio UX polish**: refine card hierarchy, dark-mode & ZH-CN visual pass, ledger filtering/search, custom bundle creation feedback, and the `Study setup` launch flow.
+  2. **Align the other 4 Workbench views** (`2. Twin-World & Sandbox`, `3. Discourse Network`, `4. IRR Adjudication`, `5. Ablation, Eval & Compare`) with the same 2-font editorial system, visual hierarchy, and interactive polish.
+  3. **Release prep**: once the user approves the complete Workbench redesign, refresh `assets/readme/workbench-proof.png`, sync `README.md` / `README.zh-CN.md`, and cut `v0.5.4` or `v0.6.0`.
+- **Key Guardrails & Local Workflow**:
+  - Live local server command: `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766` (serves `/static/*` with `Cache-Control: no-store`).
+  - Live browser screenshots on Windows: pipe a `.mjs` script using `taskSpace(...)` into `ego-browser nodejs` (do not use Chrome DevTools remote debugging).
+  - Hard test invariants (`tests/test_v040_workbench.py`): zero `http://` or `https://` in `index.html`; zero `url(` in `tokens.css`; only `/static/fonts/[a-z0-9-]+\.woff2` `url(...)` in `styles.css`; zero `innerHTML` in `app.js`/`charts.js`; exact 1:1 key parity between `I18N_EN` and `I18N_ZH`.
+- **Suggested Skills**: `redesign-screen`, `impeccable`, `oil-motion-effect`, `ui-polish-pass`, `verification-before-completion`.
+
+## 1. Completed Milestones (Picks 1–4)
 
 Picks **1**, **2**, **3** (live Exp 5 re-measure at `v0.5.3`: perfect `1.0000`
 Macro/Micro F1, `1.0000` κ, `100.00%` span fidelity), Workbench wedge of **4**,

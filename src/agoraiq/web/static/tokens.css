@@ -388,7 +388,12 @@ button.pill-btn {
   min-height: 36px;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform var(--spring-snap-duration) var(--spring-snap);
+}
+
+button.ms-btn:active,
+button.pill-btn:active {
+  transform: scale(0.97);
 }
 
 button.ms-btn:hover,

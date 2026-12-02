@@ -516,3 +516,27 @@
 - **Verify**: `motion_check.mjs --audit` passed with `0` errors on both
   `1440×900` desktop and `390×844` mobile, `ruff check src tests` clean, and
   `tests/test_v040_workbench.py` passing (`6 passed, 4 skipped`).
+
+
+---
+
+## 2026-12-01 — Workbench UI Hygiene Fix Pass (Plan A)
+
+- **Status**: `COMPLETED` (pushed to `origin/main`).
+- **Delivered**:
+  - Restored keyboard `:focus-visible` outline on `.export-menu-item` in
+    `src/agoraiq/web/static/styles.css`.
+  - Converted `.agent-card` roster items in `src/agoraiq/web/static/app.js`
+    from `<div role="button" tabindex="0">` to native `<button type="button">`
+    with matching card button styling and `0.97` active press feedback in
+    `styles.css`.
+  - Removed mobile `<=520px` fixed `.run-actions` overlay and dead legacy
+    `.wrap` / `.tabs` / `button.tab-btn` rules in `styles.css`, aligned
+    `button.ms-btn` and `button.pill-btn` in `tokens.css` to `--ease-out` and
+    `--spring-snap`, and removed orphaned `#topbar-kappa-label` /
+    `#topbar-delta-label` queries from `updateTopbarActiveRun` in `app.js`.
+  - Added regression test `test_workbench_a11y_mobile_and_dead_hook_hygiene`
+    in `tests/test_v040_workbench.py`.
+- **Verify**: `node --check` on `charts.js` & `app.js` clean, `ruff check src
+  tests` clean (`0` warnings), `tests/test_v040_workbench.py` (`7 passed, 4
+  skipped`), and `tests/test_report_html.py` passing.

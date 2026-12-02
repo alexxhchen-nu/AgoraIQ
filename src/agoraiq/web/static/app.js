@@ -168,17 +168,8 @@
 
   function updateTopbarActiveRun(run) {
     var activeEl = document.getElementById("active-run-label");
-    var kappaEl = document.getElementById("topbar-kappa-label");
-    var deltaEl = document.getElementById("topbar-delta-label");
-    if (!run) {
-      if (activeEl) activeEl.textContent = "none";
-      if (kappaEl) kappaEl.textContent = "\u2014";
-      if (deltaEl) deltaEl.textContent = "\u2014";
-      return;
-    }
-    if (activeEl) activeEl.textContent = run.run_id;
-    if (kappaEl) kappaEl.textContent = fmtNum(run.cohens_kappa, 3);
-    if (deltaEl) deltaEl.textContent = fmtSigned(run.delta_polarization, 4);
+    if (!activeEl) return;
+    activeEl.textContent = run ? run.run_id : "none";
   }
 
   function populateDatasetSelects(datasets) {
@@ -1057,10 +1048,9 @@
       }
       rosterHost.className = "agent-roster";
       agents.forEach(function (ag) {
-        var card = mkEl("div", "agent-card");
+        var card = mkEl("button", "agent-card");
+        card.type = "button";
         card.setAttribute("data-agent-id", ag.agent_id);
-        card.setAttribute("tabindex", "0");
-        card.setAttribute("role", "button");
         card.appendChild(mkEl("div", "agent-card-name", ag.persona_label || ag.agent_id));
         card.appendChild(
           mkEl(
@@ -1094,12 +1084,6 @@
           );
         };
         card.addEventListener("click", selectThisAgent);
-        card.addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter" || ev.key === " ") {
-            ev.preventDefault();
-            selectThisAgent();
-          }
-        });
         rosterHost.appendChild(card);
       });
     }

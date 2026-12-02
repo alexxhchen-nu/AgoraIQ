@@ -208,6 +208,32 @@ def test_workbench_irb_panel_expands_samples_by_document(
     assert proc.returncode == 0, proc.stderr
 
 
+def test_workbench_a11y_mobile_and_dead_hook_hygiene(tmp_path: Path) -> None:
+    """Guard focus outlines, native agent buttons, mobile layout, dead hooks."""
+    app = _make_app(tmp_path)
+    client = TestClient(app)
+    styles = client.get("/static/styles.css").text
+    tokens = client.get("/static/tokens.css").text
+    js = client.get("/static/app.js").text
+
+    focus_block = styles.split(".export-menu-item:focus-visible", 1)[1].split(
+        "}", 1
+    )[0]
+    assert "outline: none" not in focus_block
+
+    mobile_520 = styles.split("@media (max-width: 520px)", 1)[1]
+    assert "position: fixed" not in mobile_520
+    assert ".wrap {" not in mobile_520
+    assert "padding: 8px 2px 9px" not in mobile_520
+
+    assert "160ms ease" not in tokens
+
+    assert 'mkEl("button", "agent-card")' in js
+    assert 'mkEl("div", "agent-card")' not in js
+    assert "topbar-kappa-label" not in js
+    assert "topbar-delta-label" not in js
+
+
 def test_workbench_ledger_flags_and_export_menu_polish(
     tmp_path: Path,
 ) -> None:

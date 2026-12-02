@@ -1,10 +1,10 @@
 # AgoraIQ — Project Handoff Document (`v0.5.2`)
 
-- **Last Updated**: `2026-12-01T15:11:30-06:00`
+- **Last Updated**: `2026-12-01T22:30:35-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (synced with `origin/main` after oil-motion-effect spring motion pass)
+- **Branch / HEAD**: `main` (synced with `origin/main` after Plan A UI hygiene fix pass)
 - **Latest Release**: [`v0.5.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.2)
-- **CI**: `ruff` 0 warnings, `node --check` 0 errors, `tests/test_v040_workbench.py` passing (`6 passed, 4 skipped`), 4-viewport Light/Dark audit 0 errors & 0 overflow.
+- **CI**: `ruff` 0 warnings, `node --check` 0 errors, `tests/test_v040_workbench.py` passing (`7 passed, 4 skipped`), `tests/test_report_html.py` passing.
 
 ## 1. Next
 
@@ -20,7 +20,7 @@ Studio UI. Picks **3** and **4** wait until this pass stops.
 | **3** | Live Exp 5 re-measure | Re-run municipal hearings eval with a live LLM; update benchmark docs only if numbers move | `AGORAIQ_API_BASE` (or keys) + cost approval |
 | **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; further themes need a one-liner | Theme brief |
 
-**Studio UI polish (completed & pushed):** switched shared design tokens to the
+**Studio UI polish (completed & pushed, plus local Plan A hygiene pass):** switched shared design tokens to the
 Waldenburg Monochrome Grotesk visual set (`#1C1917`, `#FCFCFC`, `#E0DED4`,
 `#0B0F15`), refactored the workbench into a Metryo/Linear left-sidebar shell
 (`244px` sticky rail + `1480px` wide main canvas) with Piqo-inspired 1px-divided
@@ -29,7 +29,10 @@ KPI strips, added `oil-motion-effect` spring motion tokens (`--spring-snap`,
 disclosure reveals, and `prefers-reduced-motion` support (`0` audit errors on
 desktop & mobile), fixed dropdown clipping, bumped mobile inputs to `16px` and
 `.flag-chip` to `11.5px`, moved verbose helper text into tooltips, and added a
-zero-`innerHTML` EN/ZH bilingual toggle.
+zero-`innerHTML` EN/ZH bilingual toggle. Local Plan A hygiene pass restored
+`.export-menu-item:focus-visible` outline, converted `.agent-card` to native
+`<button type="button">`, removed mobile fixed `.run-actions` overlay and dead
+legacy CSS/JS hooks, and aligned `ms-btn`/`pill-btn` to spring motion tokens.
 
 **Next:** proceed to Pick **3** (optional live LLM Exp 5 re-measure) or Pick **4** (new product theme).
 

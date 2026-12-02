@@ -615,3 +615,13 @@
     - **Offline baseline**: Macro F1 `1.0000`, Cohen's $\kappa$ `1.0000`, Span Grounding `100.00%`.
     - **Live LLM**: Macro F1 **`1.0000`** (up from `0.9815`), Micro F1 **`1.0000`** (up from `0.9796`), Cohen's $\kappa$ **`1.0000`** (up from `0.9712`), Span Grounding **`100.00%`**, `28` calls, estimated cost `$0.005210`.
   - Recorded §5.6 in `docs/benchmark-results.md` and marked Pick 3 done in `HANDOVER.md`.
+
+---
+
+## 2026-12-02 — Native Bilingual 52s Workflow Walkthrough Videos in `README.md` & `README.zh-CN.md`
+
+- **Status**: `COMPLETED`
+- **Deliverables**:
+  - Built and rendered silent 1080p 30fps H.264 bilingual workflow walkthrough videos (EN `9.4 MB`, ZH `9.1 MB`, 52.07s) in Remotion combining `video-shotcraft`, `remotion-best-practices`, `apple-launch-film` choreography, and `/oil-tone` copy converged 1:1 to the README Scholarly Violet (`#6D28D9`) / Warm Amber (`#B45309`) / Warm Ivory (`#FAF9F6`) palette.
+  - Uploaded both MP4s to GitHub `user-attachments/assets` via `ego-browser` (keeping zero binary MP4s in git history) and embedded them natively into `README.md` and `README.zh-CN.md`.
+  - Recorded Pick 4 planned next theme (one-click public URL / OpenAlex / GovInfo / Legistar fetch into a local read-only study folder from Workbench) in `HANDOVER.md`.

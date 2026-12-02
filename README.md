@@ -19,6 +19,12 @@
 
 > **What does AgoraIQ do?** AgoraIQ turns real interviews and public surveys into a safe, repeatable policy flight simulator. Instead of letting AI invent stereotypical personas from scratch, it extracts each virtual citizen's real stance and exact quotes from primary transcripts, lets humans resolve any labeling disagreements, and runs side-by-side baseline vs. intervention experiments to show whether a policy reduces or worsens polarization before you roll it out in the real world.
 
+## 🎬 52-Second Workflow Walkthrough (Silent · 1080p)
+
+https://github.com/user-attachments/assets/f63f29cd-0eef-4adc-adc5-29dd718699e5
+
+*(Looking for the Simplified Chinese walkthrough? See [README.zh-CN.md](./README.zh-CN.md).)*
+
 ---
 
 ## 🔭 Dual Research Surfaces: Unified Air-Gapped Observatory (`explorer.html`) & 5-View Local Workbench (`agora serve`)

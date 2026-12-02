@@ -1,6 +1,6 @@
 # AgoraIQ — Project Handoff Document (`v0.5.3`)
 
-- **Last Updated**: `2026-12-02T12:57:10-06:00`
+- **Last Updated**: `2026-12-02T13:42:00-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
 - **Branch / HEAD**: `main` (synced with `origin/main` after Pick 3 live Exp 5 1.0000 parity update)
 - **Latest Release**: [`v0.5.3`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.3)
@@ -19,7 +19,7 @@ complexity cleanup are **done**. Only Pick **4** (next product theme) remains.
 | **1** | Real small-corpus name review | ~~DONE~~ (open-gov: warn on, redact off) | — |
 | **2** | Mixed PDF / OCR smoke | ~~DONE~~ | — |
 | **3** | Live Exp 5 re-measure | ~~DONE~~ (`v0.5.3` Colab live `gemini-3.1-pro-preview`: Macro/Micro F1 `1.0000`, κ `1.0000`, Span `100.00%`, 28 calls, `$0.005210`) | — |
-| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; further themes need a one-liner | Theme brief |
+| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; **Planned next:** one-click public URL / OpenAlex / GovInfo / Legistar fetch into a local read-only study folder from Workbench | Pick first connector & confirm scope |
 
 **Studio UI polish (completed & pushed, plus local Plan A hygiene pass):** switched shared design tokens to the
 Waldenburg Monochrome Grotesk visual set (`#1C1917`, `#FCFCFC`, `#E0DED4`,

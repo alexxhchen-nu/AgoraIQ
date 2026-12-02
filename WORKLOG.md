@@ -601,3 +601,17 @@
     - `4e76125`: split `src/agoraiq/web/api.py` (`1579 -> 756` lines) into `web/artifacts.py` and `web/runs.py`.
     - `6da7716`: split static HTML/CSS templates out of `src/agoraiq/report_html.py` (`-> 1216` lines) into `report_html_template.py`, and cleared remaining hotspots in `llm.py`, `tools.py`, and `evaluation.py` (preserving zero-CDN & zero-`innerHTML` invariants).
 - **Verify**: `ruff check src tests` clean (`0` warnings), `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` passing (`471 passed, 20 skipped`, **94.09%** statement coverage), Archify Code Analysis reduced from `28` findings (`16` warnings) to `0` errors and `0` warnings across `src/agoraiq/` (only 1 info note in `.cursor/skills/verify-twin-world-invariants/check_invariants.py`).
+
+
+---
+
+## 2026-12-02 — Pick 3: `v0.5.3` Live Exp 5 Parity Re-Measure (Colab Built-In Gemini)
+
+- **Status**: `COMPLETED` (pushed to `origin/main`).
+- **Delivered**:
+  - Re-ran Experiment 5 (`municipal_ai_hearings`) live on `v0.5.3` via Google
+    Colab Web UI built-in `google.colab.ai` bridge
+    (`openai/google/gemini-3.1-pro-preview`, zero static API keys):
+    - **Offline baseline**: Macro F1 `1.0000`, Cohen's $\kappa$ `1.0000`, Span Grounding `100.00%`.
+    - **Live LLM**: Macro F1 **`1.0000`** (up from `0.9815`), Micro F1 **`1.0000`** (up from `0.9796`), Cohen's $\kappa$ **`1.0000`** (up from `0.9712`), Span Grounding **`100.00%`**, `28` calls, estimated cost `$0.005210`.
+  - Recorded §5.6 in `docs/benchmark-results.md` and marked Pick 3 done in `HANDOVER.md`.

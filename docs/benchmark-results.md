@@ -308,4 +308,16 @@ Re-ran air-gapped baselines after the v0.5.x ingest / IRB / OCR / quality line (
 
 **Finding**: Offline coding accuracy and span grounding are bit-stable through the v0.5.x name-redaction, OCR badge, Workbench IRB, span-map, and quality-signal merges. A live parity re-measure still needs operator-provided `AGORAIQ_API_BASE` (or equivalent) and cost approval.
 
+### 5.6 v0.5.3 Live LLM Re-Measure (Pick 3)
+
+Re-ran Experiment 5 live on `v0.5.3` (`main` @ `b5ba983`, `2026-12-02`) via Google Colab Web UI built-in `google.colab.ai` bridge (`openai/google/gemini-3.1-pro-preview`, zero static API keys) using `notebooks/agoraiq_quickstart_colab_kaggle.ipynb`.
+
+| Mode | Model / Provider | Macro F1 | Micro F1 | Cohen's $\kappa$ | Span Grounding Fidelity | Calls | Est. Cost (USD) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`offline`** *(baseline)* | Deterministic lexicon + stance | `1.0000` | `1.0000` | `1.0000` | `100.00%` | — | `$0.000000` |
+| **`live_llm`** *(v0.5.3 re-measure)* | `openai/google/gemini-3.1-pro-preview` (Colab built-in) | **`1.0000`** | **`1.0000`** | **`1.0000`** | **`100.00%`** | `28` | `$0.005210` |
+
+**Finding**: Live parity improved from `0.9815` Macro F1 / `0.9712` $\kappa$ (§5.2) to **perfect `1.0000` Macro F1, `1.0000` Micro F1, `1.0000` Cohen's $\kappa$, and `100.00%` verbatim span grounding** across all 28 calls after the `v0.5.3` UI/IRB and Archify refactoring line.
+
+
 

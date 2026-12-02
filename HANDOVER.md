@@ -1,23 +1,24 @@
 # AgoraIQ — Project Handoff Document (`v0.5.3`)
 
-- **Last Updated**: `2026-12-02T11:56:36-06:00`
+- **Last Updated**: `2026-12-02T12:57:10-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (synced with `origin/main` after Archify complexity & coupling cleanup)
+- **Branch / HEAD**: `main` (synced with `origin/main` after Pick 3 live Exp 5 1.0000 parity update)
 - **Latest Release**: [`v0.5.3`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.3)
 - **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `471 passed, 20 skipped` with **94.09%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
 
 ## 1. Next
 
-Picks **1**, **2**, Workbench wedge of **4**, Studio **UI polish** (`#34`),
-bilingual **README sync** (`#36`), post-merge **handoff** (`#37`), and the
-Oil Pro Studio tidy (`#39`) are **done**. The open track is still that
-Studio UI. Picks **3** and **4** wait until this pass stops.
+Picks **1**, **2**, **3** (live Exp 5 re-measure at `v0.5.3`: perfect `1.0000`
+Macro/Micro F1, `1.0000` κ, `100.00%` span fidelity), Workbench wedge of **4**,
+Studio **UI polish** (`#34`), bilingual **README sync** (`#36`), post-merge
+**handoff** (`#37`), Oil Pro Studio tidy (`#39`), `v0.5.3` release, and Archify
+complexity cleanup are **done**. Only Pick **4** (next product theme) remains.
 
 | # | Next step | What it means | Needs |
 |---|-----------|---------------|-------|
 | **1** | Real small-corpus name review | ~~DONE~~ (open-gov: warn on, redact off) | — |
 | **2** | Mixed PDF / OCR smoke | ~~DONE~~ | — |
-| **3** | Live Exp 5 re-measure | Re-run municipal hearings eval with a live LLM; update benchmark docs only if numbers move | `AGORAIQ_API_BASE` (or keys) + cost approval |
+| **3** | Live Exp 5 re-measure | ~~DONE~~ (`v0.5.3` Colab live `gemini-3.1-pro-preview`: Macro/Micro F1 `1.0000`, κ `1.0000`, Span `100.00%`, 28 calls, `$0.005210`) | — |
 | **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; further themes need a one-liner | Theme brief |
 
 **Studio UI polish (completed & pushed, plus local Plan A hygiene pass):** switched shared design tokens to the

@@ -584,3 +584,20 @@
   `charts.js` & `app.js` clean, full `CI=true pytest --cov=src/agoraiq
   --cov-fail-under=90` passing (`471 passed, 20 skipped`, **93.81%** total
   coverage).
+
+
+---
+
+## 2026-12-02 — Archify Architecture Visualization & Full Complexity/Coupling Refactoring Swarm
+
+- **Status**: `COMPLETED` (pushed to `origin/main`).
+- **Delivered**:
+  - Generated Graphify codebase knowledge graph & call-flow views and Archify code-backed architecture diagram + Code Analysis workbench; added `graphify-out/` and `.archify/` to `.gitignore` (`2d75753`).
+  - Decomposed top >50 complexity hotspots (`evaluate_coding` in `evaluation.py` `2630904`, `verify_step_execution` in `verifier.py` `fef558f`, `execute_step_action` in `tools.py` `965c6be`).
+  - Executed parallel 5-author + verifier Swarm to clear all remaining Archify complexity and concentration findings across `src/agoraiq/`:
+    - `c99bc0e`: decomposed 6 hotspots in `src/agoraiq/codebook.py` (all functions CC `< 15`, nesting `< 5`).
+    - `65c6cd7`: decomposed 5 hotspots in `src/agoraiq/pii.py` and `src/agoraiq/quality.py` (preserving raw-file read-only IRB invariants).
+    - `000f7e7`: decomposed 5 hotspots in `simulator.py`, `deliberation.py`, `dynamics.py`, and `ablation.py` (preserving exact RNG determinism).
+    - `4e76125`: split `src/agoraiq/web/api.py` (`1579 -> 756` lines) into `web/artifacts.py` and `web/runs.py`.
+    - `6da7716`: split static HTML/CSS templates out of `src/agoraiq/report_html.py` (`-> 1216` lines) into `report_html_template.py`, and cleared remaining hotspots in `llm.py`, `tools.py`, and `evaluation.py` (preserving zero-CDN & zero-`innerHTML` invariants).
+- **Verify**: `ruff check src tests` clean (`0` warnings), `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` passing (`471 passed, 20 skipped`, **94.09%** statement coverage), Archify Code Analysis reduced from `28` findings (`16` warnings) to `0` errors and `0` warnings across `src/agoraiq/` (only 1 info note in `.cursor/skills/verify-twin-world-invariants/check_invariants.py`).

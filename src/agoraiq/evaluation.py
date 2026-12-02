@@ -301,6 +301,64 @@ def _compute_stance_mae(
     return round(max(0.0, sum(abs_errors) / len(abs_errors)), 4)
 
 
+def _empty_evaluation_report(
+    *,
+    dataset_id: str | None,
+    annotations: list[CodingAnnotation] | None,
+    force_offline: bool,
+) -> EvaluationReport:
+    """Build a default EvaluationReport when corpus_records is empty."""
+    if annotations is not None:
+        empty_mode = "precomputed"
+    elif force_offline:
+        empty_mode = "offline"
+    else:
+        empty_mode = "live_llm"
+    return EvaluationReport(
+        dataset_id=dataset_id,
+        mode=empty_mode,
+        macro_f1=0.0,
+        micro_f1=0.0,
+        cohens_kappa=1.0,
+        krippendorffs_alpha=1.0,
+        stance_mae=None,
+        span_grounding_fidelity=0.0,
+        per_code_f1={},
+        telemetry=[],
+        num_docs=0,
+        num_annotations=0,
+    )
+
+
+def _resolve_eval_annotations(
+    normalized_records: list[dict[str, Any]],
+    *,
+    codebook: Codebook,
+    annotations: list[CodingAnnotation] | None,
+    force_offline: bool,
+    model: str | None,
+    llm_client: LLMClient | None,
+) -> tuple[list[CodingAnnotation], str, list[LLMCallTelemetry]]:
+    """Return (active_annotations, mode, telemetry) for evaluation."""
+    if annotations is not None:
+        return list(annotations), "precomputed", []
+
+    telemetry: list[LLMCallTelemetry] = []
+    active_annotations, _ = run_dual_pass_coding(
+        normalized_records,
+        codebook=codebook,
+        force_offline=force_offline,
+        model=model,
+        llm_client=llm_client,
+        telemetry_sink=telemetry,
+    )
+    used_live = not force_offline and any(
+        not item.used_fallback for item in telemetry
+    )
+    mode = "live_llm" if used_live else "offline"
+    return active_annotations, mode, telemetry
+
+
 def evaluate_coding(
     corpus_records: list[dict[str, Any]],
     *,
@@ -318,46 +376,22 @@ def evaluate_coding(
     dual-pass inter-rater evaluation (``coder_a`` vs. ``coder_b``).
     """
     if not corpus_records:
-        empty_mode = (
-            "precomputed"
-            if annotations is not None
-            else ("offline" if force_offline else "live_llm")
-        )
-        return EvaluationReport(
+        return _empty_evaluation_report(
             dataset_id=dataset_id,
-            mode=empty_mode,
-            macro_f1=0.0,
-            micro_f1=0.0,
-            cohens_kappa=1.0,
-            krippendorffs_alpha=1.0,
-            stance_mae=None,
-            span_grounding_fidelity=0.0,
-            per_code_f1={},
-            telemetry=[],
-            num_docs=0,
-            num_annotations=0,
+            annotations=annotations,
+            force_offline=force_offline,
         )
 
     active_codebook = codebook or default_css_codebook()
     normalized_records = _normalize_eval_records(corpus_records)
-
-    telemetry: list[LLMCallTelemetry] = []
-    if annotations is None:
-        active_annotations, _ = run_dual_pass_coding(
-            normalized_records,
-            codebook=active_codebook,
-            force_offline=force_offline,
-            model=model,
-            llm_client=llm_client,
-            telemetry_sink=telemetry,
-        )
-        used_live = not force_offline and any(
-            not item.used_fallback for item in telemetry
-        )
-        mode = "live_llm" if used_live else "offline"
-    else:
-        active_annotations = list(annotations)
-        mode = "precomputed"
+    active_annotations, mode, telemetry = _resolve_eval_annotations(
+        normalized_records,
+        codebook=active_codebook,
+        annotations=annotations,
+        force_offline=force_offline,
+        model=model,
+        llm_client=llm_client,
+    )
 
     doc_ids = [str(rec["doc_id"]) for rec in normalized_records]
     sorted_codes = _collect_code_universe(

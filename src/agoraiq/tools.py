@@ -80,6 +80,32 @@ class ParameterizedWorkflowPlanner(WorkflowPlanner):
         return plan
 
 
+def _intervention_from_dict(
+    base: InterventionSpec,
+    raw_int: dict[str, Any],
+) -> InterventionSpec:
+    """Merge non-None dict overrides onto a default InterventionSpec."""
+    merged = base.model_dump()
+    merged.update({k: v for k, v in raw_int.items() if v is not None})
+    if "strategy" in raw_int and "name" not in raw_int:
+        strat = InterventionStrategy(str(raw_int["strategy"]))
+        merged["name"] = strat.value.replace("_", " ").title()
+    return InterventionSpec.model_validate(merged)
+
+
+def _has_custom_intervention_flags(
+    strat_raw: Any,
+    dur_raw: Any,
+    bridges_raw: Any,
+) -> bool:
+    """Return True when flat intervention overrides differ from defaults."""
+    if strat_raw is not None:
+        return True
+    if dur_raw is not None and int(dur_raw) != 1:
+        return True
+    return bridges_raw is not None and int(bridges_raw) != 3
+
+
 def build_intervention_from_params(
     params: dict[str, Any],
     ticks: int,
@@ -88,12 +114,7 @@ def build_intervention_from_params(
     raw_int = params.get("intervention")
     base = default_intervention(ticks=ticks)
     if isinstance(raw_int, dict):
-        merged = base.model_dump()
-        merged.update({k: v for k, v in raw_int.items() if v is not None})
-        if "strategy" in raw_int and "name" not in raw_int:
-            strat = InterventionStrategy(str(raw_int["strategy"]))
-            merged["name"] = strat.value.replace("_", " ").title()
-        return InterventionSpec.model_validate(merged)
+        return _intervention_from_dict(base, raw_int)
 
     strat_raw = params.get("intervention_strategy")
     if strat_raw is None and isinstance(raw_int, str):
@@ -101,12 +122,7 @@ def build_intervention_from_params(
     dur_raw = params.get("duration_ticks")
     bridges_raw = params.get("rewire_bridges")
 
-    has_custom = (
-        strat_raw is not None
-        or (dur_raw is not None and int(dur_raw) != 1)
-        or (bridges_raw is not None and int(bridges_raw) != 3)
-    )
-    if not has_custom:
+    if not _has_custom_intervention_flags(strat_raw, dur_raw, bridges_raw):
         return None
 
     strategy = (
@@ -398,6 +414,91 @@ def _load_optional_json(path: Path) -> Any:
         return None
 
 
+def _write_irb_warning_sidecar(
+    out_dir: Path,
+    irb_warnings: dict[str, Any] | None,
+) -> tuple[Path | None, str]:
+    """Write IRB name-candidate JSONL when warnings exist and return summary."""
+    if not irb_warnings:
+        return None, ""
+    name_hits = int(irb_warnings.get("person_name_like", 0))
+    suffix = f"; IRB name-like warnings (not redacted): {name_hits}"
+    samples = irb_warnings.get("samples") or []
+    if samples:
+        preview = ", ".join(str(s) for s in samples[:6])
+        suffix += f"; samples: {preview}"
+    candidates_path = resolve_collision_safe_path(
+        out_dir / "irb_name_candidates.jsonl"
+    )
+    write_irb_name_candidates_jsonl(candidates_path, irb_warnings)
+    suffix += f"; candidates -> {candidates_path.name}"
+    return candidates_path, suffix
+
+
+def _write_irb_span_map_sidecar(
+    out_dir: Path,
+    span_maps: list[dict[str, Any]],
+) -> tuple[Path | None, str]:
+    """Write IRB name-span map JSONL when span maps exist and return summary."""
+    if not span_maps:
+        return None, ""
+    span_map_path = resolve_collision_safe_path(
+        out_dir / "irb_name_span_map.jsonl"
+    )
+    write_irb_name_span_map_jsonl(span_map_path, span_maps)
+    n_spans = sum(len(e.get("spans") or []) for e in span_maps)
+    return span_map_path, f"; name span map ({n_spans}) -> {span_map_path.name}"
+
+
+def _format_corpus_quality_summary(corpus_quality: Any) -> str:
+    """Format corpus quality flag summary fragment, or empty string."""
+    if not isinstance(corpus_quality, dict):
+        return ""
+    flagged = int(corpus_quality.get("document_count_flagged", 0) or 0)
+    if not flagged:
+        return ""
+    by_code = corpus_quality.get("by_code") or {}
+    code_preview = ", ".join(f"{k}={v}" for k, v in list(by_code.items())[:6])
+    suffix = f"; quality flags: {flagged} doc(s)"
+    if code_preview:
+        suffix += f" ({code_preview})"
+    return suffix
+
+
+def _build_irb_ingest_payload(
+    *,
+    ingested: dict[str, Any],
+    corpus_path: Path,
+    meta_path: Path,
+    summary: str,
+    ocr_fallback: dict[str, Any],
+    irb_warnings: Any,
+    candidates_path: Path | None,
+    span_map_path: Path | None,
+    span_maps: list[dict[str, Any]],
+    corpus_quality: Any,
+) -> dict[str, Any]:
+    """Assemble the stage-1 ingestion step output payload."""
+    payload: dict[str, Any] = {
+        "sanitized_corpus_path": str(corpus_path),
+        "document_count": ingested["document_count"],
+        "total_redactions": ingested["total_redactions"],
+        "summary": summary,
+        "ocr_fallback": ocr_fallback,
+        "irb_ingest_meta_path": str(meta_path),
+    }
+    if irb_warnings is not None:
+        payload["irb_warnings"] = irb_warnings
+    if candidates_path is not None:
+        payload["irb_name_candidates_path"] = str(candidates_path)
+    if span_map_path is not None:
+        payload["irb_name_span_map_path"] = str(span_map_path)
+        payload["irb_name_span_map"] = span_maps
+    if isinstance(corpus_quality, dict):
+        payload["corpus_quality"] = corpus_quality
+    return payload
+
+
 def _write_irb_ingest_sidecars(
     step: WorkflowStep,
     out_dir: Path,
@@ -419,41 +520,19 @@ def _write_irb_ingest_sidecars(
         summary += f"; OCR fallback (Indra): {ocr_count} PDF(s)"
 
     irb_warnings = ingested.get("irb_warnings")
-    candidates_path: Path | None = None
-    if irb_warnings:
-        name_hits = int(irb_warnings.get("person_name_like", 0))
-        summary += f"; IRB name-like warnings (not redacted): {name_hits}"
-        samples = irb_warnings.get("samples") or []
-        if samples:
-            preview = ", ".join(str(s) for s in samples[:6])
-            summary += f"; samples: {preview}"
-        candidates_path = resolve_collision_safe_path(
-            out_dir / "irb_name_candidates.jsonl"
-        )
-        write_irb_name_candidates_jsonl(candidates_path, irb_warnings)
-        summary += f"; candidates -> {candidates_path.name}"
+    candidates_path, warning_summary = _write_irb_warning_sidecar(
+        out_dir, irb_warnings
+    )
+    summary += warning_summary
 
     span_maps = ingested.get("irb_name_span_map") or []
-    span_map_path: Path | None = None
-    if span_maps:
-        span_map_path = resolve_collision_safe_path(
-            out_dir / "irb_name_span_map.jsonl"
-        )
-        write_irb_name_span_map_jsonl(span_map_path, span_maps)
-        n_spans = sum(len(e.get("spans") or []) for e in span_maps)
-        summary += f"; name span map ({n_spans}) -> {span_map_path.name}"
+    span_map_path, span_summary = _write_irb_span_map_sidecar(
+        out_dir, span_maps
+    )
+    summary += span_summary
 
     corpus_quality = ingested.get("corpus_quality")
-    if isinstance(corpus_quality, dict):
-        flagged = int(corpus_quality.get("document_count_flagged", 0) or 0)
-        if flagged:
-            by_code = corpus_quality.get("by_code") or {}
-            code_preview = ", ".join(
-                f"{k}={v}" for k, v in list(by_code.items())[:6]
-            )
-            summary += f"; quality flags: {flagged} doc(s)"
-            if code_preview:
-                summary += f" ({code_preview})"
+    summary += _format_corpus_quality_summary(corpus_quality)
 
     meta = {
         "warn_names": bool(step.parameters.get("warn_names", False)),
@@ -476,24 +555,18 @@ def _write_irb_ingest_sidecars(
         encoding="utf-8",
     )
 
-    payload: dict[str, Any] = {
-        "sanitized_corpus_path": str(corpus_path),
-        "document_count": ingested["document_count"],
-        "total_redactions": ingested["total_redactions"],
-        "summary": summary,
-        "ocr_fallback": ocr_fallback,
-        "irb_ingest_meta_path": str(meta_path),
-    }
-    if irb_warnings is not None:
-        payload["irb_warnings"] = irb_warnings
-    if candidates_path is not None:
-        payload["irb_name_candidates_path"] = str(candidates_path)
-    if span_map_path is not None:
-        payload["irb_name_span_map_path"] = str(span_map_path)
-        payload["irb_name_span_map"] = span_maps
-    if isinstance(corpus_quality, dict):
-        payload["corpus_quality"] = corpus_quality
-    return payload
+    return _build_irb_ingest_payload(
+        ingested=ingested,
+        corpus_path=corpus_path,
+        meta_path=meta_path,
+        summary=summary,
+        ocr_fallback=ocr_fallback,
+        irb_warnings=irb_warnings,
+        candidates_path=candidates_path,
+        span_map_path=span_map_path,
+        span_maps=span_maps,
+        corpus_quality=corpus_quality,
+    )
 
 
 def _exec_ingest_and_redact(

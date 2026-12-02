@@ -92,29 +92,27 @@ def resolve_endpoint_kwargs(
     return kwargs
 
 
+_LIVE_MODEL_ENV_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("GEMINI_API_KEY", "GOOGLE_API_KEY"), "gemini/gemini-2.5-flash"),
+    (("OPENAI_API_KEY",), "openai/gpt-4o-mini"),
+    (("ANTHROPIC_API_KEY",), "anthropic/claude-3-5-haiku-latest"),
+    (("OPENROUTER_API_KEY",), "openrouter/openai/gpt-4o-mini"),
+    (("DEEPSEEK_API_KEY",), "deepseek/deepseek-chat"),
+    (("LITELLM_API_KEY",), "openai/gpt-4o-mini"),
+    (
+        ("AGORAIQ_API_BASE", "OPENAI_API_BASE", "AGORAIQ_OAUTH_TOKEN"),
+        "openai/gpt-4o-mini",
+    ),
+    (("GOOGLE_APPLICATION_CREDENTIALS",), "vertex_ai/gemini-2.5-flash"),
+)
+
+
 def detect_live_model() -> tuple[bool, str]:
     """Return (True, default_model) if any key, OAuth, or endpoint is set."""
     override = os.environ.get("AGORAIQ_MODEL", "").strip()
-    if _has_env_key("GEMINI_API_KEY") or _has_env_key("GOOGLE_API_KEY"):
-        return True, override or "gemini/gemini-2.5-flash"
-    if _has_env_key("OPENAI_API_KEY"):
-        return True, override or "openai/gpt-4o-mini"
-    if _has_env_key("ANTHROPIC_API_KEY"):
-        return True, override or "anthropic/claude-3-5-haiku-latest"
-    if _has_env_key("OPENROUTER_API_KEY"):
-        return True, override or "openrouter/openai/gpt-4o-mini"
-    if _has_env_key("DEEPSEEK_API_KEY"):
-        return True, override or "deepseek/deepseek-chat"
-    if _has_env_key("LITELLM_API_KEY"):
-        return True, override or "openai/gpt-4o-mini"
-    if (
-        _has_env_key("AGORAIQ_API_BASE")
-        or _has_env_key("OPENAI_API_BASE")
-        or _has_env_key("AGORAIQ_OAUTH_TOKEN")
-    ):
-        return True, override or "openai/gpt-4o-mini"
-    if _has_env_key("GOOGLE_APPLICATION_CREDENTIALS"):
-        return True, override or "vertex_ai/gemini-2.5-flash"
+    for env_vars, default_model in _LIVE_MODEL_ENV_RULES:
+        if any(_has_env_key(var) for var in env_vars):
+            return True, override or default_model
     return False, ""
 
 
@@ -382,6 +380,99 @@ class LLMClient:
         self.telemetry_history.append(telemetry)
         return telemetry
 
+    def _finish_telemetry(
+        self,
+        *,
+        started_at: float,
+        provider: str,
+        model: str,
+        prompt_tokens: int = 0,
+        completion_tokens: int = 0,
+        estimated_cost_usd: float = 0.0,
+        used_fallback: bool = False,
+        cached: bool = False,
+        error: str | None = None,
+    ) -> LLMCallTelemetry:
+        """Build, record, and return a telemetry entry from start time."""
+        elapsed_ms = round((time.perf_counter() - started_at) * 1000.0, 3)
+        return self._record_telemetry(
+            LLMCallTelemetry(
+                provider=provider,
+                model=model,
+                latency_ms=max(0.0, elapsed_ms),
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                estimated_cost_usd=estimated_cost_usd,
+                used_fallback=used_fallback,
+                cached=cached,
+                error=error,
+            )
+        )
+
+    def _resolve_live_target(self) -> tuple[bool, str, dict[str, Any]]:
+        """Detect live credentials/endpoints and return default model."""
+        has_key, detected_model = detect_live_model()
+        endpoint_kwargs = resolve_endpoint_kwargs(
+            api_base=self.api_base, oauth_token=self.oauth_token
+        )
+        if not has_key and endpoint_kwargs:
+            has_key = True
+            detected_model = (
+                os.environ.get("AGORAIQ_MODEL", "").strip()
+                or "openai/gpt-4o-mini"
+            )
+        return has_key, detected_model, endpoint_kwargs
+
+    @staticmethod
+    def _build_scoped_cache_key(
+        active_model: str,
+        cache_key: str | None,
+        endpoint_kwargs: dict[str, Any],
+    ) -> str | None:
+        """Return model- and endpoint-scoped cache key, or None if uncached."""
+        if cache_key is None:
+            return None
+        base_scope = endpoint_kwargs.get("api_base", "")
+        if base_scope:
+            return f"{base_scope}::{active_model}::{cache_key}"
+        return f"{active_model}::{cache_key}"
+
+    def _execute_with_retries(
+        self,
+        *,
+        call_fn: Callable[..., Any],
+        active_model: str,
+        safe_messages: list[dict[str, Any]],
+        temperature: float,
+        endpoint_kwargs: dict[str, Any],
+    ) -> tuple[dict[str, Any] | None, int, int, str | None]:
+        """Run provider completion with exponential backoff retries."""
+        attempts = 1 + self.max_retries
+        last_error: str | None = None
+        for attempt in range(attempts):
+            try:
+                response = call_fn(
+                    model=active_model,
+                    messages=safe_messages,
+                    temperature=temperature,
+                    response_format={"type": "json_object"},
+                    **endpoint_kwargs,
+                )
+                raw_content = _extract_message_content(response)
+                parsed = extract_json_object(raw_content)
+                prompt_tokens, completion_tokens = _extract_token_counts(
+                    response
+                )
+                return parsed, prompt_tokens, completion_tokens, None
+            except (json.JSONDecodeError, ValueError) as exc:
+                last_error = f"{type(exc).__name__}: {exc}"
+                break
+            except Exception as exc:
+                last_error = f"{type(exc).__name__}: {exc}"
+                if attempt < attempts - 1 and self.backoff_seconds > 0.0:
+                    time.sleep(self.backoff_seconds * (2**attempt))
+        return None, 0, 0, last_error or "LLM completion failed."
+
     def complete_json(
         self,
         messages: list[dict[str, Any]],
@@ -399,147 +490,75 @@ class LLMClient:
         the provider fails or returns malformed JSON.
         """
         t0 = time.perf_counter()
+        fallback_model = model or self.default_model or "offline"
 
         if force_offline:
-            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-            telemetry = self._record_telemetry(
-                LLMCallTelemetry(
-                    provider="offline",
-                    model=model or self.default_model or "offline",
-                    latency_ms=max(0.0, elapsed_ms),
-                    prompt_tokens=0,
-                    completion_tokens=0,
-                    estimated_cost_usd=0.0,
-                    used_fallback=True,
-                    cached=False,
-                    error=None,
-                )
+            return None, self._finish_telemetry(
+                started_at=t0,
+                provider="offline",
+                model=fallback_model,
+                used_fallback=True,
             )
-            return None, telemetry
 
-        has_key, detected_model = detect_live_model()
-        endpoint_kwargs = resolve_endpoint_kwargs(
-            api_base=self.api_base, oauth_token=self.oauth_token
-        )
-        if not has_key and endpoint_kwargs:
-            has_key = True
-            detected_model = (
-                os.environ.get("AGORAIQ_MODEL", "").strip()
-                or "openai/gpt-4o-mini"
-            )
+        has_key, detected_model, endpoint_kwargs = self._resolve_live_target()
         if not has_key:
-            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-            telemetry = self._record_telemetry(
-                LLMCallTelemetry(
-                    provider="offline",
-                    model=model or self.default_model or "offline",
-                    latency_ms=max(0.0, elapsed_ms),
-                    prompt_tokens=0,
-                    completion_tokens=0,
-                    estimated_cost_usd=0.0,
-                    used_fallback=True,
-                    cached=False,
-                    error="No supported LLM API key configured.",
-                )
+            return None, self._finish_telemetry(
+                started_at=t0,
+                provider="offline",
+                model=fallback_model,
+                used_fallback=True,
+                error="No supported LLM API key configured.",
             )
-            return None, telemetry
 
         safe_messages = _sanitize_messages(
             messages, strict_pii_reject=self.strict_pii_reject
         )
-
         active_model = model or self.default_model or detected_model
         provider = _infer_provider(active_model)
-
-        base_scope = endpoint_kwargs.get("api_base", "")
-        scoped_cache_key = (
-            f"{base_scope}::{active_model}::{cache_key}"
-            if (cache_key is not None and base_scope)
-            else (
-                f"{active_model}::{cache_key}"
-                if cache_key is not None
-                else None
-            )
+        scoped_cache_key = self._build_scoped_cache_key(
+            active_model, cache_key, endpoint_kwargs
         )
         if scoped_cache_key is not None:
             cached_payload = self._read_cache(scoped_cache_key)
             if cached_payload is not None:
-                elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-                telemetry = self._record_telemetry(
-                    LLMCallTelemetry(
-                        provider=provider,
-                        model=active_model,
-                        latency_ms=max(0.0, elapsed_ms),
-                        prompt_tokens=0,
-                        completion_tokens=0,
-                        estimated_cost_usd=0.0,
-                        used_fallback=False,
-                        cached=True,
-                        error=None,
-                    )
+                return cached_payload, self._finish_telemetry(
+                    started_at=t0,
+                    provider=provider,
+                    model=active_model,
+                    cached=True,
                 )
-                return cached_payload, telemetry
 
         call_fn = (
             completion_fn if completion_fn is not None else litellm.completion
         )
-        attempts = 1 + self.max_retries
-        last_error: str | None = None
-
-        for attempt in range(attempts):
-            try:
-                response = call_fn(
-                    model=active_model,
-                    messages=safe_messages,
-                    temperature=temperature,
-                    response_format={"type": "json_object"},
-                    **endpoint_kwargs,
-                )
-                raw_content = _extract_message_content(response)
-                parsed = extract_json_object(raw_content)
-                prompt_tokens, completion_tokens = _extract_token_counts(
-                    response
-                )
-                cost = _estimate_cost_usd(
-                    active_model, prompt_tokens, completion_tokens
-                )
-                if scoped_cache_key is not None:
-                    self._write_cache(scoped_cache_key, parsed)
-                elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-                telemetry = self._record_telemetry(
-                    LLMCallTelemetry(
-                        provider=provider,
-                        model=active_model,
-                        latency_ms=max(0.0, elapsed_ms),
-                        prompt_tokens=prompt_tokens,
-                        completion_tokens=completion_tokens,
-                        estimated_cost_usd=cost,
-                        used_fallback=False,
-                        cached=False,
-                        error=None,
-                    )
-                )
-                return parsed, telemetry
-            except (json.JSONDecodeError, ValueError) as exc:
-                last_error = f"{type(exc).__name__}: {exc}"
-                break
-            except Exception as exc:
-                last_error = f"{type(exc).__name__}: {exc}"
-                if attempt < attempts - 1 and self.backoff_seconds > 0.0:
-                    time.sleep(self.backoff_seconds * (2**attempt))
-
-        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-        telemetry = self._record_telemetry(
-            LLMCallTelemetry(
-                provider=provider,
-                model=active_model,
-                latency_ms=max(0.0, elapsed_ms),
-                prompt_tokens=0,
-                completion_tokens=0,
-                estimated_cost_usd=0.0,
-                used_fallback=True,
-                cached=False,
-                error=last_error or "LLM completion failed.",
+        parsed, prompt_tokens, completion_tokens, last_error = (
+            self._execute_with_retries(
+                call_fn=call_fn,
+                active_model=active_model,
+                safe_messages=safe_messages,
+                temperature=temperature,
+                endpoint_kwargs=endpoint_kwargs,
             )
         )
-        return None, telemetry
+        if parsed is not None:
+            cost = _estimate_cost_usd(
+                active_model, prompt_tokens, completion_tokens
+            )
+            if scoped_cache_key is not None:
+                self._write_cache(scoped_cache_key, parsed)
+            return parsed, self._finish_telemetry(
+                started_at=t0,
+                provider=provider,
+                model=active_model,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                estimated_cost_usd=cost,
+            )
+
+        return None, self._finish_telemetry(
+            started_at=t0,
+            provider=provider,
+            model=active_model,
+            used_fallback=True,
+            error=last_error,
+        )

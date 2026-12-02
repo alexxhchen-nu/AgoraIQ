@@ -244,6 +244,65 @@ def _prepare_bridge_tie_injection(
     return []
 
 
+def _sustain_bridged_targets(
+    state: SimulationState,
+    spec: InterventionSpec,
+    targets: list[int],
+) -> None:
+    """Sustain openness and optional opinion shift on already-bridged nodes."""
+    for node in targets:
+        state.epsilons[node] = _clamp_epsilon(
+            state.epsilons[node] + spec.confidence_boost
+        )
+        if spec.opinion_shift != 0.0:
+            state.opinions[node] = _clamp_opinion(
+                state.opinions[node] + spec.opinion_shift
+            )
+
+
+def _compute_median_opinion(opinions: list[float]) -> float:
+    """Compute the median opinion across agents."""
+    sorted_ops = sorted(opinions)
+    mid = len(sorted_ops) // 2
+    if len(sorted_ops) % 2 == 1:
+        return sorted_ops[mid]
+    return 0.5 * (sorted_ops[mid - 1] + sorted_ops[mid])
+
+
+def _is_cross_cleavage(x_u: float, x_v: float, median_op: float) -> bool:
+    """Return True if opinions straddle zero or the population median."""
+    is_opposite_sign = (x_u < 0.0 <= x_v) or (x_v < 0.0 <= x_u)
+    is_across_median = (x_u < median_op <= x_v) or (x_v < median_op <= x_u)
+    return is_opposite_sign or is_across_median
+
+
+def _select_bridge_candidates(
+    state: SimulationState,
+    max_bridges: int,
+) -> list[tuple[float, int, int]]:
+    """Select deterministic non-edge pairs, prioritizing cross-cleavage."""
+    n = len(state.opinions)
+    median_op = _compute_median_opinion(state.opinions)
+    cross_cleavage: list[tuple[float, int, int]] = []
+    same_side: list[tuple[float, int, int]] = []
+    for u in range(n):
+        existing = set(state.adj[u])
+        for v in range(u + 1, n):
+            if v in existing:
+                continue
+            x_u = state.opinions[u]
+            x_v = state.opinions[v]
+            candidate = (abs(x_u - x_v), u, v)
+            if _is_cross_cleavage(x_u, x_v, median_op):
+                cross_cleavage.append(candidate)
+            else:
+                same_side.append(candidate)
+
+    cross_cleavage.sort(key=lambda item: (item[0], item[1], item[2]))
+    same_side.sort(key=lambda item: (item[0], item[1], item[2]))
+    return (cross_cleavage + same_side)[:max_bridges]
+
+
 def _apply_bridge_tie_injection(
     state: SimulationState,
     spec: InterventionSpec,
@@ -258,47 +317,10 @@ def _apply_bridge_tie_injection(
         return
 
     if tick > spec.target_tick:
-        for node in targets:
-            state.epsilons[node] = _clamp_epsilon(
-                state.epsilons[node] + spec.confidence_boost
-            )
-            if spec.opinion_shift != 0.0:
-                state.opinions[node] = _clamp_opinion(
-                    state.opinions[node] + spec.opinion_shift
-                )
+        _sustain_bridged_targets(state, spec, targets)
         return
 
-    sorted_ops = sorted(state.opinions)
-    mid = n // 2
-    median_op = (
-        sorted_ops[mid]
-        if n % 2 == 1
-        else 0.5 * (sorted_ops[mid - 1] + sorted_ops[mid])
-    )
-
-    cross_cleavage: list[tuple[float, int, int]] = []
-    same_side: list[tuple[float, int, int]] = []
-    for u in range(n):
-        existing = set(state.adj[u])
-        for v in range(u + 1, n):
-            if v in existing:
-                continue
-            x_u = state.opinions[u]
-            x_v = state.opinions[v]
-            dist = abs(x_u - x_v)
-            is_opposite_sign = (x_u < 0.0 <= x_v) or (x_v < 0.0 <= x_u)
-            is_across_median = (x_u < median_op <= x_v) or (
-                x_v < median_op <= x_u
-            )
-            if is_opposite_sign or is_across_median:
-                cross_cleavage.append((dist, u, v))
-            else:
-                same_side.append((dist, u, v))
-
-    cross_cleavage.sort(key=lambda item: (item[0], item[1], item[2]))
-    same_side.sort(key=lambda item: (item[0], item[1], item[2]))
-    selected = (cross_cleavage + same_side)[: spec.rewire_bridges]
-
+    selected = _select_bridge_candidates(state, spec.rewire_bridges)
     bridged_nodes: set[int] = set()
     for _, u, v in selected:
         state.adj[u].append(v)

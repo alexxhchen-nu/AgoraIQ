@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 import random
 import statistics
@@ -13,8 +14,10 @@ from agoraiq.models import (
     AblationExperimentSpec,
     AblationResult,
     CodingAnnotation,
+    DynamicsModel,
     InterventionSpec,
     InterventionStrategy,
+    NetworkTopology,
     SocialAgentProfile,
 )
 from agoraiq.simulator import (
@@ -92,6 +95,72 @@ def _build_cell_intervention(
     )
 
 
+def _run_ablation_cell(
+    agents: list[SocialAgentProfile],
+    spec: AblationExperimentSpec,
+    *,
+    grounded: bool,
+    topology: NetworkTopology,
+    dynamics_model: DynamicsModel,
+    strategy: InterventionStrategy,
+    force_offline: bool,
+    intervention_template: InterventionSpec | None,
+) -> AblationCellSummary:
+    """Execute one factorial ablation cell across all configured seeds."""
+    cell_intervention = _build_cell_intervention(
+        strategy=strategy,
+        ticks=spec.ticks,
+        template=intervention_template,
+    )
+    deltas: list[float] = []
+    base_finals: list[float] = []
+    cf_finals: list[float] = []
+
+    for seed in spec.seeds:
+        cell_agents = (
+            agents
+            if grounded
+            else compile_ungrounded_agents(len(agents), seed=seed)
+        )
+        sim = run_social_simulation(
+            cell_agents,
+            topology=topology,
+            ticks=spec.ticks,
+            seed=seed,
+            intervention=cell_intervention,
+            force_offline=force_offline,
+            dynamics_model=dynamics_model,
+        )
+        deltas.append(sim.delta_polarization)
+        base_finals.append(sim.baseline_trajectory[-1].polarization_index)
+        cf_finals.append(sim.counterfactual_trajectory[-1].polarization_index)
+
+    n = len(deltas)
+    mean_delta = round(statistics.fmean(deltas), 6)
+    std_delta = round(statistics.stdev(deltas), 6) if n > 1 else 0.0
+    ci95 = round(1.96 * std_delta / math.sqrt(n), 6) if n > 1 else 0.0
+    mean_base = round(max(0.0, min(1.0, statistics.fmean(base_finals))), 6)
+    mean_cf = round(max(0.0, min(1.0, statistics.fmean(cf_finals))), 6)
+    ground_tag = "grounded" if grounded else "ungrounded"
+    condition_id = (
+        f"{ground_tag}__{topology.value}"
+        f"__{dynamics_model.value}__{strategy.value}"
+    )
+    return AblationCellSummary(
+        condition_id=condition_id,
+        grounded=grounded,
+        topology=topology,
+        dynamics_model=dynamics_model,
+        intervention_strategy=strategy,
+        num_seeds=n,
+        mean_delta_polarization=mean_delta,
+        std_delta_polarization=max(0.0, std_delta),
+        ci95_delta_polarization=max(0.0, ci95),
+        mean_final_counterfactual_polarization=mean_cf,
+        mean_final_baseline_polarization=mean_base,
+    )
+
+
 def run_ablation(
     agents: list[SocialAgentProfile],
     spec: AblationExperimentSpec,
@@ -110,82 +179,25 @@ def run_ablation(
     grounded_flags = (
         [True, False] if spec.include_ungrounded_baseline else [True]
     )
-    cells: list[AblationCellSummary] = []
-
-    for grounded in grounded_flags:
-        ground_tag = "grounded" if grounded else "ungrounded"
-        for topology in spec.topologies:
-            for dynamics_model in spec.dynamics_models:
-                for strategy in spec.intervention_strategies:
-                    cell_intervention = _build_cell_intervention(
-                        strategy=strategy,
-                        ticks=spec.ticks,
-                        template=intervention_template,
-                    )
-                    deltas: list[float] = []
-                    base_finals: list[float] = []
-                    cf_finals: list[float] = []
-
-                    for seed in spec.seeds:
-                        cell_agents = (
-                            agents
-                            if grounded
-                            else compile_ungrounded_agents(
-                                len(agents), seed=seed
-                            )
-                        )
-                        sim = run_social_simulation(
-                            cell_agents,
-                            topology=topology,
-                            ticks=spec.ticks,
-                            seed=seed,
-                            intervention=cell_intervention,
-                            force_offline=force_offline,
-                            dynamics_model=dynamics_model,
-                        )
-                        deltas.append(sim.delta_polarization)
-                        base_finals.append(
-                            sim.baseline_trajectory[-1].polarization_index
-                        )
-                        cf_finals.append(
-                            sim.counterfactual_trajectory[-1].polarization_index
-                        )
-
-                    n = len(deltas)
-                    mean_delta = round(statistics.fmean(deltas), 6)
-                    std_delta = (
-                        round(statistics.stdev(deltas), 6) if n > 1 else 0.0
-                    )
-                    ci95 = (
-                        round(1.96 * std_delta / math.sqrt(n), 6)
-                        if n > 1
-                        else 0.0
-                    )
-                    mean_base = round(
-                        max(0.0, min(1.0, statistics.fmean(base_finals))), 6
-                    )
-                    mean_cf = round(
-                        max(0.0, min(1.0, statistics.fmean(cf_finals))), 6
-                    )
-                    condition_id = (
-                        f"{ground_tag}__{topology.value}"
-                        f"__{dynamics_model.value}__{strategy.value}"
-                    )
-                    cells.append(
-                        AblationCellSummary(
-                            condition_id=condition_id,
-                            grounded=grounded,
-                            topology=topology,
-                            dynamics_model=dynamics_model,
-                            intervention_strategy=strategy,
-                            num_seeds=n,
-                            mean_delta_polarization=mean_delta,
-                            std_delta_polarization=max(0.0, std_delta),
-                            ci95_delta_polarization=max(0.0, ci95),
-                            mean_final_counterfactual_polarization=mean_cf,
-                            mean_final_baseline_polarization=mean_base,
-                        )
-                    )
+    combinations = itertools.product(
+        grounded_flags,
+        spec.topologies,
+        spec.dynamics_models,
+        spec.intervention_strategies,
+    )
+    cells = [
+        _run_ablation_cell(
+            agents,
+            spec,
+            grounded=grounded,
+            topology=topology,
+            dynamics_model=dynamics_model,
+            strategy=strategy,
+            force_offline=force_offline,
+            intervention_template=intervention_template,
+        )
+        for grounded, topology, dynamics_model, strategy in combinations
+    ]
 
     total_runs = len(cells) * len(spec.seeds)
     return AblationResult(

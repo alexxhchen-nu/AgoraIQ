@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import random
 from collections import defaultdict
+from collections.abc import Callable
 from typing import Any
 
 from agoraiq.deliberation import generate_milestone_deliberation
@@ -24,6 +25,102 @@ from agoraiq.models import (
 )
 
 
+def _extract_annotated_profile_fields(
+    doc_anns: list[CodingAnnotation],
+) -> tuple[float, float, list[str], list[str]]:
+    """Derive opinion, conviction, primary frames, and quotes from coding."""
+    total_conf = sum(max(0.05, a.confidence) for a in doc_anns)
+    weighted_stance = (
+        sum(a.stance * max(0.05, a.confidence) for a in doc_anns) / total_conf
+    )
+    initial_opinion = round(max(-1.0, min(1.0, weighted_stance)), 4)
+    mean_conf = sum(a.confidence for a in doc_anns) / len(doc_anns)
+    density_boost = min(0.25, 0.05 * len(doc_anns))
+    conviction = round(
+        max(0.15, min(0.85, 0.25 + 0.45 * mean_conf + density_boost)),
+        4,
+    )
+
+    frame_weights: dict[str, float] = defaultdict(float)
+    quotes: list[str] = []
+    for ann in doc_anns:
+        frame_weights[ann.code_id] += ann.confidence
+        if ann.quote not in quotes:
+            quotes.append(ann.quote)
+    primary_frames = [
+        cid
+        for cid, _ in sorted(
+            frame_weights.items(),
+            key=lambda kv: (-kv[1], kv[0]),
+        )[:3]
+    ]
+    return initial_opinion, conviction, primary_frames, quotes
+
+
+def _compile_base_agent(
+    idx: int,
+    record: dict[str, Any],
+    doc_anns: list[CodingAnnotation],
+) -> SocialAgentProfile:
+    """Compile a single fieldwork document into a base SocialAgentProfile."""
+    doc_id = str(record["doc_id"])
+    if doc_anns:
+        initial_opinion, conviction, primary_frames, quotes = (
+            _extract_annotated_profile_fields(doc_anns)
+        )
+    else:
+        initial_opinion = 0.0
+        conviction = 0.30
+        primary_frames = ["UNANCHORED"]
+        snippet = str(record.get("sanitized_text", "")).strip()[:120]
+        quotes = [snippet] if snippet else []
+
+    bounded_confidence = round(
+        max(0.10, min(1.0, 0.65 - 0.35 * abs(initial_opinion))), 4
+    )
+    stance_tag = (
+        "Reformist"
+        if initial_opinion > 0.2
+        else ("Skeptic" if initial_opinion < -0.2 else "Ambivalent")
+    )
+    return SocialAgentProfile(
+        agent_id=f"agent_{idx:02d}",
+        source_doc_id=doc_id,
+        persona_label=f"{stance_tag} Actor ({doc_id})",
+        initial_opinion=initial_opinion,
+        bounded_confidence=bounded_confidence,
+        conviction=conviction,
+        primary_frames=primary_frames,
+        empirical_quotes=quotes[:3],
+    )
+
+
+def _bootstrap_clone_agent(
+    template: SocialAgentProfile,
+    agent_idx: int,
+    clone_counter: int,
+    rng: random.Random,
+) -> SocialAgentProfile:
+    """Create a deterministically perturbed bootstrap clone of an agent."""
+    jitter = rng.uniform(-0.08, 0.08)
+    op = round(max(-1.0, min(1.0, template.initial_opinion + jitter)), 4)
+    eps = round(max(0.10, min(1.0, 0.65 - 0.35 * abs(op))), 4)
+    conv_jitter = rng.uniform(-0.04, 0.04)
+    conv = round(max(0.15, min(0.85, template.conviction + conv_jitter)), 4)
+    return SocialAgentProfile(
+        agent_id=f"agent_{agent_idx:02d}",
+        source_doc_id=template.source_doc_id,
+        persona_label=(
+            f"{template.persona_label} [Bootstrap #{clone_counter}]"
+        ),
+        initial_opinion=op,
+        bounded_confidence=eps,
+        conviction=conv,
+        primary_frames=list(template.primary_frames),
+        empirical_quotes=list(template.empirical_quotes),
+    )
+
+
 def compile_grounded_agents(
     corpus_records: list[dict[str, Any]],
     annotations: list[CodingAnnotation],
@@ -40,65 +137,12 @@ def compile_grounded_agents(
     for ann in annotations:
         anns_by_doc[ann.doc_id].append(ann)
 
-    base_agents: list[SocialAgentProfile] = []
-    for idx, record in enumerate(corpus_records, start=1):
-        doc_id = str(record["doc_id"])
-        doc_anns = anns_by_doc.get(doc_id, [])
-
-        if doc_anns:
-            total_conf = sum(max(0.05, a.confidence) for a in doc_anns)
-            weighted_stance = (
-                sum(a.stance * max(0.05, a.confidence) for a in doc_anns)
-                / total_conf
-            )
-            initial_opinion = round(max(-1.0, min(1.0, weighted_stance)), 4)
-            mean_conf = sum(a.confidence for a in doc_anns) / len(doc_anns)
-            density_boost = min(0.25, 0.05 * len(doc_anns))
-            conviction = round(
-                max(0.15, min(0.85, 0.25 + 0.45 * mean_conf + density_boost)),
-                4,
-            )
-
-            frame_weights: dict[str, float] = defaultdict(float)
-            quotes: list[str] = []
-            for a in doc_anns:
-                frame_weights[a.code_id] += a.confidence
-                if a.quote not in quotes:
-                    quotes.append(a.quote)
-            primary_frames = [
-                cid
-                for cid, _ in sorted(
-                    frame_weights.items(),
-                    key=lambda kv: (-kv[1], kv[0]),
-                )[:3]
-            ]
-        else:
-            initial_opinion = 0.0
-            conviction = 0.30
-            primary_frames = ["UNANCHORED"]
-            snippet = str(record.get("sanitized_text", "")).strip()[:120]
-            quotes = [snippet] if snippet else []
-
-        bounded_confidence = round(
-            max(0.10, min(1.0, 0.65 - 0.35 * abs(initial_opinion))), 4
+    base_agents = [
+        _compile_base_agent(
+            idx, record, anns_by_doc.get(str(record["doc_id"]), [])
         )
-        stance_tag = (
-            "Reformist"
-            if initial_opinion > 0.2
-            else ("Skeptic" if initial_opinion < -0.2 else "Ambivalent")
-        )
-        base_agents.append(
-            SocialAgentProfile(
-                agent_id=f"agent_{idx:02d}",
-                source_doc_id=doc_id,
-                persona_label=f"{stance_tag} Actor ({doc_id})",
-                initial_opinion=initial_opinion,
-                bounded_confidence=bounded_confidence,
-                conviction=conviction,
-                primary_frames=primary_frames,
-                empirical_quotes=quotes[:3],
-            )
-        )
+        for idx, record in enumerate(corpus_records, start=1)
+    ]
 
     if not base_agents:
         raise ValueError("Cannot compile agents from an empty corpus.")
@@ -108,26 +152,9 @@ def compile_grounded_agents(
     clone_counter = 1
     while len(agents) < min_agents:
         template = base_agents[(clone_counter - 1) % len(base_agents)]
-        jitter = rng.uniform(-0.08, 0.08)
-        op = round(max(-1.0, min(1.0, template.initial_opinion + jitter)), 4)
-        eps = round(max(0.10, min(1.0, 0.65 - 0.35 * abs(op))), 4)
-        conv_jitter = rng.uniform(-0.04, 0.04)
-        conv = round(
-            max(0.15, min(0.85, template.conviction + conv_jitter)), 4
-        )
-        agent_idx = len(agents) + 1
         agents.append(
-            SocialAgentProfile(
-                agent_id=f"agent_{agent_idx:02d}",
-                source_doc_id=template.source_doc_id,
-                persona_label=(
-                    f"{template.persona_label} [Bootstrap #{clone_counter}]"
-                ),
-                initial_opinion=op,
-                bounded_confidence=eps,
-                conviction=conv,
-                primary_frames=list(template.primary_frames),
-                empirical_quotes=list(template.empirical_quotes),
+            _bootstrap_clone_agent(
+                template, len(agents) + 1, clone_counter, rng
             )
         )
         clone_counter += 1
@@ -144,6 +171,98 @@ def _add_undirected_edge(
         adj[v].add(u)
 
 
+def _build_complete_adjacency(
+    adj: dict[int, set[int]], n: int, rng: random.Random
+) -> None:
+    """Populate a complete undirected graph on N nodes."""
+    del rng
+    for i in range(n):
+        for j in range(i + 1, n):
+            _add_undirected_edge(adj, i, j)
+
+
+def _maybe_rewire_ring_edge(
+    adj: dict[int, set[int]],
+    n: int,
+    node: int,
+    target: int,
+    rng: random.Random,
+) -> None:
+    """Rewire ring edge (node, target) with probability 0.25."""
+    if rng.random() >= 0.25:
+        return
+    candidates = [c for c in range(n) if c != node and c not in adj[node]]
+    if not candidates:
+        return
+    new_target = rng.choice(candidates)
+    adj[node].discard(target)
+    adj[target].discard(node)
+    _add_undirected_edge(adj, node, new_target)
+
+
+def _build_watts_strogatz_adjacency(
+    adj: dict[int, set[int]], n: int, rng: random.Random
+) -> None:
+    """Populate a Watts-Strogatz small-world graph with rewiring p=0.25."""
+    k_half = max(1, min(2, (n - 1) // 2))
+    for i in range(n):
+        for offset in range(1, k_half + 1):
+            _add_undirected_edge(adj, i, (i + offset) % n)
+    for i in range(n):
+        for offset in range(1, k_half + 1):
+            _maybe_rewire_ring_edge(adj, n, i, (i + offset) % n, rng)
+
+
+def _build_barabasi_albert_adjacency(
+    adj: dict[int, set[int]], n: int, rng: random.Random
+) -> None:
+    """Populate a Barabasi-Albert preferential-attachment graph."""
+    m = min(2, n - 1)
+    initial = max(m + 1, min(3, n))
+    for i in range(initial):
+        for j in range(i + 1, initial):
+            _add_undirected_edge(adj, i, j)
+    for new_node in range(initial, n):
+        degrees = [max(1, len(adj[u])) for u in range(new_node)]
+        chosen: set[int] = set()
+        while len(chosen) < m:
+            pick = rng.choices(range(new_node), weights=degrees, k=1)[0]
+            chosen.add(pick)
+        for target in chosen:
+            _add_undirected_edge(adj, new_node, target)
+
+
+def _connect_homophilous_group(
+    adj: dict[int, set[int]], group: list[int], rng: random.Random
+) -> None:
+    """Densify intra-community ties within a homophilous subgroup."""
+    for idx_u, u in enumerate(group):
+        for v in group[idx_u + 1 :]:
+            if rng.random() < 0.75 or len(adj[u]) == 0:
+                _add_undirected_edge(adj, u, v)
+
+
+def _build_echo_chamber_adjacency(
+    adj: dict[int, set[int]], n: int, rng: random.Random
+) -> None:
+    """Populate two modular communities (even vs odd indices) plus 1 bridge."""
+    group_a = [i for i in range(n) if i % 2 == 0]
+    group_b = [i for i in range(n) if i % 2 == 1]
+    _connect_homophilous_group(adj, group_a, rng)
+    _connect_homophilous_group(adj, group_b, rng)
+    if group_a and group_b:
+        _add_undirected_edge(adj, group_a[0], group_b[0])
+
+
+_TopologyBuilder = Callable[[dict[int, set[int]], int, random.Random], None]
+_TOPOLOGY_BUILDERS: dict[NetworkTopology, _TopologyBuilder] = {
+    NetworkTopology.COMPLETE: _build_complete_adjacency,
+    NetworkTopology.WATTS_STROGATZ: _build_watts_strogatz_adjacency,
+    NetworkTopology.BARABASI_ALBERT: _build_barabasi_albert_adjacency,
+    NetworkTopology.ECHO_CHAMBER: _build_echo_chamber_adjacency,
+}
+
+
 def build_network_adjacency(
     n: int,
     topology: NetworkTopology,
@@ -155,56 +274,9 @@ def build_network_adjacency(
     if n <= 1:
         return {i: [] for i in range(n)}
 
-    if topology == NetworkTopology.COMPLETE:
-        for i in range(n):
-            for j in range(i + 1, n):
-                _add_undirected_edge(adj, i, j)
-
-    elif topology == NetworkTopology.WATTS_STROGATZ:
-        k_half = max(1, min(2, (n - 1) // 2))
-        for i in range(n):
-            for offset in range(1, k_half + 1):
-                _add_undirected_edge(adj, i, (i + offset) % n)
-        # Rewire with p = 0.25
-        for i in range(n):
-            for offset in range(1, k_half + 1):
-                target = (i + offset) % n
-                if rng.random() < 0.25:
-                    candidates = [
-                        c for c in range(n) if c != i and c not in adj[i]
-                    ]
-                    if candidates:
-                        new_target = rng.choice(candidates)
-                        adj[i].discard(target)
-                        adj[target].discard(i)
-                        _add_undirected_edge(adj, i, new_target)
-
-    elif topology == NetworkTopology.BARABASI_ALBERT:
-        m = min(2, n - 1)
-        initial = max(m + 1, min(3, n))
-        for i in range(initial):
-            for j in range(i + 1, initial):
-                _add_undirected_edge(adj, i, j)
-        for new_node in range(initial, n):
-            degrees = [max(1, len(adj[u])) for u in range(new_node)]
-            chosen: set[int] = set()
-            while len(chosen) < m:
-                pick = rng.choices(range(new_node), weights=degrees, k=1)[0]
-                chosen.add(pick)
-            for target in chosen:
-                _add_undirected_edge(adj, new_node, target)
-
-    elif topology == NetworkTopology.ECHO_CHAMBER:
-        # Two modular homophilous communities (even vs odd indices) + 1 bridge
-        group_a = [i for i in range(n) if i % 2 == 0]
-        group_b = [i for i in range(n) if i % 2 == 1]
-        for group in (group_a, group_b):
-            for idx_u, u in enumerate(group):
-                for v in group[idx_u + 1 :]:
-                    if rng.random() < 0.75 or len(adj[u]) == 0:
-                        _add_undirected_edge(adj, u, v)
-        if group_a and group_b:
-            _add_undirected_edge(adj, group_a[0], group_b[0])
+    builder = _TOPOLOGY_BUILDERS.get(topology)
+    if builder is not None:
+        builder(adj, n, rng)
 
     return {node: sorted(neighbors) for node, neighbors in adj.items()}
 

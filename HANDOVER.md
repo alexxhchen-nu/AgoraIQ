@@ -1,10 +1,10 @@
 # AgoraIQ — Project Handoff Document (`v0.5.3`)
 
-- **Last Updated**: `2026-12-02T15:06:30-06:00`
+- **Last Updated**: `2026-12-02T16:02:40-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (synced with `origin/main` after Pick 3 live Exp 5 1.0000 parity update)
+- **Branch / HEAD**: `main` (synced with `origin/main` after Pick 4 customizable source bundles & native README demo videos)
 - **Latest Release**: [`v0.5.3`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.3)
-- **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `471 passed, 20 skipped` with **94.09%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
+- **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `486 passed, 20 skipped` with **93.21%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
 
 ## 1. Next
 
@@ -19,7 +19,7 @@ complexity cleanup are **done**. Only Pick **4** (next product theme) remains.
 | **1** | Real small-corpus name review | ~~DONE~~ (open-gov: warn on, redact off) | — |
 | **2** | Mixed PDF / OCR smoke | ~~DONE~~ | — |
 | **3** | Live Exp 5 re-measure | ~~DONE~~ (`v0.5.3` Colab live `gemini-3.1-pro-preview`: Macro/Micro F1 `1.0000`, κ `1.0000`, Span `100.00%`, 28 calls, `$0.005210`) | — |
-| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; **Planned next:** one-click public URL / OpenAlex / GovInfo / Legistar fetch into a local read-only study folder from Workbench | Pick first connector & confirm scope |
+| **4** | New product theme | Narrow Workbench IRB-by-doc expand ~~DONE (`#32`)~~; Studio UI polish ~~DONE (`#34`)~~; Customizable Source Bundles, BYO local API keys & safe snapshot fetch ~~DONE~~ (`src/agoraiq/sources.py`, `src/agoraiq/web/sources_routes.py`, Studio bilingual UI) | Ready for next release (`v0.5.4` or `v0.6.0`) |
 
 **Studio UI polish (completed & pushed, plus local Plan A hygiene pass):** switched shared design tokens to the
 Waldenburg Monochrome Grotesk visual set (`#1C1917`, `#FCFCFC`, `#E0DED4`,

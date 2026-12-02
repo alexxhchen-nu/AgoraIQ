@@ -625,3 +625,15 @@
   - Built and rendered silent 1080p 30fps H.264 bilingual workflow walkthrough videos (EN `9.4 MB`, ZH `9.1 MB`, 52.07s) in Remotion combining `video-shotcraft`, `remotion-best-practices`, `apple-launch-film` choreography, and `/oil-tone` copy converged 1:1 to the README Scholarly Violet (`#6D28D9`) / Warm Amber (`#B45309`) / Warm Ivory (`#FAF9F6`) palette.
   - Uploaded both MP4s to GitHub `user-attachments/assets` via `ego-browser` (keeping zero binary MP4s in git history) and embedded them natively into `README.md` and `README.zh-CN.md`.
   - Recorded Pick 4 planned next theme (one-click public URL / OpenAlex / GovInfo / Legistar fetch into a local read-only study folder from Workbench) in `HANDOVER.md`.
+
+---
+
+## 2026-12-02 — Pick 4 Completed: Customizable Source Bundles, BYO Local API Keys & Safe Snapshot Fetch
+
+- **Status**: `COMPLETED`
+- **Deliverables**:
+  - Authored design doc `docs/designs/2026-12-02-pick4-source-bundles.md` (Snapshot-on-Activate reproducibility, zero-secret-leak boundary, DNS-level SSRF protection).
+  - Implemented `src/agoraiq/sources.py` via TDD (`tests/test_sources.py`): 4 adapters (`direct_url`, `openalex`, `govinfo`, `custom_json`), 3 built-in starter bundles, user-defined custom bundle CRUD in `~/.agoraiq/source_bundles/`, isolated local secrets in `~/.agoraiq/secrets.local.json`, DNS + redirect SSRF guard, 25 MB streaming cap, read-only primary file output, and SHA-256 `source_manifest.json`.
+  - Implemented `src/agoraiq/web/sources_routes.py` (`tests/test_sources_api.py`), wired into `src/agoraiq/web/api.py`, and added the collapsible bilingual Source Bundles panel in `src/agoraiq/web/static/index.html` & `app.js` (zero `innerHTML`, zero external URLs, 1:1 EN/ZH key parity).
+  - Submitted AgoraIQ v0.5.3 walkthrough video to `Vincentwei1021/video-shotcraft` showcase (`issues/173`).
+- **Verification**: `ruff check src tests` 0 warnings, `node --check` 0 errors, `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` = `486 passed, 20 skipped` (`93.21%` coverage).

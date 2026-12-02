@@ -99,6 +99,7 @@ from agoraiq.web.schemas import (
     RunRequest,
     SimulatePreviewRequest,
 )
+from agoraiq.web.sources_routes import register_source_routes
 
 __all__ = ["_safe_csv_cell", "create_app"]
 
@@ -752,5 +753,7 @@ def create_app(
             content=_build_markdown_export(artifacts),
             media_type="text/markdown; charset=utf-8",
         )
+
+    register_source_routes(app, root)
 
     return app

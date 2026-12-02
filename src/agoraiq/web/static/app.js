@@ -15,7 +15,10 @@
     sandboxTimer: null,
     trajHandle: null,
     netHandle: null,
-    ablationHandle: null
+    ablationHandle: null,
+    sourceBundles: [],
+    configuredSecrets: [],
+    fetchedTargetDir: null
   };
 
   var DECISION_OPTIONS = [
@@ -1549,7 +1552,10 @@
           var redactNamesOn = !!(redactNamesEl && redactNamesEl.checked);
           var payload = {
             goal: (goalEl && goalEl.value.trim()) || "Workbench pipeline study",
-            dataset_id: document.getElementById("run-dataset").value,
+            dataset_id: state.fetchedTargetDir
+              ? null
+              : document.getElementById("run-dataset").value,
+            target_directory: state.fetchedTargetDir || null,
             topology: document.getElementById("run-topology").value,
             dynamics_model: document.getElementById("run-dynamics").value,
             intervention_strategy: document.getElementById("run-intervention").value,
@@ -2158,7 +2164,32 @@
     dec_reject: "Reject",
     dec_custom: "Custom Stance",
     badge_ocr_count: "OCR FALLBACK ({count})",
-    badge_ocr_title: "{count} PDF(s) used Indra OCR because the embedded text layer was empty or near-empty"
+    badge_ocr_title: "{count} PDF(s) used Indra OCR because the embedded text layer was empty or near-empty",
+    title_source_bundles: "Source bundles & public URL fetch",
+    title_bundle_templates: "Source Bundle Templates",
+    status_bundles_ready: "Snapshot-fetches into read-only local study folders.",
+    empty_bundles: "Loading source bundles...",
+    title_custom_bundle: "Add Custom Bundle or Local API Key",
+    lbl_bundle_id: "Bundle ID",
+    lbl_bundle_name: "Bundle Name",
+    lbl_source_type: "Source Type",
+    opt_direct_url: "Direct public URL",
+    opt_openalex: "OpenAlex scholarly API",
+    opt_govinfo: "GovInfo hearings API",
+    opt_custom_json: "Custom JSON endpoint",
+    lbl_api_key_env: "API Key Env (optional)",
+    lbl_source_target: "Public URL or Search Query",
+    btn_save_bundle: "Save Custom Bundle",
+    lbl_secret_env: "Local API Key Name",
+    lbl_secret_val: "API Key Value (local only)",
+    btn_save_secret: "Save Local API Key",
+    btn_fetch_bundle: "Activate & Fetch",
+    btn_delete_bundle: "Delete",
+    badge_builtin: "Built-in",
+    badge_custom: "Custom",
+    status_bundle_fetched: "Fetched {count} read-only file(s) \u2192 {dir}",
+    status_secret_saved: "Configured keys: {keys}",
+    btn_clear_fetched: "Use built-in dataset"
   };
 
   var I18N_ZH = {
@@ -2366,7 +2397,32 @@
     dec_reject: "\u62d2\u7edd\u6807\u6ce8",
     dec_custom: "\u81ea\u5b9a\u4e49\u7acb\u573a",
     badge_ocr_count: "OCR \u8865\u5168 ({count})",
-    badge_ocr_title: "\u5171 {count} \u4efd PDF \u56e0\u5185\u5d4c\u6587\u672c\u5c42\u4e3a\u7a7a\u800c\u542f\u7528\u4e86 Indra OCR"
+    badge_ocr_title: "\u5171 {count} \u4efd PDF \u56e0\u5185\u5d4c\u6587\u672c\u5c42\u4e3a\u7a7a\u800c\u542f\u7528\u4e86 Indra OCR",
+    title_source_bundles: "\u8bed\u6599\u6a21\u677f\u5305\u4e0e\u516c\u5f00\u94fe\u63a5\u62c9\u53d6",
+    title_bundle_templates: "\u8bed\u6599\u6e90\u6a21\u677f\u5305",
+    status_bundles_ready: "\u5feb\u7167\u62c9\u53d6\u5230\u672c\u5730\u53ea\u8bfb\u7814\u7a76\u6587\u4ef6\u5939\u3002",
+    empty_bundles: "\u6b63\u5728\u52a0\u8f7d\u8bed\u6599\u6a21\u677f\u5305...",
+    title_custom_bundle: "\u65b0\u5efa\u81ea\u5b9a\u4e49\u6a21\u677f\u6216\u672c\u5730 API Key",
+    lbl_bundle_id: "\u6a21\u677f ID",
+    lbl_bundle_name: "\u6a21\u677f\u540d\u79f0",
+    lbl_source_type: "\u6570\u636e\u6e90\u7c7b\u578b",
+    opt_direct_url: "\u516c\u5f00\u6587\u6863\u76f4\u94fe",
+    opt_openalex: "OpenAlex \u5b66\u672f\u63a5\u53e3",
+    opt_govinfo: "GovInfo \u542c\u8bc1\u4f1a\u63a5\u53e3",
+    opt_custom_json: "\u81ea\u5b9a\u4e49 JSON \u63a5\u53e3",
+    lbl_api_key_env: "API Key \u73af\u5883\u53d8\u91cf\u540d\uff08\u53ef\u9009\uff09",
+    lbl_source_target: "\u516c\u5f00\u7f51\u5740\u6216\u68c0\u7d22\u5173\u952e\u8bcd",
+    btn_save_bundle: "\u4fdd\u5b58\u81ea\u5b9a\u4e49\u6a21\u677f",
+    lbl_secret_env: "\u672c\u5730 API Key \u540d\u79f0",
+    lbl_secret_val: "API Key \u503c\uff08\u4ec5\u5b58\u672c\u673a\uff09",
+    btn_save_secret: "\u4fdd\u5b58\u672c\u5730 Key",
+    btn_fetch_bundle: "\u6fc0\u6d3b\u5e76\u62c9\u53d6",
+    btn_delete_bundle: "\u5220\u9664",
+    badge_builtin: "\u5185\u7f6e",
+    badge_custom: "\u81ea\u5b9a\u4e49",
+    status_bundle_fetched: "\u5df2\u62c9\u53d6 {count} \u4efd\u53ea\u8bfb\u6587\u4ef6 \u2192 {dir}",
+    status_secret_saved: "\u5df2\u914d\u7f6e\u7684 Key\uff1a{keys}",
+    btn_clear_fetched: "\u5207\u56de\u5185\u7f6e\u6570\u636e\u96c6"
   };
 
   function syncThemeButtonLabel() {
@@ -2395,6 +2451,7 @@
     populateRunSelects(state.runs);
     renderRunsTable(state.runs);
     renderIrbPanel(state.activeRun);
+    renderSourceBundles();
     if (state.lastSim) {
       renderSimulationView(state.lastSim, state.lastSimSource);
     }
@@ -2463,11 +2520,187 @@
     }
   }
 
+  function renderFetchedDirBanner() {
+    var banner = document.getElementById("fetched-dir-banner");
+    if (!banner) return;
+    clearEl(banner);
+    if (!state.fetchedTargetDir) {
+      banner.hidden = true;
+      return;
+    }
+    banner.hidden = false;
+    banner.appendChild(
+      mkEl("span", "", t("status_bundle_fetched", { count: state.lastFetchedCount || 0, dir: state.fetchedTargetDir }) + " ")
+    );
+    var clr = mkEl("button", "exp-btn", t("btn_clear_fetched"));
+    clr.type = "button";
+    clr.addEventListener("click", function () {
+      state.fetchedTargetDir = null;
+      renderFetchedDirBanner();
+    });
+    banner.appendChild(clr);
+  }
+
+  function renderSourceBundles() {
+    var host = document.getElementById("source-bundles-list");
+    var secSt = document.getElementById("secret-status");
+    if (secSt && state.configuredSecrets.length) {
+      secSt.textContent = t("status_secret_saved", {
+        keys: state.configuredSecrets.join(", ")
+      });
+    }
+    if (!host) return;
+    clearEl(host);
+    if (!state.sourceBundles.length) {
+      host.className = "agent-roster empty-state";
+      host.textContent = t("empty_bundles");
+      return;
+    }
+    host.className = "agent-roster";
+    state.sourceBundles.forEach(function (b) {
+      var card = mkEl("div", "card-box bundle-card");
+      card.appendChild(
+        mkEl(
+          "div",
+          "agent-card-name",
+          b.name + " (" + (b.builtin ? t("badge_builtin") : t("badge_custom")) + ")"
+        )
+      );
+      card.appendChild(
+        mkEl("div", "agent-card-meta", b.description || b.id)
+      );
+      var row = mkEl("div", "actions-row");
+      var fetchBtn = mkEl("button", "primary-btn", t("btn_fetch_bundle"));
+      fetchBtn.type = "button";
+      fetchBtn.addEventListener("click", async function () {
+        var st = document.getElementById("bundle-status");
+        fetchBtn.disabled = true;
+        if (st) st.textContent = "Fetching " + b.name + "...";
+        try {
+          var res = await apiJson("/api/sources/fetch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bundle_id: b.id })
+          });
+          state.fetchedTargetDir = res.target_directory;
+          state.lastFetchedCount = (res.files || []).length;
+          if (st) {
+            st.textContent = t("status_bundle_fetched", {
+              count: state.lastFetchedCount,
+              dir: res.target_directory
+            });
+          }
+          renderFetchedDirBanner();
+        } catch (err) {
+          if (st) st.textContent = "Error: " + err.message;
+        } finally {
+          fetchBtn.disabled = false;
+        }
+      });
+      row.appendChild(fetchBtn);
+      if (!b.builtin) {
+        var delBtn = mkEl("button", "exp-btn", t("btn_delete_bundle"));
+        delBtn.type = "button";
+        delBtn.addEventListener("click", async function () {
+          await apiJson("/api/sources/bundles/" + encodeURIComponent(b.id), {
+            method: "DELETE"
+          });
+          await refreshSourceBundles();
+        });
+        row.appendChild(delBtn);
+      }
+      card.appendChild(row);
+      host.appendChild(card);
+    });
+    renderFetchedDirBanner();
+  }
+
+  async function refreshSourceBundles() {
+    try {
+      var resp = await apiJson("/api/sources/bundles");
+      state.sourceBundles = Array.isArray(resp.bundles) ? resp.bundles : [];
+      state.configuredSecrets = Array.isArray(resp.configured_secrets)
+        ? resp.configured_secrets
+        : [];
+      renderSourceBundles();
+    } catch (_err) {
+      // Ignore if endpoint is unavailable.
+    }
+  }
+
+  function bindSourceBundleActions() {
+    var saveBundleBtn = document.getElementById("save-bundle-btn");
+    if (saveBundleBtn) {
+      saveBundleBtn.addEventListener("click", async function () {
+        var st = document.getElementById("bundle-status");
+        var idVal = (document.getElementById("bundle-id").value || "").trim();
+        var nameVal = (document.getElementById("bundle-name").value || "").trim();
+        var typeVal = document.getElementById("bundle-source-type").value;
+        var targetVal = (document.getElementById("bundle-source-target").value || "").trim();
+        var envVal = (document.getElementById("bundle-api-env").value || "").trim();
+        var src = {
+          type: typeVal,
+          label: nameVal || idVal || "Custom Source",
+          api_key_env: envVal || null
+        };
+        if (typeVal === "direct_url" || typeVal === "custom_json") {
+          src.url = targetVal;
+        } else {
+          src.query = targetVal;
+        }
+        try {
+          await apiJson("/api/sources/bundles", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: idVal,
+              name: nameVal || idVal,
+              description: targetVal,
+              sources: [src]
+            })
+          });
+          if (st) st.textContent = "Saved bundle " + idVal + ".";
+          await refreshSourceBundles();
+        } catch (err) {
+          if (st) st.textContent = "Error: " + err.message;
+        }
+      });
+    }
+
+    var saveSecretBtn = document.getElementById("save-secret-btn");
+    if (saveSecretBtn) {
+      saveSecretBtn.addEventListener("click", async function () {
+        var st = document.getElementById("secret-status");
+        var envName = (document.getElementById("secret-env-name").value || "").trim();
+        var valEl = document.getElementById("secret-env-val");
+        var secVal = (valEl.value || "").trim();
+        try {
+          var resp = await apiJson("/api/sources/secrets", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ env_name: envName, secret_value: secVal })
+          });
+          valEl.value = "";
+          state.configuredSecrets = resp.configured_secrets || [];
+          if (st) {
+            st.textContent = t("status_secret_saved", {
+              keys: state.configuredSecrets.join(", ") || "\u2014"
+            });
+          }
+        } catch (err) {
+          if (st) st.textContent = "Error: " + err.message;
+        }
+      });
+    }
+  }
+
   if (window.AgoraCharts && window.AgoraCharts.initThemeToggle) {
     window.AgoraCharts.initThemeToggle(document.getElementById("theme-toggle"));
   }
   initLangToggle();
   bindTabs();
   bindActions();
+  bindSourceBundleActions();
   refreshAll().catch(function () {});
+  refreshSourceBundles().catch(function () {});
 })();

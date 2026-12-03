@@ -85,7 +85,7 @@ def test_workbench_index_html_loads_shared_assets_and_five_views(
 
     html = resp.text
     assert "<!doctype html>" in html.lower()
-    assert 'data-theme="light"' in html
+    assert 'data-theme="dark"' in html
 
     # Shared zero-build assets in required load order
     idx_tokens = html.index("/static/tokens.css")
@@ -99,10 +99,9 @@ def test_workbench_index_html_loads_shared_assets_and_five_views(
     tabs = re.findall(r'data-tab\s*=\s*["\']([^"\']+)["\']', html)
     assert tabs == ["studio", "observatory", "network", "adjudication", "lab"]
 
-    # Accessible theme toggle
-    assert 'id="theme-toggle"' in html
-    assert 'data-theme-toggle="1"' in html
-    assert "theme" in html.lower()
+    # Dedicated dark-mode-only Workbench (no theme switcher, keeps lang toggle)
+    assert 'id="theme-toggle"' not in html
+    assert 'id="lang-toggle"' in html
 
     # Zero external URLs
     assert "http://" not in html.lower()
@@ -129,8 +128,8 @@ def test_workbench_styles_css_tokens_and_dark_safety(tmp_path: Path) -> None:
     assert "no-store" in resp.headers.get("cache-control", "").lower()
 
     css = resp.text
-    assert "--bg: #FAF9F6" in css
-    assert ':root:not([data-theme="dark"])' in css
+    assert "color-scheme: dark" in css
+    assert "--bg: #141210" in css
     assert "http://" not in css.lower()
     assert "https://" not in css.lower()
     assert "@import" not in css.lower()
@@ -168,7 +167,7 @@ def test_workbench_app_js_non_regression_and_syntax(tmp_path: Path) -> None:
 
     # Shared chart suite & v0.4.0 endpoints wired
     for symbol in (
-        "AgoraCharts.initThemeToggle",
+        "AgoraCharts.applyTheme",
         "AgoraCharts.renderTrajectoryChart",
         "AgoraCharts.renderDiscourseNetwork",
         "AgoraCharts.renderAblationChart",
@@ -299,6 +298,37 @@ def test_workbench_ledger_flags_and_export_menu_polish(
     assert proc.returncode == 0, proc.stderr
 
 
+def test_workbench_five_view_editorial_hierarchy_and_studio_controls(
+    tmp_path: Path,
+) -> None:
+    """Guard Studio ledger controls, Views 2-5 layouts, and 400 serif weight."""
+    app = _make_app(tmp_path)
+    client = TestClient(app)
+    html = client.get("/").text
+    js = client.get("/static/app.js").text
+    css = client.get("/static/styles.css").text
+
+    for elem_id in (
+        'id="ledger-filter-bar"',
+        'id="ledger-search"',
+        'id="setup-corpus-pill"',
+        'id="run-fetched-notice"',
+        'id="custom-bundle-status"',
+        'id="preview-source-chip"',
+        'id="roster-count-badge"',
+        'id="adj-filter-bar"',
+        'id="adj-draft-badge"',
+    ):
+        assert elem_id in html
+
+    assert "ledger-id-btn" in js
+    assert "bnd_name_municipal_ai_governance" in js
+    assert "observatory-evidence-grid" in css
+    assert "lab-control-bar" in css
+    panel_title_block = css.split(".panel-title {", 1)[1].split("}", 1)[0]
+    assert "font-weight: 400" in panel_title_block
+
+
 # ---------------------------------------------------------------------------
 # 2. FastAPI TestClient integration flow
 # ---------------------------------------------------------------------------
@@ -427,25 +457,7 @@ def test_playwright_workbench_navigation_theme_and_responsive_audit(
 
                     page.goto(f"{base_url}/", wait_until="networkidle")
 
-                    # Light mode overflow check
-                    overflow_light = page.evaluate(
-                        "document.documentElement.scrollWidth "
-                        "<= window.innerWidth + 1"
-                    )
-                    assert overflow_light, (
-                        f"Light overflow at {width}x{height}"
-                    )
-
-                    # Toggle Light -> Dark
-                    toggle = page.locator("#theme-toggle")
-                    assert toggle.count() == 1
-                    assert (
-                        page.evaluate(
-                            "document.documentElement.getAttribute('data-theme')"
-                        )
-                        == "light"
-                    )
-                    toggle.click()
+                    assert page.locator("#theme-toggle").count() == 0
                     assert (
                         page.evaluate(
                             "document.documentElement.getAttribute('data-theme')"
@@ -467,15 +479,6 @@ def test_playwright_workbench_navigation_theme_and_responsive_audit(
                             "document.documentElement.getAttribute('data-theme')"
                         )
                         == "dark"
-                    )
-
-                    # Toggle Dark -> Light
-                    page.locator("#theme-toggle").click()
-                    assert (
-                        page.evaluate(
-                            "document.documentElement.getAttribute('data-theme')"
-                        )
-                        == "light"
                     )
 
                     # Desktop tab switching across all 5 views
@@ -749,32 +752,24 @@ def test_playwright_workbench_mobile_no_overflow_long_tokens(
                     "adjudication",
                     "lab",
                 )
-                for theme in ("light", "dark"):
-                    current_theme = page.evaluate(
+                assert (
+                    page.evaluate(
                         "document.documentElement.getAttribute('data-theme')"
                     )
-                    if current_theme != theme:
-                        page.locator("#theme-toggle").click()
-                        assert (
-                            page.evaluate(
-                                "document.documentElement"
-                                ".getAttribute('data-theme')"
-                            )
-                            == theme
-                        )
-
-                    for tab in tabs:
-                        page.locator(f'[data-tab="{tab}"]').click()
-                        page.wait_for_timeout(80)
-                        dims = page.evaluate(
-                            "({sw: document.documentElement.scrollWidth,"
-                            " iw: window.innerWidth})"
-                        )
-                        assert dims["sw"] <= dims["iw"] + 1, (
-                            f"Mobile overflow in {theme} theme on tab={tab}: "
-                            f"scrollWidth={dims['sw']} > innerWidth="
-                            f"{dims['iw']}"
-                        )
+                    == "dark"
+                )
+                for tab in tabs:
+                    page.locator(f'[data-tab="{tab}"]').click()
+                    page.wait_for_timeout(80)
+                    dims = page.evaluate(
+                        "({sw: document.documentElement.scrollWidth,"
+                        " iw: window.innerWidth})"
+                    )
+                    assert dims["sw"] <= dims["iw"] + 1, (
+                        f"Mobile overflow in dark theme on tab={tab}: "
+                        f"scrollWidth={dims['sw']} > innerWidth="
+                        f"{dims['iw']}"
+                    )
 
                 assert console_errors == [], console_errors
                 assert page_errors == [], page_errors

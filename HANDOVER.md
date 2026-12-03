@@ -1,22 +1,25 @@
 # AgoraIQ — Project Handoff Document (`v0.5.3`)
 
-- **Last Updated**: `2026-12-02T17:30:10-06:00`
+- **Last Updated**: `2026-12-02T19:17:15-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` at `6adca01` (synced with `origin/main`)
+- **Branch / HEAD**: `main` (Dark-Mode-Only 5-view Workbench editorial redesign & `/ui-polish-pass` committed)
 - **Latest Release**: [`v0.5.3`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.3)
-- **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `486 passed, 20 skipped` with **93.17%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
+- **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `487 passed, 20 skipped` with **93.17%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
 
 ## 0. Active Workstream — Next-Session Pickup
 
-**Workbench UI/UX Redesign (In Progress — First Pass Pushed in `6adca01`, More Work Needed)**
+**Workbench Dark-Mode-Only 5-View Editorial Redesign & `/ui-polish-pass` (Completed — Ready for Release Prep)**
 
-- **Just shipped (`6adca01`)**:
-  - **Self-hosted 2-font offline typography**: 5 SIL OFL 1.1 `.woff2` files in `src/agoraiq/web/static/fonts/` (`Instrument Serif` 400 regular/italic for display titles + `Inter Tight` 400/600/700 for UI & tabular data), served via allowlisted `/static/fonts/{filename}` in `src/agoraiq/web/api.py` and loaded via `@font-face` in `src/agoraiq/web/static/styles.css` (`tokens.css` stays 100% `url()`-free for standalone `report_html.py` exports).
-  - **Studio & Runner A+C Hybrid layout** (informed by Mobbin Craft / Coda / Clay / Adaline / LangChain): always-visible 3-card Source Bundle Templates shelf at top (with custom bundle & local API key form collapsed beneath it) + 60/40 split Provenance Ledger (clickable single-line 6-column rows) & sticky Selected Run Inspector (`Cohen's κ`, `ΔPol.`, Inspect / Network / Adjudicate / Export actions, and IRB warnings).
+- **Completed in this session (`src/agoraiq/web/static/{index.html,styles.css,app.js}`, `tests/`)**:
+  - **Dedicated Warm Obsidian Dark-Mode-Only Workbench + `/ui-polish-pass`**:
+    - Switched Workbench exclusively to Warm Obsidian dark mode (`<html lang="en" data-theme="dark">`, `color-scheme: dark`, `--bg: #141210`, `--surface: #1B1816`, `--surface-elev: #23201D`, recessed `--well-bg: #171513`, `#F7F5F0` alabaster ink, `lockDarkTheme()` on boot) and removed `#theme-toggle` from the Workbench sidebar (while preserving `tokens.css` / `charts.js` light+dark support for standalone `report_html.py` HTML exports).
+    - Applied the 7-pass `/ui-polish-pass`: generous `32px 40px 64px` canvas breathing room (`24px` section gaps, concentric `12px` card radii with subtle inner top highlight), flush top/bottom hairlines across `.eval-kpis`, `.inspector-metrics`, `.bundle-shelf`, and `.run-inspector-kpis` (zero nested 4-sided boxes), `padding-right: 28px; text-overflow: ellipsis` on `<select>` controls, distinct `Linked Edges` / `关联边` sublabel in `#agent-inspector`, teal accent active `.agent-card`, `text-wrap: balance/pretty`, and symmetric `Refresh | 中文` sidebar footer controls.
+  - **Views 2–5 Editorial Alignment (Priority 2)** & **Studio UX Polish (Priority 1)**:
+    - Non-faux-bold `Instrument Serif` (`font-weight: 400`), preserved lowercase Greek `κ` / `α`, View 2 compact 2-tier Parameter Deck + 60/40 `observatory-evidence-grid`, View 3 sticky hairline `#agent-inspector` + semantic `.stance-pill` roster, View 4 `#adj-filter-bar` + `#adj-draft-badge` + manuscript `.adj-card`, View 5 `.lab-control-bar` + F1 mini-bars + 6-column non-overflowing ablation table, and Studio `#ledger-filter-bar` + `#ledger-search` + stacked `.lineage-badge` + localized EN/ZH starter bundles + full-width `Study setup` with `#setup-corpus-pill`.
+    - Verified across `12/12` dark-only `shoot.mjs` desktop (`1440×900`) & mobile (`390×844`) EN/ZH screenshots (`0` console errors, `0` horizontal overflow, `0` contrast/smallText/inputZoom issues) and live `ego-browser` walkthrough on `http://127.0.0.1:8766/`.
 - **What still needs work next**:
-  1. **Continue Studio UX polish**: refine card hierarchy, dark-mode & ZH-CN visual pass, ledger filtering/search, custom bundle creation feedback, and the `Study setup` launch flow.
-  2. **Align the other 4 Workbench views** (`2. Twin-World & Sandbox`, `3. Discourse Network`, `4. IRR Adjudication`, `5. Ablation, Eval & Compare`) with the same 2-font editorial system, visual hierarchy, and interactive polish.
-  3. **Release prep**: once the user approves the complete Workbench redesign, refresh `assets/readme/workbench-proof.png`, sync `README.md` / `README.zh-CN.md`, and cut `v0.5.4` or `v0.6.0`.
+  1. **Operator visual review & commit**: preview locally via `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766`, confirm the 5-view Workbench feel, and commit + push once approved.
+  2. **Release prep (Priority 3)**: once approved, refresh `assets/readme/workbench-proof.png`, sync `README.md` / `README.zh-CN.md`, and cut `v0.5.4` or `v0.6.0`.
 - **Key Guardrails & Local Workflow**:
   - Live local server command: `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766` (serves `/static/*` with `Cache-Control: no-store`).
   - Live browser screenshots on Windows: pipe a `.mjs` script using `taskSpace(...)` into `ego-browser nodejs` (do not use Chrome DevTools remote debugging).

@@ -365,7 +365,7 @@ def test_static_assets_cache_control_no_store(
     assert css_resp.status_code == 200
     assert css_resp.headers.get("cache-control") == "no-store"
     assert "text/css" in css_resp.headers.get("content-type", "")
-    assert "--bg: #FAF9F6" in css_resp.text
+    assert "--bg: #141210" in css_resp.text
 
     js_resp = client.get("/static/app.js")
     assert js_resp.status_code == 200

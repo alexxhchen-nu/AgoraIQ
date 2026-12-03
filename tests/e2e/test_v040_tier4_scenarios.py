@@ -570,57 +570,55 @@ class TestV040ResearchScenarios:
                                 page.on("request", _check_req)
                                 page.goto(url, wait_until="networkidle")
 
-                                # Check Light mode horizontal overflow
-                                no_overflow_light = page.evaluate(
-                                    "() => document.documentElement"
-                                    ".scrollWidth <= window.innerWidth + 1"
-                                )
-                                assert no_overflow_light, (
-                                    f"Horizontal overflow in {label} Light "
-                                    f"{width}x{height}"
-                                )
-
-                                # Toggle to Dark mode and verify data-theme
-                                toggle = page.locator(theme_selector).first
-                                assert toggle.count() >= 1, (
-                                    f"Missing theme toggle in {label}"
-                                )
-                                toggle.click()
-                                theme_after = page.evaluate(
-                                    "() => document.documentElement"
-                                    ".getAttribute('data-theme')"
-                                )
-                                assert theme_after == "dark", (
-                                    f"Expected dark theme in {label}, "
-                                    f"got {theme_after!r}"
-                                )
-
-                                no_overflow_dark = page.evaluate(
-                                    "() => document.documentElement"
-                                    ".scrollWidth <= window.innerWidth + 1"
-                                )
-                                assert no_overflow_dark, (
-                                    f"Horizontal overflow in {label} Dark "
-                                    f"{width}x{height}"
-                                )
-
                                 if is_http:
+                                    theme_now = page.evaluate(
+                                        "() => document.documentElement"
+                                        ".getAttribute('data-theme')"
+                                    )
+                                    assert theme_now == "dark"
+                                    assert (
+                                        page.locator("#theme-toggle").count()
+                                        == 0
+                                    )
+                                    no_overflow_dark = page.evaluate(
+                                        "() => document.documentElement"
+                                        ".scrollWidth <= window.innerWidth + 1"
+                                    )
+                                    assert no_overflow_dark, (
+                                        f"Horizontal overflow in {label} Dark "
+                                        f"{width}x{height}"
+                                    )
                                     page.reload(wait_until="networkidle")
                                     persisted = page.evaluate(
                                         "() => document.documentElement"
                                         ".getAttribute('data-theme')"
                                     )
-                                    assert persisted == "dark", (
-                                        "Dark theme did not persist on reload"
+                                    assert persisted == "dark"
+                                else:
+                                    no_overflow_light = page.evaluate(
+                                        "() => document.documentElement"
+                                        ".scrollWidth <= window.innerWidth + 1"
                                     )
-
-                                # Toggle back to Light
-                                page.locator(theme_selector).first.click()
-                                theme_back = page.evaluate(
-                                    "() => document.documentElement"
-                                    ".getAttribute('data-theme')"
-                                )
-                                assert theme_back == "light"
+                                    assert no_overflow_light
+                                    toggle = page.locator(theme_selector).first
+                                    assert toggle.count() >= 1
+                                    toggle.click()
+                                    theme_after = page.evaluate(
+                                        "() => document.documentElement"
+                                        ".getAttribute('data-theme')"
+                                    )
+                                    assert theme_after == "dark"
+                                    no_overflow_dark = page.evaluate(
+                                        "() => document.documentElement"
+                                        ".scrollWidth <= window.innerWidth + 1"
+                                    )
+                                    assert no_overflow_dark
+                                    page.locator(theme_selector).first.click()
+                                    theme_back = page.evaluate(
+                                        "() => document.documentElement"
+                                        ".getAttribute('data-theme')"
+                                    )
+                                    assert theme_back == "light"
 
                                 # Exercise view tabs on desktop
                                 if width == 1440:

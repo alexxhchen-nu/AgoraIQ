@@ -1215,7 +1215,7 @@ def test_t5_6_restricted_localstorage_and_theme_priority(
         assert errs1 == []
         ctx1.close()
 
-        # 2. Restricted localStorage on live agora serve
+        # 2. Restricted localStorage on live agora serve (dark-only + lang)
         with _live_workbench_server(tmp_path / "ws") as base_url:
             ctx2 = browser.new_context()
             ctx2.add_init_script(block_ls_script)
@@ -1226,15 +1226,12 @@ def test_t5_6_restricted_localstorage_and_theme_priority(
             w0 = p2.evaluate(
                 "document.documentElement.getAttribute('data-theme')"
             )
-            p2.click("#theme-toggle")
-            w1 = p2.evaluate(
-                "document.documentElement.getAttribute('data-theme')"
-            )
-            p2.click("#theme-toggle")
-            w2 = p2.evaluate(
-                "document.documentElement.getAttribute('data-theme')"
-            )
-            assert (w0, w1, w2) == ("light", "dark", "light")
+            p2.click("#lang-toggle")
+            l1 = p2.evaluate("document.documentElement.getAttribute('lang')")
+            p2.click("#lang-toggle")
+            l2 = p2.evaluate("document.documentElement.getAttribute('lang')")
+            assert w0 == "dark"
+            assert (l1, l2) == ("zh-CN", "en")
             assert errs2 == []
             ctx2.close()
 

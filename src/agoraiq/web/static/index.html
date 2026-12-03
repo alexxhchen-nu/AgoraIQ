@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -42,24 +42,16 @@
       <div class="sidebar-footer">
         <div class="sidebar-run-row">
           <span class="tag tag-meta" id="active-run-chip"><span data-i18n="chip_run">Run</span> <strong id="active-run-label">none</strong></span>
-          <button type="button" class="exp-btn" id="refresh-all-btn" data-i18n="btn_refresh">Refresh</button>
         </div>
         <div class="sidebar-controls">
+          <button type="button" class="exp-btn sidebar-action-btn" id="refresh-all-btn" data-i18n="btn_refresh">Refresh</button>
           <button
             type="button"
-            class="theme-toggle-btn"
+            class="exp-btn sidebar-action-btn"
             id="lang-toggle"
             aria-label="Switch language between English and Simplified Chinese"
             aria-pressed="false"
           >中文</button>
-          <button
-            type="button"
-            class="theme-toggle-btn"
-            id="theme-toggle"
-            data-theme-toggle="1"
-            aria-label="Toggle Light and Dark theme"
-            aria-pressed="false"
-          >Dark Mode</button>
         </div>
       </div>
     </aside>
@@ -82,11 +74,11 @@
           </div>
         </div>
         <div id="source-bundles-list" class="bundle-shelf empty-state" data-i18n="empty_bundles">Loading source bundles...</div>
-        <div id="fetched-dir-banner" class="status-line" hidden></div>
+        <div id="fetched-dir-banner" class="fetched-banner" hidden></div>
 
         <details class="setup-disclosure section-gap" id="custom-bundle-disclosure">
           <summary class="setup-summary" data-i18n="title_custom_bundle">Add Custom Bundle or Local API Key</summary>
-          <div class="grid-2 section-gap">
+          <div class="grid-2 section-gap custom-bundle-grid">
             <div>
               <div class="form-grid">
                 <label class="field">
@@ -115,12 +107,13 @@
                   <input id="bundle-source-target" type="text" placeholder="example.org/hearing.pdf or search query" />
                 </label>
               </div>
-              <div class="actions-row" style="margin-top: 10px;">
+              <div class="actions-row">
                 <button type="button" class="primary-btn" id="save-bundle-btn" data-i18n="btn_save_bundle">Save Custom Bundle</button>
+                <span class="status-line" id="custom-bundle-status"></span>
               </div>
             </div>
 
-            <div>
+            <div class="secret-panel-col">
               <div class="form-grid">
                 <label class="field">
                   <span data-i18n="lbl_secret_env">Local API Key Name</span>
@@ -131,7 +124,7 @@
                   <input id="secret-env-val" type="password" placeholder="Stored in ~/.agoraiq/secrets.local.json" />
                 </label>
               </div>
-              <div class="actions-row" style="margin-top: 10px;">
+              <div class="actions-row">
                 <button type="button" class="exp-btn" id="save-secret-btn" data-i18n="btn_save_secret">Save Local API Key</button>
                 <span class="status-line" id="secret-status"></span>
               </div>
@@ -142,9 +135,25 @@
 
       <!-- Direction C: Split Provenance Ledger (Left) + Pinned Selected Run Inspector (Right) -->
       <div id="studio-results" class="studio-results studio-split">
-        <div class="card-box">
-          <div class="section-head">
-            <h2 class="panel-title" data-i18n="title_ledger">Provenance ledger</h2>
+        <div class="card-box ledger-card">
+          <div class="section-head ledger-head">
+            <div>
+              <h2 class="panel-title" data-i18n="title_ledger">Provenance ledger</h2>
+            </div>
+            <div class="ledger-controls">
+              <div class="ledger-filter-group" id="ledger-filter-bar" role="group" aria-label="Filter provenance ledger">
+                <button type="button" class="pill-btn active" data-ledger-filter="all" data-i18n="flt_ledger_all">All</button>
+                <button type="button" class="pill-btn" data-ledger-filter="lineage" data-i18n="flt_ledger_lineage">Lineage</button>
+                <button type="button" class="pill-btn" data-ledger-filter="flagged" data-i18n="flt_ledger_flagged">Flagged</button>
+              </div>
+              <input
+                id="ledger-search"
+                class="ledger-search-input"
+                type="search"
+                placeholder="Search runs..."
+                aria-label="Search provenance ledger"
+              />
+            </div>
           </div>
           <div id="runs-table-host" class="empty-state" data-i18n="empty_runs">No runs recorded yet.</div>
         </div>
@@ -164,7 +173,10 @@
       </div>
 
       <details id="studio-setup" class="studio-setup" open>
-        <summary class="panel-title" data-i18n="summary_setup">Study setup</summary>
+        <summary class="studio-setup-summary">
+          <span class="panel-title" data-i18n="summary_setup">Study setup</span>
+          <span class="tag tag-meta" id="setup-corpus-pill">municipal_ai_hearings</span>
+        </summary>
         <div class="grid-2 section-gap">
         <div class="card-box datasets-card">
           <h2 class="panel-title" data-i18n="title_datasets">Datasets</h2>
@@ -174,12 +186,13 @@
 
         <div class="card-box run-card">
           <h2 class="panel-title" data-i18n="title_run_study">Run a study</h2>
-          <div class="form-grid">
+          <div id="run-fetched-notice" class="fetched-banner section-gap" hidden></div>
+          <div class="form-grid section-gap">
             <label class="field field-wide">
               <span data-i18n="lbl_goal">Research Goal</span>
               <input id="run-goal" type="text" value="Workbench pipeline study" />
             </label>
-            <label class="field field-wide">
+            <label class="field field-wide" id="run-dataset-field">
               <span data-i18n="lbl_dataset">Dataset</span>
               <select id="run-dataset"></select>
             </label>
@@ -242,18 +255,23 @@
 
     <!-- View 2: Twin-World Observatory & Live Counterfactual Parameter Sandbox -->
     <section id="tab-observatory" data-panel="observatory" class="panel" role="tabpanel">
-      <div class="card-box">
+      <div class="card-box sandbox-card">
         <div class="section-head">
           <div>
             <h2 class="panel-title" data-i18n="title_param_deck">Twin-World Parameter Deck</h2>
+            <span class="status-line" id="preview-status" data-i18n="status_preview" title="Change any parameter or click Run to compare baseline and intervention worlds.">Ready.</span>
           </div>
-          <label class="toggle-inline">
-            <input type="checkbox" id="sandbox-live-toggle" checked />
-            <span data-i18n="chk_auto_preview">Auto-preview on change</span>
-          </label>
+          <div class="actions-row sandbox-head-actions">
+            <label class="toggle-inline">
+              <input type="checkbox" id="sandbox-live-toggle" checked />
+              <span data-i18n="chk_auto_preview">Auto-preview on change</span>
+            </label>
+            <button type="button" class="exp-btn" id="export-traj-svg-btn" data-i18n="btn_export_traj">Export Trajectory SVG</button>
+            <button type="button" class="primary-btn" id="run-preview-btn" data-i18n="btn_run_preview">Run Twin-World Preview</button>
+          </div>
         </div>
-        <div class="form-grid sandbox-deck">
-          <label class="field field-span-2">
+        <div class="form-grid sandbox-primary-grid">
+          <label class="field">
             <span data-i18n="lbl_dataset">Dataset</span>
             <select id="prev-dataset" class="sandbox-ctrl"></select>
           </label>
@@ -284,6 +302,8 @@
               <option value="norm_broadcast" data-i18n="opt_norm_broadcast">Norm broadcast</option>
             </select>
           </label>
+        </div>
+        <div class="sandbox-tuning-strip">
           <label class="field">
             <span data-i18n="lbl_ticks">Ticks</span>
             <input id="prev-ticks" class="sandbox-ctrl" type="number" min="3" max="100" value="15" />
@@ -305,29 +325,27 @@
             <input id="prev-seed" class="sandbox-ctrl" type="number" value="42" />
           </label>
         </div>
-        <div class="actions-row">
-          <button type="button" class="primary-btn" id="run-preview-btn" data-i18n="btn_run_preview">Run Twin-World Preview</button>
-          <button type="button" class="exp-btn" id="export-traj-svg-btn" data-i18n="btn_export_traj">Export Trajectory SVG</button>
-          <span class="status-line" id="preview-status" data-i18n="status_preview" title="Change any parameter or click Run to compare baseline and intervention worlds.">Ready.</span>
-        </div>
       </div>
 
       <div class="card-box">
-        <h2 class="panel-title" data-i18n="title_trajectory">Twin-World Polarization Trajectory</h2>
+        <div class="section-head">
+          <h2 class="panel-title" data-i18n="title_trajectory">Twin-World Polarization Trajectory</h2>
+          <span class="tag tag-meta" id="preview-source-chip" hidden></span>
+        </div>
         <div class="eval-kpis" id="preview-kpis"></div>
         <div class="chart-host" id="preview-chart">
           <div class="empty-state" data-i18n="empty_trajectory">Run a preview or open a recorded run to view the polarization trajectory.</div>
         </div>
       </div>
 
-      <div class="grid-2">
+      <div class="observatory-evidence-grid">
         <div class="card-box">
           <h2 class="panel-title" data-i18n="title_deliberation">Paired Deliberation Cards</h2>
-          <div id="deliberation-host" class="empty-state" data-i18n="empty_deliberation">Deliberation turns appear here after a simulation runs.</div>
+          <div id="deliberation-host" class="empty-state section-gap" data-i18n="empty_deliberation">Deliberation turns appear here after a simulation runs.</div>
         </div>
-        <div class="card-box">
+        <div class="card-box salience-card">
           <h2 class="panel-title" data-i18n="title_salience">&Delta;Frame Salience</h2>
-          <div id="salience-host" class="empty-state" data-i18n="empty_salience">Frame salience shifts appear here after a simulation runs.</div>
+          <div id="salience-host" class="empty-state section-gap" data-i18n="empty_salience">Frame salience shifts appear here after a simulation runs.</div>
         </div>
       </div>
     </section>
@@ -338,6 +356,7 @@
         <div class="section-head">
           <div>
             <h2 class="panel-title" data-i18n="title_network">Discourse Belief Network &amp; Agent Inspector</h2>
+            <div class="status-line" id="network-status" data-i18n="status_network" title="Select a run to inspect its discourse graph and grounded agent profiles.">Select a run.</div>
           </div>
           <div class="actions-row">
             <label class="field field-inline">
@@ -347,7 +366,6 @@
             <button type="button" class="exp-btn" id="export-network-svg-btn" data-i18n="btn_export_net">Export Network SVG</button>
           </div>
         </div>
-        <div class="status-line" id="network-status" data-i18n="status_network" title="Select a run to inspect its discourse graph and grounded agent profiles.">Select a run.</div>
 
         <div class="network-grid">
           <div class="chart-host" id="network-chart">
@@ -360,36 +378,50 @@
       </div>
 
       <div class="card-box">
-        <h2 class="panel-title" data-i18n="title_roster">Grounded Agent Roster</h2>
+        <div class="section-head">
+          <h2 class="panel-title" data-i18n="title_roster">Grounded Agent Roster</h2>
+          <span class="tag tag-meta" id="roster-count-badge" hidden></span>
+        </div>
         <div id="agent-cards-host" class="agent-roster empty-state" data-i18n="empty_roster">No grounded agents loaded for the active run.</div>
       </div>
     </section>
 
     <!-- View 4: Interactive IRR Adjudication Queue -->
     <section id="tab-adjudication" data-panel="adjudication" class="panel" role="tabpanel">
-      <div class="card-box">
+      <div class="card-box adj-deck-card">
         <div class="section-head">
           <div>
             <h2 class="panel-title" data-i18n="title_adjudication">IRR Adjudication Queue &amp; Immutable Re-Simulation</h2>
+            <div class="status-line" id="adj-status" data-i18n="status_adj" title="Pick a run to compare Coder A and Coder B labels and resolve disagreements.">Select a run.</div>
           </div>
           <div class="actions-row">
+            <span id="adj-lineage-info"></span>
             <label class="field field-inline">
               <span data-i18n="lbl_run">Run</span>
               <select id="adj-run-select"></select>
             </label>
-            <span id="adj-lineage-info"></span>
           </div>
         </div>
 
         <div class="eval-kpis" id="adj-kpis"></div>
 
         <div class="adj-toolbar">
+          <div class="adj-filter-group" id="adj-filter-bar" role="group" aria-label="Filter adjudication queue">
+            <button type="button" class="pill-btn active" data-adj-filter="all" data-i18n="flt_adj_all">All</button>
+            <button type="button" class="pill-btn" data-adj-filter="disagreement" data-i18n="flt_adj_disagreements">Disagreements</button>
+            <button type="button" class="pill-btn" data-adj-filter="pending" data-i18n="flt_adj_pending">Pending</button>
+            <button type="button" class="pill-btn" data-adj-filter="saved" data-i18n="flt_adj_saved">Saved</button>
+          </div>
           <div class="actions-row">
+            <span class="tag tag-meta" id="adj-draft-badge" hidden></span>
             <button type="button" class="primary-btn" id="save-adj-btn" data-i18n="btn_save_adj">Save Adjudications</button>
           </div>
+        </div>
+
+        <div class="resim-strip">
           <div class="actions-row resim-overrides">
             <button type="button" class="exp-btn" id="resim-run-btn" title="Writes a new immutable child run" data-i18n="btn_resim">Re-compile &amp; Re-simulate</button>
-            <span class="status-line" data-i18n="hint_child_run">Writes a new child run.</span>
+            <span class="status-line resim-hint" data-i18n="hint_child_run">Writes a new child run.</span>
             <label class="field field-inline">
               <span data-i18n="lbl_resim_dyn">Re-sim Dynamics</span>
               <select id="resim-dynamics">
@@ -421,10 +453,8 @@
               </select>
             </label>
           </div>
+          <div class="status-line" id="resim-status"></div>
         </div>
-
-        <div class="status-line" id="adj-status" data-i18n="status_adj" title="Pick a run to compare Coder A and Coder B labels and resolve disagreements.">Select a run.</div>
-        <div class="status-line" id="resim-status"></div>
       </div>
 
       <div id="adj-queue-host" class="adj-queue">
@@ -434,39 +464,43 @@
 
     <!-- View 5: Ablation, Eval & Compare Lab -->
     <section id="tab-lab" data-panel="lab" class="panel" role="tabpanel">
-      <div class="grid-2">
-        <div class="card-box">
-          <h2 class="panel-title" data-i18n="title_eval">Coding Evaluation Harness</h2>
-          <div class="form-grid">
-            <label class="field field-wide">
+      <div class="lab-primary-grid">
+        <div class="card-box lab-card">
+          <div class="section-head">
+            <div>
+              <h2 class="panel-title" data-i18n="title_eval">Coding Evaluation Harness</h2>
+              <span class="status-line" id="eval-status" data-i18n="status_eval" title="Measures Macro/Micro F1, Cohen's kappa, alpha, stance MAE, and span fidelity.">F1 · &kappa; · &alpha; · span fidelity</span>
+            </div>
+          </div>
+          <div class="lab-control-bar">
+            <label class="field lab-grow-field">
               <span data-i18n="lbl_dataset">Dataset</span>
               <select id="eval-dataset"></select>
             </label>
-          </div>
-          <div class="actions-row">
             <button type="button" class="primary-btn" id="run-eval-btn" data-i18n="btn_run_eval">Run Offline Evaluation</button>
-            <span class="status-line" id="eval-status" data-i18n="status_eval" title="Measures Macro/Micro F1, Cohen's kappa, alpha, stance MAE, and span fidelity.">F1 · &kappa; · &alpha; · span fidelity</span>
           </div>
           <div class="eval-kpis section-gap" id="eval-kpis"></div>
           <div id="eval-percode-host" class="section-gap"></div>
         </div>
 
-        <div class="card-box">
-          <h2 class="panel-title" data-i18n="title_ablation">Ablation Study (95% CI &amp; Matrix)</h2>
-          <div class="form-grid">
-            <label class="field field-wide">
+        <div class="card-box lab-card">
+          <div class="section-head">
+            <div>
+              <h2 class="panel-title" data-i18n="title_ablation">Ablation Study (95% CI &amp; Matrix)</h2>
+              <span class="status-line" id="ablation-status" data-i18n="status_ablation" title="Compares grounded and ungrounded agents across seeds and models.">Grounded vs. ungrounded sweep</span>
+            </div>
+            <button type="button" class="exp-btn" id="export-ablation-svg-btn" data-i18n="btn_export_ablation">Export Ablation SVG</button>
+          </div>
+          <div class="lab-control-bar">
+            <label class="field lab-grow-field">
               <span data-i18n="lbl_dataset">Dataset</span>
               <select id="abl-dataset"></select>
             </label>
-            <label class="field">
+            <label class="field lab-compact-field">
               <span data-i18n="lbl_ticks">Ticks</span>
               <input id="abl-ticks" type="number" min="1" max="50" value="10" />
             </label>
-          </div>
-          <div class="actions-row">
             <button type="button" class="primary-btn" id="run-ablation-btn" data-i18n="btn_run_ablation">Run Multi-Seed Ablation</button>
-            <button type="button" class="exp-btn" id="export-ablation-svg-btn" data-i18n="btn_export_ablation">Export Ablation SVG</button>
-            <span class="status-line" id="ablation-status" data-i18n="status_ablation" title="Compares grounded and ungrounded agents across seeds and models.">Grounded vs. ungrounded sweep</span>
           </div>
           <div class="chart-host section-gap" id="ablation-chart">
             <div class="empty-state" data-i18n="empty_ablation">Run an ablation study to view the 95% CI error-bar chart and heatmap.</div>
@@ -476,12 +510,22 @@
       </div>
 
       <div class="grid-2">
-        <div class="card-box">
-          <h2 class="panel-title" data-i18n="title_compare_scenarios">Side-by-Side Scenario Comparison</h2>
-          <div class="form-grid">
-            <label class="field field-wide">
+        <div class="card-box lab-card">
+          <div class="section-head">
+            <div>
+              <h2 class="panel-title" data-i18n="title_compare_scenarios">Side-by-Side Scenario Comparison</h2>
+              <span class="status-line" id="compare-status" data-i18n="status_compare_scenarios" title="Compare dynamics and intervention branches side by side.">Ready.</span>
+            </div>
+            <button type="button" class="primary-btn" id="run-compare-btn" data-i18n="btn_compare_scenarios">Compare Scenarios</button>
+          </div>
+          <div class="form-grid lab-compare-grid">
+            <label class="field">
               <span data-i18n="lbl_dataset">Dataset</span>
               <select id="cmp-dataset"></select>
+            </label>
+            <label class="field">
+              <span data-i18n="lbl_ticks">Ticks</span>
+              <input id="cmp-ticks" type="number" min="1" max="50" value="12" />
             </label>
             <label class="field">
               <span data-i18n="lbl_left_dyn">Left Dynamics</span>
@@ -501,33 +545,27 @@
                 <option value="backfire_polarization" data-i18n="opt_backfire_polarization">Backfire</option>
               </select>
             </label>
-            <label class="field">
-              <span data-i18n="lbl_ticks">Ticks</span>
-              <input id="cmp-ticks" type="number" min="1" max="50" value="12" />
-            </label>
           </div>
-          <div class="actions-row">
-            <button type="button" class="primary-btn" id="run-compare-btn" data-i18n="btn_compare_scenarios">Compare Scenarios</button>
-            <span class="status-line" id="compare-status" data-i18n="status_compare_scenarios" title="Compare dynamics and intervention branches side by side.">Ready.</span>
-          </div>
-          <div id="compare-output" class="section-gap"></div>
+          <div id="compare-output" class="eval-kpis section-gap"></div>
         </div>
 
-        <div class="card-box">
-          <h2 class="panel-title" data-i18n="title_compare_runs">Run-vs-Run / Parent-vs-Child Comparison</h2>
-          <div class="form-grid">
-            <label class="field field-wide">
+        <div class="card-box lab-card">
+          <div class="section-head">
+            <div>
+              <h2 class="panel-title" data-i18n="title_compare_runs">Run-vs-Run / Parent-vs-Child Comparison</h2>
+              <span class="status-line" id="compare-runs-status" data-i18n="status_compare_runs" title="Select two recorded runs to compare outcomes and provenance lineage.">Pick two runs.</span>
+            </div>
+            <button type="button" class="primary-btn" id="run-compare-runs-btn" data-i18n="btn_compare_runs">Compare Stored Runs</button>
+          </div>
+          <div class="form-grid lab-compare-grid">
+            <label class="field">
               <span data-i18n="lbl_run_a">Run A (e.g., Parent)</span>
               <select id="cmp-run-a"></select>
             </label>
-            <label class="field field-wide">
+            <label class="field">
               <span data-i18n="lbl_run_b">Run B (e.g., Adjudicated Child)</span>
               <select id="cmp-run-b"></select>
             </label>
-          </div>
-          <div class="actions-row">
-            <button type="button" class="primary-btn" id="run-compare-runs-btn" data-i18n="btn_compare_runs">Compare Stored Runs</button>
-            <span class="status-line" id="compare-runs-status" data-i18n="status_compare_runs" title="Select two recorded runs to compare outcomes and provenance lineage.">Pick two runs.</span>
           </div>
           <div id="compare-runs-output" class="section-gap"></div>
         </div>

@@ -649,3 +649,32 @@
   - Applied the user-selected Mobbin-informed A+C Hybrid Studio layout in `src/agoraiq/web/static/{index.html,styles.css,app.js}`: always-visible 3-card Source Bundle Templates shelf at top (with custom bundle & local API key form collapsed beneath it) and 60/40 split Provenance Ledger (clickable 6-column single-line rows) + sticky Selected Run Inspector (KPI cards, Inspect/Network/Adjudicate/Export actions, and IRB warnings panel).
   - Updated `tests/test_v040_workbench.py` to enforce strict `/static/fonts/[a-z0-9-]+\.woff2` allowlist validation and 200/404 font route checks.
 - **Verification**: `ruff check src tests` 0 warnings, `node --check` 0 errors, `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` = `486 passed, 20 skipped` (`93.17%` coverage), live `ego-browser` visual & click-to-inspect verification passed with 0 horizontal overflow.
+
+---
+
+## 2026-12-02 — Workbench Views 2–5 Editorial Alignment & Studio UX Polish Pass
+
+- **Status**: `COMPLETED` (verified locally across all 5 views; awaiting operator preview before commit/release)
+- **Deliverables**:
+  - **Views 2–5 Editorial Alignment (`index.html`, `styles.css`, `app.js`)**:
+    - Removed `.main-canvas .panel-title` specificity override and eliminated synthetic `font-weight: 700` faux-bolding on `Instrument Serif` (`400`-only `.woff2`); preserved lowercase Greek `κ` / `α` across KPI cards and numeric table headers.
+    - Redesigned View 2 (`Twin-World & Sandbox`) with a compact 2-tier Parameter Deck, semantic teal/terracotta `ΔPolarization` highlights, `#preview-source-chip`, and a 60/40 `observatory-evidence-grid` (`Paired Deliberation Cards` + sticky `ΔFrame Salience`).
+    - Upgraded View 3 (`Discourse Network`) with a sticky hairline-divided `#agent-inspector` (`23px` `Instrument Serif`, 2×2 metric grid, `Persona`/`Doc` chips, italic serif quotes) and `#roster-count-badge` + semantic `.stance-pill` roster cards.
+    - Upgraded View 4 (`IRR Adjudication`) with `#adj-filter-bar` (`All`, `Disagreements`, `Pending`, `Saved`), `#adj-draft-badge`, inline `.resim-strip`, and manuscript-style `.adj-card` (`16.5px` `Instrument Serif` context + 1px-divided `CODER A | CODER B` grid).
+    - Upgraded View 5 (`Ablation, Eval & Compare`) with `.lab-control-bar`, F1 mini-progress bars in `#eval-percode-host`, semantic delta tones, and non-overflowing 6-column ablation summary rows.
+  - **Studio & Runner UX Polish (`index.html`, `styles.css`, `app.js`)**:
+    - Refined `.bundle-shelf` to flush top/bottom hairlines with localized EN/ZH starter bundle titles/descriptions, active snapshot state, inline `#custom-bundle-status`, and `#fetched-dir-banner` quick-open action.
+    - Added `#ledger-filter-bar` (`All`, `Lineage`, `Flagged`) + `#ledger-search`, stacked `.lineage-badge` beneath `button.ledger-id-btn` (fitting all 6 ledger columns with zero horizontal clipping), fixed vertical `WARN` wrapping on `.flag-chip`, converted `.run-inspector-kpis` to flush hairlines, and made `Study setup` full-width with live `#setup-corpus-pill` and `#run-fetched-notice`.
+    - Added `test_workbench_five_view_editorial_hierarchy_and_studio_controls` in `tests/test_v040_workbench.py` while keeping 1:1 `I18N_EN`/`I18N_ZH` parity, zero `innerHTML`, and zero external URLs.
+- **Verification**: `ruff check src tests` 0 warnings, `node --check` 0 errors, `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` = `487 passed, 20 skipped` (`93.17%` coverage), and `20/20` headless Chromium desktop (`1440×900`) & mobile (`390×844`) Light/Dark/EN/ZH visual audits passed with `0` console errors, `0` horizontal overflow, and `0` contrast/smallText/inputZoom issues.
+
+---
+
+## 2026-12-02 — Dedicated Dark-Mode-Only Workbench & `/ui-polish-pass`
+
+- **Status**: `COMPLETED` (verified locally across all 5 views + full test suite; ready for commit & release prep)
+- **Deliverables**:
+  - Locked the Workbench (`index.html`, `styles.css`, `app.js`) exclusively to a calibrated Warm Obsidian dark palette (`--bg: #141210`, `--surface: #1B1816`, `--surface-elev: #23201D`, recessed `--well-bg: #171513`, `#F7F5F0` ink) and removed `#theme-toggle`, while preserving `tokens.css` & `charts.js` light/dark support for standalone `report_html.py` HTML exports.
+  - Executed the 7-step `/ui-polish-pass`: concentric `12px` card radii with subtle inner top highlight, recessed dark wells for inputs/charts/manuscript quotes, flush top/bottom hairlines across `.eval-kpis` & `.inspector-metrics` (eliminating nested 4-sided boxes), `padding-right: 28px; text-overflow: ellipsis` on `<select>` dropdowns, distinct `Linked Edges` / `关联边` inspector sublabel, teal-accented active `.agent-card`, `text-wrap: balance/pretty`, and symmetric `Refresh | 中文` sidebar footer actions.
+  - Updated Workbench dark-only assertions across `tests/test_v040_workbench.py`, `tests/test_v040_backend.py`, `tests/test_web_api.py`, `tests/e2e/test_v040_tier1_features.py`, `tests/e2e/test_v040_tier4_scenarios.py`, and `tests/e2e/test_v040_tier5_adversarial.py`.
+- **Verification**: `ruff check src tests` 0 warnings, `node --check` 0 errors, `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` = `487 passed, 20 skipped` (`93.17%` coverage), `12/12` dark-only desktop/mobile EN/ZH `shoot.mjs` audits clean (`ISSUES=[]`), and live `ego-browser` preview refreshed on `http://127.0.0.1:8766/`.

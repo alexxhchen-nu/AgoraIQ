@@ -12,13 +12,22 @@
     hasLlmKey: null,
     activeTick: 0,
     adjDrafts: {},
+    adjFilter: "all",
+    lastEval: null,
+    lastAblation: null,
+    lastScenarioCmp: null,
+    lastRunsCmp: null,
     sandboxTimer: null,
     trajHandle: null,
     netHandle: null,
     ablationHandle: null,
     sourceBundles: [],
     configuredSecrets: [],
-    fetchedTargetDir: null
+    fetchedTargetDir: null,
+    activeBundleId: null,
+    rawWorkspace: null,
+    ledgerFilter: "all",
+    ledgerQuery: ""
   };
 
   var DECISION_OPTIONS = [
@@ -173,7 +182,8 @@
     pairs.forEach(function (pair) {
       var card = mkEl("div", "kpi-card");
       card.appendChild(mkEl("div", "k-label", pair[0]));
-      card.appendChild(mkEl("div", "k-val", pair[1]));
+      var valCls = "k-val" + (pair[2] ? " is-" + pair[2] : "");
+      card.appendChild(mkEl("div", valCls, pair[1]));
       host.appendChild(card);
     });
   }
@@ -207,6 +217,7 @@
         sel.value = prev;
       }
     });
+    syncSetupCorpusPill();
   }
 
   function populateRunSelects(runs) {
@@ -312,8 +323,12 @@
     var useRunBtn = mkEl("button", "btn-sm btn-sm-accent", t("btn_load_runner"));
     useRunBtn.type = "button";
     useRunBtn.addEventListener("click", function () {
+      state.fetchedTargetDir = null;
+      state.activeBundleId = null;
       var sel = document.getElementById("run-dataset");
       if (sel) sel.value = ds.dataset_id;
+      renderSourceBundles();
+      syncSetupCorpusPill();
       var st = document.getElementById("run-status");
       if (st) st.textContent = t("status_selected_dataset", { id: ds.dataset_id });
     });
@@ -536,6 +551,72 @@
     if (!was) setup.removeAttribute("open");
   }
 
+  function shortPath(raw) {
+    var s = String(raw || "");
+    if (!s || s.length <= 34) return s;
+    var parts = s.split(/[\\/]+/).filter(Boolean);
+    if (parts.length <= 2) return s;
+    return "\u2026/" + parts.slice(-2).join("/");
+  }
+
+  function hasAnyIrbFlag(flags) {
+    var f = flags || {};
+    return Boolean(
+      f.warn_names ||
+      f.redact_names ||
+      Number(f.ocr_count) > 0 ||
+      Number(f.name_hits) > 0 ||
+      Number(f.quality_flagged) > 0
+    );
+  }
+
+  function syncSetupCorpusPill() {
+    var pill = document.getElementById("setup-corpus-pill");
+    var dsField = document.getElementById("run-dataset-field");
+    var notice = document.getElementById("run-fetched-notice");
+    var dsSel = document.getElementById("run-dataset");
+    if (state.fetchedTargetDir) {
+      if (pill) {
+        pill.textContent = t("pill_fetched_target", { dir: shortPath(state.fetchedTargetDir) });
+        pill.title = state.fetchedTargetDir;
+      }
+      if (dsField) dsField.classList.add("is-overridden");
+      if (dsSel) dsSel.disabled = true;
+      if (notice) {
+        clearEl(notice);
+        notice.hidden = false;
+        var span = mkEl(
+          "span",
+          "",
+          t("notice_using_snapshot", { dir: shortPath(state.fetchedTargetDir) })
+        );
+        span.title = state.fetchedTargetDir;
+        notice.appendChild(span);
+        var switchBtn = mkEl("button", "exp-btn", t("btn_clear_fetched"));
+        switchBtn.type = "button";
+        switchBtn.addEventListener("click", function () {
+          state.fetchedTargetDir = null;
+          state.activeBundleId = null;
+          renderSourceBundles();
+          syncSetupCorpusPill();
+        });
+        notice.appendChild(switchBtn);
+      }
+    } else {
+      var curDs = (dsSel && dsSel.value) || state.selectedDatasetId || "municipal_ai_hearings";
+      if (pill) {
+        pill.textContent = curDs;
+        pill.title = curDs;
+      }
+      if (dsField) dsField.classList.remove("is-overridden");
+      if (dsSel) dsSel.disabled = false;
+      if (notice) {
+        clearEl(notice);
+        notice.hidden = true;
+      }
+    }
+  }
+
   function renderRunInspector(runSummary) {
     var host = document.getElementById("run-inspector-host");
     if (!host) return;
@@ -563,9 +644,13 @@
     k1.appendChild(mkEl("div", "k-val", fmtNum(runSummary.cohens_kappa, 3)));
     kpis.appendChild(k1);
 
+    var dNum = Number(runSummary.delta_polarization);
+    var dTone = Number.isFinite(dNum)
+      ? (dNum < -0.0001 ? " is-pos" : dNum > 0.0001 ? " is-base" : "")
+      : "";
     var k2 = mkEl("div", "kpi-card");
     k2.appendChild(mkEl("div", "k-label", "\u0394Pol."));
-    k2.appendChild(mkEl("div", "k-val", fmtSigned(runSummary.delta_polarization, 4)));
+    k2.appendChild(mkEl("div", "k-val" + dTone, fmtSigned(runSummary.delta_polarization, 4)));
     kpis.appendChild(k2);
     host.appendChild(kpis);
 
@@ -639,25 +724,50 @@
       runs.find(function (r) { return r.run_id === state.activeRunId; }) || runs[0];
     renderRunInspector(selectedSummary);
 
+    var q = String(state.ledgerQuery || "").trim().toLowerCase();
+    var flt = state.ledgerFilter || "all";
+    var filtered = runs.filter(function (r) {
+      if (flt === "lineage" && !r.parent_run_id) return false;
+      if (flt === "flagged" && !hasAnyIrbFlag(r.irb_flags)) return false;
+      if (!q) return true;
+      var hay = [
+        r.run_id,
+        r.parent_run_id || "",
+        r.goal || "",
+        r.topology || "",
+        methodLabel(r.topology),
+        r.status || ""
+      ].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+
+    if (!filtered.length) {
+      host.className = "empty-state";
+      host.textContent = t("empty_ledger_filter");
+      return;
+    }
+
     host.className = "table-wrap";
     var tbl = mkEl("table", "data-table");
     var thead = mkEl("thead");
     var hr = mkEl("tr");
     [
-      t("col_run_lineage"),
-      t("col_goal"),
-      t("col_status"),
-      t("col_flags"),
-      "Cohen's \u03ba",
-      "\u0394Pol."
-    ].forEach(function (h) {
-      hr.appendChild(mkEl("th", "", h));
+      { label: t("col_run_lineage"), cls: "" },
+      { label: t("col_goal"), cls: "" },
+      { label: t("col_status"), cls: "" },
+      { label: t("col_flags"), cls: "" },
+      { label: "Cohen's \u03ba", cls: "num-col", title: "Cohen's \u03ba" },
+      { label: "\u0394Pol.", cls: "num-col", title: t("kpi_delta_pol") }
+    ].forEach(function (col) {
+      var th = mkEl("th", col.cls, col.label);
+      if (col.title) th.title = col.title;
+      hr.appendChild(th);
     });
     thead.appendChild(hr);
     tbl.appendChild(thead);
 
     var tbody = mkEl("tbody");
-    runs.forEach(function (r) {
+    filtered.forEach(function (r) {
       var isSelected = r.run_id === selectedSummary.run_id;
       var tr = mkEl(
         "tr",
@@ -668,19 +778,36 @@
       });
 
       var idTd = mkEl("td", "");
-      idTd.appendChild(mkEl("div", "mono-wrap", r.run_id));
+      var stack = mkEl("div", "ledger-id-stack");
+      var idBtn = mkEl("button", "ledger-id-btn mono-wrap", r.run_id);
+      idBtn.type = "button";
+      idBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        selectRun(r.run_id).catch(function () {});
+      });
+      stack.appendChild(idBtn);
       if (r.parent_run_id) {
-        idTd.appendChild(mkEl("span", "lineage-badge", t("lbl_parent", { id: r.parent_run_id })));
+        stack.appendChild(
+          mkEl("span", "lineage-badge", t("lbl_parent", { id: r.parent_run_id }))
+        );
       }
+      idTd.appendChild(stack);
       tr.appendChild(idTd);
 
       var goalTd = mkEl("td", "ledger-goal-cell", r.goal || "\u2014");
       goalTd.title = r.goal || "";
       tr.appendChild(goalTd);
-      tr.appendChild(mkEl("td", "", r.status));
+
+      var statusTd = mkEl("td", "");
+      var isDone = String(r.status || "").toUpperCase() === "COMPLETED";
+      statusTd.appendChild(
+        mkEl("span", "status-pill" + (isDone ? " is-done" : ""), r.status)
+      );
+      tr.appendChild(statusTd);
+
       tr.appendChild(renderIrbFlagsCell(r.irb_flags));
-      tr.appendChild(mkEl("td", "", fmtNum(r.cohens_kappa, 3)));
-      tr.appendChild(mkEl("td", "", fmtSigned(r.delta_polarization, 4)));
+      tr.appendChild(mkEl("td", "num-col", fmtNum(r.cohens_kappa, 3)));
+      tr.appendChild(mkEl("td", "num-col", fmtSigned(r.delta_polarization, 4)));
       tbody.appendChild(tr);
     });
     tbl.appendChild(tbody);
@@ -691,6 +818,12 @@
    * View 2: Twin-World Observatory & Live Counterfactual Sandbox
    * ------------------------------------------------------------------ */
 
+  function stanceTone(val) {
+    var n = Number(val);
+    if (!Number.isFinite(n) || Math.abs(n) < 0.05) return "is-neu";
+    return n > 0 ? "is-pos" : "is-neg";
+  }
+
   function renderDeliberationCards(sim, tick) {
     var host = document.getElementById("deliberation-host");
     if (!host) return;
@@ -698,14 +831,14 @@
     var delib = sim && sim.deliberation;
     var turns = delib && Array.isArray(delib.turns) ? delib.turns : [];
     if (!turns.length) {
-      host.className = "empty-state";
+      host.className = "empty-state section-gap";
       host.textContent = t("empty_delib_sim");
       return;
     }
 
     var availableTicks = [];
-    turns.forEach(function (t) {
-      if (availableTicks.indexOf(t.tick) === -1) availableTicks.push(t.tick);
+    turns.forEach(function (turn) {
+      if (availableTicks.indexOf(turn.tick) === -1) availableTicks.push(turn.tick);
     });
     availableTicks.sort(function (a, b) { return a - b; });
     var nearest = availableTicks[0];
@@ -718,14 +851,14 @@
       }
     });
 
-    var baseTurns = turns.filter(function (t) {
-      return t.tick === nearest && t.world === "baseline";
+    var baseTurns = turns.filter(function (turn) {
+      return turn.tick === nearest && turn.world === "baseline";
     });
-    var cfTurns = turns.filter(function (t) {
-      return t.tick === nearest && t.world === "counterfactual";
+    var cfTurns = turns.filter(function (turn) {
+      return turn.tick === nearest && turn.world === "counterfactual";
     });
 
-    host.className = "";
+    host.className = "section-gap";
     host.appendChild(
       mkEl(
         "div",
@@ -746,14 +879,19 @@
       items.slice(0, 4).forEach(function (item) {
         var card = mkEl("div", "delib-card " + cls);
         var meta = mkEl("div", "delib-meta");
-        meta.appendChild(mkEl("span", "", item.persona_label || item.agent_id));
-        meta.appendChild(
+        meta.appendChild(mkEl("span", "delib-persona", item.persona_label || item.agent_id));
+        var rightMeta = mkEl("div", "actions-row");
+        rightMeta.appendChild(
           mkEl(
             "span",
-            "",
-            "op " + fmtSigned(item.opinion, 2) + " \u00b7 " + (item.primary_frame || "neutral")
+            "stance-pill " + stanceTone(item.opinion),
+            fmtSigned(item.opinion, 2)
           )
         );
+        rightMeta.appendChild(
+          mkEl("span", "chip", item.primary_frame || "neutral")
+        );
+        meta.appendChild(rightMeta);
         card.appendChild(meta);
         card.appendChild(mkEl("div", "delib-utterance", item.utterance || ""));
         if (item.anchored_quote) {
@@ -776,12 +914,12 @@
     var delib = sim && sim.deliberation;
     var deltas = delib && delib.delta_frame_salience ? delib.delta_frame_salience : null;
     if (!deltas || !Object.keys(deltas).length) {
-      host.className = "empty-state";
+      host.className = "empty-state section-gap";
       host.textContent = t("empty_salience_sim");
       return;
     }
 
-    host.className = "salience-list";
+    host.className = "salience-list section-gap";
     var keys = Object.keys(deltas).sort(function (a, b) {
       return Math.abs(deltas[b]) - Math.abs(deltas[a]);
     });
@@ -792,6 +930,7 @@
 
     keys.forEach(function (codeId) {
       var val = Number(deltas[codeId]) || 0;
+      var signCls = val > 0 ? "is-pos" : val < 0 ? "is-neg" : "";
       var row = mkEl("div", "salience-row");
       row.appendChild(mkEl("span", "salience-label", codeId));
       var track = mkEl("div", "salience-track");
@@ -800,7 +939,9 @@
       fill.style.width = pct + "%";
       track.appendChild(fill);
       row.appendChild(track);
-      row.appendChild(mkEl("span", "salience-val", (val > 0 ? "+" : "") + val));
+      row.appendChild(
+        mkEl("span", "salience-val" + (signCls ? " " + signCls : ""), (val > 0 ? "+" : "") + val)
+      );
       host.appendChild(row);
     });
   }
@@ -826,10 +967,26 @@
       ? String(lastCf.consensus_clusters)
       : "\u2014";
 
+    var dPolNum = Number(sim && sim.delta_polarization);
+    var dPolTone = Number.isFinite(dPolNum)
+      ? (dPolNum < -0.0001 ? "pos" : dPolNum > 0.0001 ? "base" : "")
+      : "";
+
+    var srcChip = document.getElementById("preview-source-chip");
+    if (srcChip) {
+      if (sourceLabel) {
+        srcChip.hidden = false;
+        srcChip.textContent =
+          sourceLabel === "Live Sandbox" ? t("lbl_live_sandbox") : sourceLabel;
+      } else {
+        srcChip.hidden = true;
+      }
+    }
+
     renderKpiCards(document.getElementById("preview-kpis"), [
       [t("kpi_dynamics"), methodLabel(sim.dynamics_model)],
       [t("kpi_strategy"), methodLabel(sim.intervention && sim.intervention.strategy)],
-      [t("kpi_delta_pol"), fmtSigned(sim.delta_polarization, 4)],
+      [t("kpi_delta_pol"), fmtSigned(sim.delta_polarization, 4), dPolTone],
       [t("kpi_delta_mean"), fmtSigned(sim.delta_mean_opinion, 4)],
       [t("kpi_peak_div"), fmtNum(peakDiv, 4)],
       [t("kpi_cf_clusters"), clusters],
@@ -843,9 +1000,9 @@
         activeTick: lastTick,
         showControls: true,
         showExport: true,
-        onTickChange: function (t) {
-          state.activeTick = t;
-          renderDeliberationCards(sim, t);
+        onTickChange: function (nextTick) {
+          state.activeTick = nextTick;
+          renderDeliberationCards(sim, nextTick);
         }
       });
     }
@@ -855,7 +1012,11 @@
 
     var st = document.getElementById("preview-status");
     if (st) {
-      st.textContent = (sourceLabel ? sourceLabel + " \u2014 " : "") + (sim.summary || "Trajectory ready.");
+      var dispSrc =
+        sourceLabel === "Live Sandbox" ? t("lbl_live_sandbox") : sourceLabel;
+      st.textContent =
+        (dispSrc ? dispSrc + " \u00b7 " : "") +
+        (sim.summary || t("status_traj_ready"));
     }
   }
 
@@ -863,7 +1024,7 @@
     var dsEl = document.getElementById("prev-dataset");
     if (!dsEl || !dsEl.value) return;
     var st = document.getElementById("preview-status");
-    if (st) st.textContent = "Simulating twin worlds...";
+    if (st) st.textContent = t("status_simulating");
     try {
       var ticksVal = parseIntOr("prev-ticks", 15);
       var shockVal = parseIntOr("prev-shock-tick", 5);
@@ -927,13 +1088,7 @@
     if (!host) return;
     clearEl(host);
     if (!node || !run) {
-      host.appendChild(
-        mkEl(
-          "div",
-          "empty-state",
-          "Click any Actor or Frame node to inspect grounded parameters and verbatim quotes."
-        )
-      );
+      host.appendChild(mkEl("div", "empty-state", t("empty_inspector")));
       return;
     }
 
@@ -943,7 +1098,11 @@
       mkEl(
         "span",
         "chip " + (node.node_type === "actor" ? "chip-base" : "chip-cf"),
-        node.node_type || "node"
+        node.node_type === "actor"
+          ? t("lbl_node_actor")
+          : node.node_type === "frame"
+            ? t("lbl_node_frame")
+            : node.node_type || "node"
       )
     );
     host.appendChild(head);
@@ -979,14 +1138,16 @@
     host.appendChild(metrics);
 
     if (agent) {
-      host.appendChild(
-        mkEl(
-          "div",
-          "status-line",
-          "Persona: " + agent.persona_label + " (doc: " + agent.source_doc_id + ")"
-        )
+      var metaRow = mkEl("div", "chip-row");
+      metaRow.appendChild(
+        mkEl("span", "chip chip-pos", t("lbl_persona_chip", { name: agent.persona_label }))
       );
+      metaRow.appendChild(
+        mkEl("span", "chip", t("lbl_doc_chip", { doc: agent.source_doc_id }))
+      );
+      host.appendChild(metaRow);
       if (agent.primary_frames && agent.primary_frames.length) {
+        host.appendChild(mkEl("div", "inspector-sublabel", t("lbl_primary_frames")));
         var fRow = mkEl("div", "chip-row");
         agent.primary_frames.forEach(function (f) {
           fRow.appendChild(mkEl("span", "chip chip-cf", f));
@@ -996,10 +1157,11 @@
     }
 
     if (edges.length) {
-      var connRow = mkEl("div", "chip-row section-gap");
+      host.appendChild(mkEl("div", "inspector-sublabel", t("lbl_linked_edges")));
+      var connRow = mkEl("div", "chip-row");
       edges.slice(0, 8).forEach(function (e) {
         var other = e.source === node.node_id ? e.target : e.source;
-        connRow.appendChild(mkEl("span", "chip", other + " (" + e.edge_type + ")"));
+        connRow.appendChild(mkEl("span", "chip", other + " \u00b7 " + e.edge_type));
       });
       host.appendChild(connRow);
     }
@@ -1024,7 +1186,7 @@
       }
     });
 
-    host.appendChild(mkEl("div", "status-line section-gap", t("lbl_quotes")));
+    host.appendChild(mkEl("div", "inspector-sublabel", t("lbl_quotes")));
     if (!quotes.length) {
       host.appendChild(mkEl("div", "empty-state", t("empty_quotes")));
     } else {
@@ -1047,9 +1209,11 @@
     var chartHost = document.getElementById("network-chart");
     var rosterHost = document.getElementById("agent-cards-host");
     var inspHost = document.getElementById("agent-inspector");
+    var countBadge = document.getElementById("roster-count-badge");
 
     if (!run || !run.graph || !(run.graph.nodes || []).length) {
       if (st) st.textContent = t("status_no_graph");
+      if (countBadge) countBadge.hidden = true;
       if (chartHost) {
         clearEl(chartHost);
         chartHost.appendChild(
@@ -1073,13 +1237,18 @@
 
     var nodes = run.graph.nodes || [];
     var edges = run.graph.edges || [];
+    var agents = Array.isArray(run.agents) ? run.agents : [];
     if (st) {
       st.textContent = t("status_network_loaded", {
         run: run.run_id,
         nodes: nodes.length,
         edges: edges.length,
-        agents: (run.agents || []).length
+        agents: agents.length
       });
+    }
+    if (countBadge) {
+      countBadge.hidden = !agents.length;
+      countBadge.textContent = t("badge_agents_count", { count: agents.length });
     }
 
     if (chartHost && window.AgoraCharts && window.AgoraCharts.renderDiscourseNetwork) {
@@ -1093,57 +1262,67 @@
     }
 
     var firstActor = nodes.find(function (n) { return n.node_type === "actor"; }) || nodes[0];
-    renderNodeInspector(firstActor);
 
     if (rosterHost) {
       clearEl(rosterHost);
-      var agents = Array.isArray(run.agents) ? run.agents : [];
       if (!agents.length) {
         rosterHost.className = "agent-roster empty-state";
-        rosterHost.textContent = "No grounded agent profiles persisted for this run.";
-        return;
-      }
-      rosterHost.className = "agent-roster";
-      agents.forEach(function (ag) {
-        var card = mkEl("button", "agent-card");
-        card.type = "button";
-        card.setAttribute("data-agent-id", ag.agent_id);
-        card.appendChild(mkEl("div", "agent-card-name", ag.persona_label || ag.agent_id));
-        card.appendChild(
-          mkEl(
-            "div",
-            "agent-card-meta",
-            "op " +
-              fmtSigned(ag.initial_opinion, 2) +
-              " \u00b7 bc " +
-              fmtNum(ag.bounded_confidence, 2) +
-              " \u00b7 conv " +
-              fmtNum(ag.conviction, 2)
-          )
-        );
-        var selectThisAgent = function () {
-          var actorNodeId = "actor:" + ag.source_doc_id;
-          var matchedNode = nodes.find(function (n) {
-            return n.node_id === actorNodeId || n.label === ag.source_doc_id;
-          });
-          if (state.netHandle && matchedNode) {
-            state.netHandle.setSelectedNode(matchedNode.node_id);
-          }
-          renderNodeInspector(
-            matchedNode || {
-              node_id: actorNodeId,
-              node_type: "actor",
-              label: ag.persona_label || ag.source_doc_id,
-              mean_stance: ag.initial_opinion,
-              degree_centrality: 0,
-              weight: 1
-            }
+        rosterHost.textContent = t("empty_roster");
+      } else {
+        rosterHost.className = "agent-roster";
+        agents.forEach(function (ag) {
+          var card = mkEl("button", "agent-card");
+          card.type = "button";
+          card.setAttribute("data-agent-id", ag.agent_id);
+          var topRow = mkEl("div", "agent-card-top");
+          topRow.appendChild(mkEl("div", "agent-card-name", ag.persona_label || ag.agent_id));
+          topRow.appendChild(
+            mkEl(
+              "span",
+              "stance-pill " + stanceTone(ag.initial_opinion),
+              fmtSigned(ag.initial_opinion, 2)
+            )
           );
-        };
-        card.addEventListener("click", selectThisAgent);
-        rosterHost.appendChild(card);
-      });
+          card.appendChild(topRow);
+          var leadFrame =
+            ag.primary_frames && ag.primary_frames.length ? " \u00b7 " + ag.primary_frames[0] : "";
+          card.appendChild(
+            mkEl(
+              "div",
+              "agent-card-meta",
+              "BC " +
+                fmtNum(ag.bounded_confidence, 2) +
+                " \u00b7 Conv " +
+                fmtNum(ag.conviction, 2) +
+                leadFrame
+            )
+          );
+          var selectThisAgent = function () {
+            var actorNodeId = "actor:" + ag.source_doc_id;
+            var matchedNode = nodes.find(function (n) {
+              return n.node_id === actorNodeId || n.label === ag.source_doc_id;
+            });
+            if (state.netHandle && matchedNode) {
+              state.netHandle.setSelectedNode(matchedNode.node_id);
+            }
+            renderNodeInspector(
+              matchedNode || {
+                node_id: actorNodeId,
+                node_type: "actor",
+                label: ag.persona_label || ag.source_doc_id,
+                mean_stance: ag.initial_opinion,
+                degree_centrality: 0,
+                weight: 1
+              }
+            );
+          };
+          card.addEventListener("click", selectThisAgent);
+          rosterHost.appendChild(card);
+        });
+      }
     }
+
+    renderNodeInspector(firstActor);
   }
 
   /* ------------------------------------------------------------------
@@ -1154,7 +1333,7 @@
     clearEl(container);
     var text = String(fullText || "");
     if (!text) {
-      container.textContent = "(Corpus document text unavailable.)";
+      container.textContent = t("empty_doc_text");
       return;
     }
 
@@ -1258,6 +1437,41 @@
     return items;
   }
 
+  function updateAdjDraftBadge() {
+    var badge = document.getElementById("adj-draft-badge");
+    if (!badge) return;
+    var cards = document.querySelectorAll("#adj-queue-host .adj-card[data-adj-state='draft']");
+    var count = cards ? cards.length : 0;
+    if (count > 0) {
+      badge.hidden = false;
+      badge.textContent = t("badge_unsaved_drafts", { count: count });
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  function applyAdjFilter(mode) {
+    if (mode) state.adjFilter = mode;
+    var activeFilter = state.adjFilter || "all";
+    document.querySelectorAll("#adj-filter-bar [data-adj-filter]").forEach(function (btn) {
+      var match = btn.getAttribute("data-adj-filter") === activeFilter;
+      btn.classList.toggle("active", match);
+    });
+    document.querySelectorAll("#adj-queue-host .adj-card").forEach(function (card) {
+      var isDis = card.getAttribute("data-is-disagreement") === "1";
+      var stVal = card.getAttribute("data-adj-state") || "pending";
+      var show = true;
+      if (activeFilter === "disagreement") {
+        show = isDis;
+      } else if (activeFilter === "pending") {
+        show = stVal === "pending";
+      } else if (activeFilter === "saved") {
+        show = stVal === "saved" || stVal === "draft";
+      }
+      card.hidden = !show;
+    });
+  }
+
   function renderAdjudicationView(run, persistedList) {
     var queueHost = document.getElementById("adj-queue-host");
     var kpiHost = document.getElementById("adj-kpis");
@@ -1276,6 +1490,7 @@
         );
       }
       if (st) st.textContent = t("status_adj");
+      updateAdjDraftBadge();
       return;
     }
 
@@ -1311,8 +1526,8 @@
       ["Cohen's \u03ba", fmtNum(irr.cohens_kappa !== undefined ? irr.cohens_kappa : run.cohens_kappa, 3)],
       [t("kpi_agreement"), irr.percent_agreement !== undefined ? (irr.percent_agreement * 100).toFixed(1) + "%" : "\u2014"],
       [t("kpi_review_items"), String(items.length)],
-      [t("kpi_disagreements"), String(disagreementCount)],
-      [t("kpi_adj_saved"), String(savedItems.length)]
+      [t("kpi_disagreements"), String(disagreementCount), disagreementCount > 0 ? "base" : ""],
+      [t("kpi_adj_saved"), String(savedItems.length), savedItems.length > 0 ? "pos" : ""]
     ]);
 
     if (!queueHost) return;
@@ -1322,6 +1537,7 @@
         mkEl("div", "empty-state", t("empty_adj_run", { run: run.run_id }))
       );
       if (st) st.textContent = t("status_adj_none", { run: run.run_id });
+      updateAdjDraftBadge();
       return;
     }
 
@@ -1341,6 +1557,8 @@
         "adj-card " + (saved ? "is-adjudicated" : item.isDisagreement ? "is-disagreement" : "")
       );
       card.setAttribute("data-adj-key", item.key);
+      card.setAttribute("data-is-disagreement", item.isDisagreement ? "1" : "0");
+      card.setAttribute("data-adj-state", saved ? "saved" : "pending");
 
       var head = mkEl("div", "adj-card-head");
       head.appendChild(mkEl("div", "adj-card-title", item.doc_id + " \u00b7 " + item.code_id));
@@ -1376,20 +1594,24 @@
         { label: t("lbl_coder_b"), ann: item.coder_b }
       ].forEach(function (pair) {
         var box = mkEl("div", "coder-box");
-        box.appendChild(mkEl("div", "coder-box-title", pair.label));
-        if (!pair.ann) {
-          box.appendChild(mkEl("div", "status-line", t("lbl_not_coded", { coder: pair.label })));
-        } else {
-          box.appendChild(
+        var boxHead = mkEl("div", "coder-box-head");
+        boxHead.appendChild(mkEl("div", "coder-box-title", pair.label));
+        if (pair.ann) {
+          boxHead.appendChild(
             mkEl(
               "div",
-              "mono-wrap",
+              "coder-stance-meta",
               t("lbl_stance_conf", {
                 stance: fmtSigned(pair.ann.stance, 2),
                 conf: fmtNum(pair.ann.confidence, 2)
               })
             )
           );
+        }
+        box.appendChild(boxHead);
+        if (!pair.ann) {
+          box.appendChild(mkEl("div", "status-line", t("lbl_not_coded", { coder: pair.label })));
+        } else {
           box.appendChild(mkEl("div", "delib-quote", "\u201c" + (pair.ann.quote || "") + "\u201d"));
           if (pair.ann.rationale) {
             box.appendChild(mkEl("div", "status-line", pair.ann.rationale));
@@ -1399,6 +1621,7 @@
       });
       card.appendChild(codersGrid);
 
+      var resBar = mkEl("div", "adj-resolution-bar");
       var decRow = mkEl("div", "adj-decisions");
       var stanceInput = document.createElement("input");
       stanceInput.type = "number";
@@ -1455,10 +1678,12 @@
           statusChip.textContent = t("badge_draft", { decision: opt.id });
           statusChip.className = "chip chip-cf";
           card.classList.add("is-adjudicated");
+          card.setAttribute("data-adj-state", "draft");
+          updateAdjDraftBadge();
         });
         decRow.appendChild(btn);
       });
-      card.appendChild(decRow);
+      resBar.appendChild(decRow);
 
       stanceInput.addEventListener("change", function () {
         if (state.adjDrafts[item.key]) {
@@ -1478,10 +1703,14 @@
       noteField.appendChild(noteInput);
       inputsGrid.appendChild(stanceField);
       inputsGrid.appendChild(noteField);
-      card.appendChild(inputsGrid);
+      resBar.appendChild(inputsGrid);
+      card.appendChild(resBar);
 
       queueHost.appendChild(card);
     });
+
+    updateAdjDraftBadge();
+    applyAdjFilter();
   }
 
   function updateOcrBadge(source) {
@@ -1539,7 +1768,11 @@
     var verEl = document.getElementById("version-badge");
     if (verEl) verEl.textContent = "v" + health.version;
     var wsEl = document.getElementById("workspace-label");
-    if (wsEl) wsEl.textContent = health.workspace;
+    state.rawWorkspace = health.workspace || "";
+    if (wsEl) {
+      wsEl.textContent = shortPath(health.workspace);
+      wsEl.title = health.workspace || "";
+    }
     var keyEl = document.getElementById("llm-key-label");
     state.hasLlmKey = Boolean(health.has_llm_key);
     if (keyEl) keyEl.textContent = state.hasLlmKey ? t("llm_configured") : t("llm_offline");
@@ -1548,6 +1781,7 @@
     state.datasets = datasets;
     populateDatasetSelects(datasets);
     renderDatasetsTable(datasets);
+    syncSetupCorpusPill();
 
     var runs = await refreshRunsOnly();
     if (runs.length) {
@@ -1585,6 +1819,29 @@
       refreshBtn.addEventListener("click", function () {
         refreshAll().catch(function () {});
       });
+    }
+
+    document.querySelectorAll("#ledger-filter-bar [data-ledger-filter]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.ledgerFilter = btn.getAttribute("data-ledger-filter") || "all";
+        document.querySelectorAll("#ledger-filter-bar [data-ledger-filter]").forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+        renderRunsTable(state.runs);
+      });
+    });
+
+    var ledgerSearchEl = document.getElementById("ledger-search");
+    if (ledgerSearchEl) {
+      ledgerSearchEl.addEventListener("input", function () {
+        state.ledgerQuery = ledgerSearchEl.value || "";
+        renderRunsTable(state.runs);
+      });
+    }
+
+    var runDsSel = document.getElementById("run-dataset");
+    if (runDsSel) {
+      runDsSel.addEventListener("change", syncSetupCorpusPill);
     }
 
     var launchBtn = document.getElementById("launch-run-btn");
@@ -1698,6 +1955,12 @@
       });
     }
 
+    document.querySelectorAll("#adj-filter-bar [data-adj-filter]").forEach(function (fBtn) {
+      fBtn.addEventListener("click", function () {
+        applyAdjFilter(fBtn.getAttribute("data-adj-filter") || "all");
+      });
+    });
+
     var saveAdjBtn = document.getElementById("save-adj-btn");
     if (saveAdjBtn) {
       saveAdjBtn.addEventListener("click", async function () {
@@ -1798,38 +2061,8 @@
               offline: true
             })
           });
-          if (st) st.textContent = "Evaluation persisted (" + rep.num_docs + " docs).";
-          renderKpiCards(document.getElementById("eval-kpis"), [
-            ["Macro F1", fmtNum(rep.macro_f1, 3)],
-            ["Micro F1", fmtNum(rep.micro_f1, 3)],
-            ["Cohen's \u03ba", fmtNum(rep.cohens_kappa, 3)],
-            ["Krippendorff \u03b1", fmtNum(rep.krippendorffs_alpha, 3)],
-            [t("kpi_stance_mae"), fmtNum(rep.stance_mae, 3)],
-            [t("kpi_span_fidelity"), (rep.span_grounding_fidelity * 100).toFixed(1) + "%"]
-          ]);
-
-          var perHost = document.getElementById("eval-percode-host");
-          if (perHost && rep.per_code_f1 && Object.keys(rep.per_code_f1).length) {
-            clearEl(perHost);
-            perHost.className = "table-wrap section-gap";
-            var tbl = mkEl("table", "data-table");
-            var thead = mkEl("thead");
-            var hr = mkEl("tr");
-            [t("col_code_id"), t("col_f1_score")].forEach(function (h) {
-              hr.appendChild(mkEl("th", "", h));
-            });
-            thead.appendChild(hr);
-            tbl.appendChild(thead);
-            var tbody = mkEl("tbody");
-            Object.keys(rep.per_code_f1).forEach(function (cid) {
-              var tr = mkEl("tr");
-              tr.appendChild(mkEl("td", "", cid));
-              tr.appendChild(mkEl("td", "", fmtNum(rep.per_code_f1[cid], 3)));
-              tbody.appendChild(tr);
-            });
-            tbl.appendChild(tbody);
-            perHost.appendChild(tbl);
-          }
+          state.lastEval = rep;
+          renderEvalReport(rep);
         } catch (err) {
           if (st) st.textContent = "Error: " + err.message;
         }
@@ -1855,51 +2088,8 @@
               ticks: parseIntOr("abl-ticks", 10)
             })
           });
-          if (st) st.textContent = "Completed " + abl.total_runs + " ablation runs.";
-
-          var chartHost = document.getElementById("ablation-chart");
-          if (chartHost && window.AgoraCharts && window.AgoraCharts.renderAblationChart) {
-            state.ablationHandle = window.AgoraCharts.renderAblationChart(chartHost, abl, {
-              svgId: "workbench-ablation-svg",
-              showHeatmap: true
-            });
-          }
-
-          var host = document.getElementById("ablation-table-host");
-          if (host) {
-            clearEl(host);
-            host.className = "table-wrap section-gap";
-            var tbl = mkEl("table", "data-table");
-            var thead = mkEl("thead");
-            var hr = mkEl("tr");
-            [
-              t("col_condition"),
-              t("col_grounded"),
-              t("col_topology"),
-              t("kpi_dynamics"),
-              t("col_mean_dpol"),
-              "CI95"
-            ].forEach(
-              function (h) {
-                hr.appendChild(mkEl("th", "", h));
-              }
-            );
-            thead.appendChild(hr);
-            tbl.appendChild(thead);
-            var tbody = mkEl("tbody");
-            (abl.cells || []).forEach(function (c) {
-              var tr = mkEl("tr");
-              tr.appendChild(mkEl("td", "", c.condition_id));
-              tr.appendChild(mkEl("td", "", c.grounded ? t("val_yes") : t("val_no")));
-              tr.appendChild(mkEl("td", "", methodLabel(c.topology)));
-              tr.appendChild(mkEl("td", "", methodLabel(c.dynamics_model)));
-              tr.appendChild(mkEl("td", "", fmtSigned(c.mean_delta_polarization, 4)));
-              tr.appendChild(mkEl("td", "", fmtNum(c.ci95_delta_polarization, 4)));
-              tbody.appendChild(tr);
-            });
-            tbl.appendChild(tbody);
-            host.appendChild(tbl);
-          }
+          state.lastAblation = abl;
+          renderAblationReport(abl);
         } catch (err) {
           if (st) st.textContent = "Error: " + err.message;
         }
@@ -1933,19 +2123,8 @@
               right: { dynamics_model: document.getElementById("cmp-right-dyn").value }
             })
           });
-          if (st) {
-            st.textContent =
-              "\u0394Polarization diff (Right \u2212 Left): " +
-              fmtSigned(cmp.delta_polarization_diff, 4);
-          }
-          var host = document.getElementById("compare-output");
-          renderKpiCards(host, [
-            [t("kpi_left_model"), methodLabel(cmp.left.dynamics_model)],
-            [t("kpi_left_dpol"), fmtSigned(cmp.left.delta_polarization, 4)],
-            [t("kpi_right_model"), methodLabel(cmp.right.dynamics_model)],
-            [t("kpi_right_dpol"), fmtSigned(cmp.right.delta_polarization, 4)],
-            [t("kpi_diff_rl"), fmtSigned(cmp.delta_polarization_diff, 4)]
-          ]);
+          state.lastScenarioCmp = cmp;
+          renderScenarioComparison(cmp);
         } catch (err) {
           if (st) st.textContent = "Error: " + err.message;
         }
@@ -1969,45 +2148,176 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ run_ids: [runA, runB] })
           });
-          if (st) {
-            st.textContent =
-              "Compared " +
-              cmp.runs.length +
-              " runs (\u0394Pol spread: " +
-              fmtNum(cmp.delta_polarization_spread, 4) +
-              ").";
-          }
-          var host = document.getElementById("compare-runs-output");
-          if (host) {
-            clearEl(host);
-            host.className = "table-wrap section-gap";
-            var tbl = mkEl("table", "data-table");
-            var thead = mkEl("thead");
-            var hr = mkEl("tr");
-            [t("col_run_id"), t("col_parent_run"), t("col_topology"), "Cohen's \u03ba", "\u0394Pol."].forEach(
-              function (h) {
-                hr.appendChild(mkEl("th", "", h));
-              }
-            );
-            thead.appendChild(hr);
-            tbl.appendChild(thead);
-            var tbody = mkEl("tbody");
-            (cmp.runs || []).forEach(function (r) {
-              var tr = mkEl("tr");
-              tr.appendChild(mkEl("td", "", r.run_id));
-              tr.appendChild(mkEl("td", "", r.parent_run_id || "\u2014"));
-              tr.appendChild(mkEl("td", "", methodLabel(r.topology)));
-              tr.appendChild(mkEl("td", "", fmtNum(r.cohens_kappa, 3)));
-              tr.appendChild(mkEl("td", "", fmtSigned(r.delta_polarization, 4)));
-              tbody.appendChild(tr);
-            });
-            tbl.appendChild(tbody);
-            host.appendChild(tbl);
-          }
+          state.lastRunsCmp = cmp;
+          renderRunsComparison(cmp);
         } catch (err) {
           if (st) st.textContent = "Error: " + err.message;
         }
       });
+    }
+  }
+
+  function dpolTone(val) {
+    var n = Number(val);
+    if (!Number.isFinite(n)) return "";
+    return n < -0.0001 ? "pos" : n > 0.0001 ? "base" : "";
+  }
+
+  function renderEvalReport(rep) {
+    if (!rep) return;
+    var st = document.getElementById("eval-status");
+    if (st) st.textContent = t("status_eval_done", { count: rep.num_docs });
+    renderKpiCards(document.getElementById("eval-kpis"), [
+      ["Macro F1", fmtNum(rep.macro_f1, 3), Number(rep.macro_f1) >= 0.85 ? "pos" : ""],
+      ["Micro F1", fmtNum(rep.micro_f1, 3), Number(rep.micro_f1) >= 0.85 ? "pos" : ""],
+      ["Cohen's \u03ba", fmtNum(rep.cohens_kappa, 3), Number(rep.cohens_kappa) >= 0.75 ? "pos" : ""],
+      ["Krippendorff \u03b1", fmtNum(rep.krippendorffs_alpha, 3)],
+      [t("kpi_stance_mae"), fmtNum(rep.stance_mae, 3)],
+      [t("kpi_span_fidelity"), (rep.span_grounding_fidelity * 100).toFixed(1) + "%", "pos"]
+    ]);
+
+    var perHost = document.getElementById("eval-percode-host");
+    if (perHost && rep.per_code_f1 && Object.keys(rep.per_code_f1).length) {
+      clearEl(perHost);
+      perHost.className = "table-wrap section-gap";
+      var tbl = mkEl("table", "data-table");
+      var thead = mkEl("thead");
+      var hr = mkEl("tr");
+      hr.appendChild(mkEl("th", "", t("col_code_id")));
+      var scoreTh = mkEl("th", "", t("col_f1_score"));
+      scoreTh.style.textAlign = "right";
+      hr.appendChild(scoreTh);
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+      var tbody = mkEl("tbody");
+      Object.keys(rep.per_code_f1).forEach(function (cid) {
+        var scoreVal = Number(rep.per_code_f1[cid]) || 0;
+        var tr = mkEl("tr");
+        tr.appendChild(mkEl("td", "", cid));
+        var tdScore = mkEl("td", "");
+        var cellWrap = mkEl("div", "f1-score-cell");
+        var miniTrack = mkEl("div", "f1-mini-track");
+        var miniFill = mkEl("div", "f1-mini-fill");
+        miniFill.style.width = Math.max(0, Math.min(100, Math.round(scoreVal * 100))) + "%";
+        miniTrack.appendChild(miniFill);
+        cellWrap.appendChild(miniTrack);
+        cellWrap.appendChild(mkEl("span", "", fmtNum(scoreVal, 3)));
+        tdScore.appendChild(cellWrap);
+        tr.appendChild(tdScore);
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      perHost.appendChild(tbl);
+    }
+  }
+
+  function renderAblationReport(abl) {
+    if (!abl) return;
+    var st = document.getElementById("ablation-status");
+    if (st) st.textContent = t("status_abl_done", { count: abl.total_runs });
+
+    var chartHost = document.getElementById("ablation-chart");
+    if (chartHost && window.AgoraCharts && window.AgoraCharts.renderAblationChart) {
+      state.ablationHandle = window.AgoraCharts.renderAblationChart(chartHost, abl, {
+        svgId: "workbench-ablation-svg",
+        showHeatmap: true
+      });
+    }
+
+    var host = document.getElementById("ablation-table-host");
+    if (host) {
+      clearEl(host);
+      host.className = "table-wrap section-gap";
+      var tbl = mkEl("table", "data-table");
+      var thead = mkEl("thead");
+      var hr = mkEl("tr");
+      [
+        t("col_condition"),
+        t("col_grounded"),
+        t("col_topology"),
+        t("kpi_dynamics"),
+        t("col_mean_dpol"),
+        "CI95"
+      ].forEach(function (h) {
+        hr.appendChild(mkEl("th", "", h));
+      });
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+      var tbody = mkEl("tbody");
+      (abl.cells || []).forEach(function (c) {
+        var tr = mkEl("tr");
+        tr.appendChild(mkEl("td", "", c.condition_id));
+        tr.appendChild(
+          mkEl(
+            "td",
+            "",
+            c.grounded ? t("val_yes") : t("val_no")
+          )
+        );
+        tr.appendChild(mkEl("td", "", methodLabel(c.topology)));
+        tr.appendChild(mkEl("td", "", methodLabel(c.dynamics_model)));
+        tr.appendChild(mkEl("td", "", fmtSigned(c.mean_delta_polarization, 4)));
+        tr.appendChild(mkEl("td", "", fmtNum(c.ci95_delta_polarization, 4)));
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      host.appendChild(tbl);
+    }
+  }
+
+  function renderScenarioComparison(cmp) {
+    if (!cmp) return;
+    var st = document.getElementById("compare-status");
+    if (st) {
+      st.textContent = t("status_cmp_done", {
+        diff: fmtSigned(cmp.delta_polarization_diff, 4)
+      });
+    }
+    var host = document.getElementById("compare-output");
+    renderKpiCards(host, [
+      [t("kpi_left_model"), methodLabel(cmp.left.dynamics_model)],
+      [t("kpi_left_dpol"), fmtSigned(cmp.left.delta_polarization, 4), dpolTone(cmp.left.delta_polarization)],
+      [t("kpi_right_model"), methodLabel(cmp.right.dynamics_model)],
+      [t("kpi_right_dpol"), fmtSigned(cmp.right.delta_polarization, 4), dpolTone(cmp.right.delta_polarization)],
+      [t("kpi_diff_rl"), fmtSigned(cmp.delta_polarization_diff, 4), dpolTone(cmp.delta_polarization_diff)]
+    ]);
+  }
+
+  function renderRunsComparison(cmp) {
+    if (!cmp) return;
+    var st = document.getElementById("compare-runs-status");
+    if (st) {
+      st.textContent = t("status_cmp_runs_done", {
+        count: cmp.runs.length,
+        spread: fmtNum(cmp.delta_polarization_spread, 4)
+      });
+    }
+    var host = document.getElementById("compare-runs-output");
+    if (host) {
+      clearEl(host);
+      host.className = "table-wrap section-gap";
+      var tbl = mkEl("table", "data-table");
+      var thead = mkEl("thead");
+      var hr = mkEl("tr");
+      [t("col_run_id"), t("col_parent_run"), t("col_topology"), "Cohen's \u03ba", "\u0394Pol."].forEach(
+        function (h, idx) {
+          hr.appendChild(mkEl("th", idx >= 3 ? "num-col" : "", h));
+        }
+      );
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+      var tbody = mkEl("tbody");
+      (cmp.runs || []).forEach(function (r) {
+        var tr = mkEl("tr");
+        tr.appendChild(mkEl("td", "", r.run_id));
+        tr.appendChild(mkEl("td", "", r.parent_run_id || "\u2014"));
+        tr.appendChild(mkEl("td", "", methodLabel(r.topology)));
+        tr.appendChild(mkEl("td", "num-col", fmtNum(r.cohens_kappa, 3)));
+        tr.appendChild(mkEl("td", "num-col", fmtSigned(r.delta_polarization, 4)));
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      host.appendChild(tbl);
     }
   }
 
@@ -2243,7 +2553,44 @@
     status_secret_saved: "Configured keys: {keys}",
     btn_clear_fetched: "Use built-in dataset",
     title_selected_run: "Selected run",
-    empty_selected_run: "Click any row in the ledger to inspect metrics and export artifacts."
+    empty_selected_run: "Click any row in the ledger to inspect metrics and export artifacts.",
+    lbl_live_sandbox: "Live Sandbox",
+    status_traj_ready: "Trajectory ready.",
+    status_simulating: "Simulating twin worlds...",
+    lbl_node_actor: "Actor",
+    lbl_node_frame: "Frame",
+    lbl_persona_chip: "Persona: {name}",
+    lbl_doc_chip: "Doc: {doc}",
+    lbl_primary_frames: "Primary Frames",
+    badge_agents_count: "{count} agents",
+    empty_doc_text: "(Corpus document text unavailable.)",
+    badge_unsaved_drafts: "{count} unsaved",
+    flt_adj_all: "All",
+    flt_adj_disagreements: "Disagreements",
+    flt_adj_pending: "Pending",
+    flt_adj_saved: "Saved",
+    status_eval_done: "Evaluation persisted ({count} docs).",
+    status_abl_done: "Completed {count} ablation runs.",
+    status_cmp_done: "\u0394Polarization diff (Right \u2212 Left): {diff}",
+    status_cmp_runs_done: "Compared {count} runs (\u0394Pol spread: {spread}).",
+    flt_ledger_all: "All",
+    flt_ledger_lineage: "Lineage",
+    flt_ledger_flagged: "Flagged",
+    ph_ledger_search: "Search runs...",
+    empty_ledger_filter: "No runs match the current filter or search query.",
+    pill_fetched_target: "Snapshot: {dir}",
+    notice_using_snapshot: "Target folder: {dir}",
+    btn_open_setup: "Open Study Setup",
+    btn_bundle_active: "Snapshot Active",
+    status_bundle_saved: "Saved custom bundle {id}.",
+    status_bundle_fetching: "Fetching {name}...",
+    bnd_name_municipal_ai_governance: "Municipal AI Governance Starter",
+    bnd_desc_municipal_ai_governance: "Zero-key starter pairing OpenAlex municipal AI governance literature with customizable public hearing URLs.",
+    bnd_name_us_federal_hearings: "US Federal Hearings (GovInfo)",
+    bnd_desc_us_federal_hearings: "Congressional hearing summaries via GovInfo API. Works with DEMO_KEY or your own free GOVINFO_API_KEY.",
+    bnd_name_open_literature_starter: "OpenAlex Literature Starter",
+    bnd_desc_open_literature_starter: "Zero-key open scholarly works bundle for codebook background and framing references.",
+    lbl_linked_edges: "Linked Edges"
   };
 
   var I18N_ZH = {
@@ -2478,18 +2825,50 @@
     status_secret_saved: "\u5df2\u914d\u7f6e\u7684 Key\uff1a{keys}",
     btn_clear_fetched: "\u5207\u56de\u5185\u7f6e\u6570\u636e\u96c6",
     title_selected_run: "\u5f53\u524d\u9009\u4e2d\u8fd0\u884c",
-    empty_selected_run: "\u70b9\u51fb\u5de6\u4fa7\u8d26\u672c\u4efb\u610f\u4e00\u884c\uff0c\u5373\u53ef\u67e5\u770b\u6307\u6807\u5e76\u5bfc\u51fa\u4ea7\u7269\u3002"
+    empty_selected_run: "\u70b9\u51fb\u5de6\u4fa7\u8d26\u672c\u4efb\u610f\u4e00\u884c\uff0c\u5373\u53ef\u67e5\u770b\u6307\u6807\u5e76\u5bfc\u51fa\u4ea7\u7269\u3002",
+    lbl_live_sandbox: "\u5b9e\u65f6\u6c99\u76d2",
+    status_traj_ready: "\u8f68\u8ff9\u5df2\u5c31\u7eea\u3002",
+    status_simulating: "\u6b63\u5728\u63a8\u6f14\u5e73\u884c\u4e16\u754c...",
+    lbl_node_actor: "\u53d1\u8a00\u8005",
+    lbl_node_frame: "\u8bdd\u8bed\u6846\u67b6",
+    lbl_persona_chip: "\u89d2\u8272\uff1a{name}",
+    lbl_doc_chip: "\u6587\u6863\uff1a{doc}",
+    lbl_primary_frames: "\u4e3b\u5bfc\u6846\u67b6",
+    badge_agents_count: "{count} \u4e2a\u667a\u80fd\u4f53",
+    empty_doc_text: "\uff08\u6682\u65e0\u8bed\u6599\u6b63\u6587\uff09",
+    badge_unsaved_drafts: "{count} \u6761\u672a\u4fdd\u5b58",
+    flt_adj_all: "\u5168\u90e8",
+    flt_adj_disagreements: "\u4ec5\u770b\u5206\u6b67",
+    flt_adj_pending: "\u5f85\u88c1\u5b9a",
+    flt_adj_saved: "\u5df2\u88c1\u5b9a",
+    status_eval_done: "\u5df2\u5b8c\u6210\u5e76\u4fdd\u5b58\u8bc4\u4f30\uff08{count} \u7bc7\u6587\u6863\uff09\u3002",
+    status_abl_done: "\u5df2\u5b8c\u6210 {count} \u6b21\u6d88\u878d\u8fd0\u884c\u3002",
+    status_cmp_done: "\u0394\u6781\u5316\u5dee\u503c\uff08\u53f3 \u2212 \u5de6\uff09\uff1a{diff}",
+    status_cmp_runs_done: "\u5df2\u5bf9\u6bd4 {count} \u6761\u8fd0\u884c\uff08\u0394\u6781\u5316\u8de8\u5ea6\uff1a{spread}\uff09\u3002",
+    flt_ledger_all: "\u5168\u90e8",
+    flt_ledger_lineage: "\u5b50\u8fd0\u884c",
+    flt_ledger_flagged: "\u542b\u6807\u8bb0",
+    ph_ledger_search: "\u641c\u7d22\u8fd0\u884c...",
+    empty_ledger_filter: "\u6ca1\u6709\u5339\u914d\u5f53\u524d\u7b5b\u9009\u6216\u641c\u7d22\u8bcd\u7684\u8fd0\u884c\u8bb0\u5f55\u3002",
+    pill_fetched_target: "\u5feb\u7167\uff1a{dir}",
+    notice_using_snapshot: "\u76ee\u6807\u76ee\u5f55\uff1a{dir}",
+    btn_open_setup: "\u5c55\u5f00\u7814\u7a76\u914d\u7f6e",
+    btn_bundle_active: "\u5feb\u7167\u5df2\u6fc0\u6d3b",
+    status_bundle_saved: "\u5df2\u4fdd\u5b58\u81ea\u5b9a\u4e49\u6a21\u677f {id}\u3002",
+    status_bundle_fetching: "\u6b63\u5728\u62c9\u53d6 {name}...",
+    bnd_name_municipal_ai_governance: "\u5e02\u653f AI \u6cbb\u7406\u5165\u95e8\u5305",
+    bnd_desc_municipal_ai_governance: "\u514d Key \u5165\u95e8\u8bed\u6599\u5305\uff0c\u7ec4\u5408 OpenAlex \u5e02\u653f AI \u6cbb\u7406\u6587\u732e\u4e0e\u53ef\u5b9a\u5236\u516c\u5f00\u542c\u8bc1\u4f1a\u94fe\u63a5\u3002",
+    bnd_name_us_federal_hearings: "\u7f8e\u56fd\u8054\u90a6\u542c\u8bc1\u4f1a (GovInfo)",
+    bnd_desc_us_federal_hearings: "\u901a\u8fc7 GovInfo \u63a5\u53e3\u62c9\u53d6\u56fd\u4f1a\u542c\u8bc1\u4f1a\u6458\u8981\uff0c\u652f\u6301 DEMO_KEY \u6216\u81ea\u6709\u514d\u8d39 GOVINFO_API_KEY\u3002",
+    bnd_name_open_literature_starter: "OpenAlex \u5f00\u653e\u6587\u732e\u5165\u95e8\u5305",
+    bnd_desc_open_literature_starter: "\u514d Key \u5f00\u653e\u5b66\u672f\u6587\u732e\u5305\uff0c\u7528\u4e8e\u7f16\u7801\u8868\u80cc\u666f\u68b3\u7406\u4e0e\u8bdd\u8bed\u6846\u67b6\u53c2\u7167\u3002",
+    lbl_linked_edges: "\u5173\u8054\u8fb9"
   };
 
-  function syncThemeButtonLabel() {
-    var themeBtn = document.getElementById("theme-toggle");
-    if (!themeBtn) return;
-    var isDark = document.documentElement.getAttribute("data-theme") === "dark";
-    var isZh = document.documentElement.getAttribute("lang") === "zh-CN";
-    if (isZh) {
-      themeBtn.textContent = isDark ? "\u6d45\u8272\u6a21\u5f0f" : "\u6df1\u8272\u6a21\u5f0f";
-    } else {
-      themeBtn.textContent = isDark ? "Light Mode" : "Dark Mode";
+  function lockDarkTheme() {
+    document.documentElement.setAttribute("data-theme", "dark");
+    if (window.AgoraCharts && window.AgoraCharts.applyTheme) {
+      window.AgoraCharts.applyTheme("dark");
     }
   }
 
@@ -2498,18 +2877,41 @@
     if (keyEl && state.hasLlmKey !== null) {
       keyEl.textContent = state.hasLlmKey ? t("llm_configured") : t("llm_offline");
     }
+    var wsEl = document.getElementById("workspace-label");
+    if (wsEl && state.rawWorkspace) {
+      wsEl.textContent = shortPath(state.rawWorkspace);
+      wsEl.title = state.rawWorkspace;
+    }
+    var searchEl = document.getElementById("ledger-search");
+    if (searchEl) {
+      searchEl.placeholder = t("ph_ledger_search");
+      searchEl.setAttribute("aria-label", t("ph_ledger_search"));
+    }
     updateTopbarActiveRun(state.activeRun);
     updateOcrBadge(state.activeRun);
     if (state.datasets.length) {
       populateDatasetSelects(state.datasets);
       renderDatasetsTable(state.datasets);
     }
+    syncSetupCorpusPill();
     populateRunSelects(state.runs);
     renderRunsTable(state.runs);
     renderIrbPanel(state.activeRun);
     renderSourceBundles();
     if (state.lastSim) {
       renderSimulationView(state.lastSim, state.lastSimSource);
+    }
+    if (state.lastEval) {
+      renderEvalReport(state.lastEval);
+    }
+    if (state.lastAblation) {
+      renderAblationReport(state.lastAblation);
+    }
+    if (state.lastScenarioCmp) {
+      renderScenarioComparison(state.lastScenarioCmp);
+    }
+    if (state.lastRunsCmp) {
+      renderRunsComparison(state.lastRunsCmp);
     }
     if (state.activeRun) {
       renderNetworkView(state.activeRun);
@@ -2541,7 +2943,6 @@
       langBtn.textContent = code === "zh" ? "EN" : "\u4e2d\u6587";
       langBtn.setAttribute("aria-pressed", code === "zh" ? "true" : "false");
     }
-    syncThemeButtonLabel();
     rerenderActiveViews();
     try {
       window.localStorage.setItem("agoraiq_lang", code);
@@ -2568,12 +2969,6 @@
         applyLanguage(cur === "zh" ? "en" : "zh");
       });
     }
-    var themeBtn = document.getElementById("theme-toggle");
-    if (themeBtn) {
-      themeBtn.addEventListener("click", function () {
-        window.setTimeout(syncThemeButtonLabel, 0);
-      });
-    }
   }
 
   function renderFetchedDirBanner() {
@@ -2585,16 +2980,38 @@
       return;
     }
     banner.hidden = false;
-    banner.appendChild(
-      mkEl("span", "", t("status_bundle_fetched", { count: state.lastFetchedCount || 0, dir: state.fetchedTargetDir }) + " ")
+    var msg = mkEl(
+      "span",
+      "mono-wrap",
+      t("status_bundle_fetched", {
+        count: state.lastFetchedCount || 0,
+        dir: shortPath(state.fetchedTargetDir)
+      })
     );
+    msg.title = state.fetchedTargetDir;
+    banner.appendChild(msg);
+
+    var actRow = mkEl("div", "actions-row");
+    var openBtn = mkEl("button", "btn-sm btn-sm-accent", t("btn_open_setup"));
+    openBtn.type = "button";
+    openBtn.addEventListener("click", function () {
+      var setup = document.getElementById("studio-setup");
+      if (setup) setup.setAttribute("open", "");
+      var goalEl = document.getElementById("run-goal");
+      if (goalEl) goalEl.focus();
+    });
+    actRow.appendChild(openBtn);
+
     var clr = mkEl("button", "exp-btn", t("btn_clear_fetched"));
     clr.type = "button";
     clr.addEventListener("click", function () {
       state.fetchedTargetDir = null;
-      renderFetchedDirBanner();
+      state.activeBundleId = null;
+      renderSourceBundles();
+      syncSetupCorpusPill();
     });
-    banner.appendChild(clr);
+    actRow.appendChild(clr);
+    banner.appendChild(actRow);
   }
 
   function renderSourceBundles() {
@@ -2614,39 +3031,58 @@
     }
     host.className = "bundle-shelf";
     state.sourceBundles.forEach(function (b) {
-      var card = mkEl("div", "card-box bundle-card");
-      card.appendChild(
+      var isActive = Boolean(state.fetchedTargetDir && state.activeBundleId === b.id);
+      var card = mkEl("div", "bundle-card" + (isActive ? " is-active" : ""));
+      var slug = String(b.id || "").replace(/-/g, "_");
+      var nameKey = "bnd_name_" + slug;
+      var descKey = "bnd_desc_" + slug;
+      var displayTitle = b.builtin && Object.prototype.hasOwnProperty.call(I18N_EN, nameKey)
+        ? t(nameKey)
+        : (b.name || b.id);
+      var displayDesc = b.builtin && Object.prototype.hasOwnProperty.call(I18N_EN, descKey)
+        ? t(descKey)
+        : (b.description || b.id);
+
+      var head = mkEl("div", "bundle-card-head");
+      head.appendChild(mkEl("div", "agent-card-name", displayTitle));
+      head.appendChild(
         mkEl(
-          "div",
-          "agent-card-name",
-          b.name + " (" + (b.builtin ? t("badge_builtin") : t("badge_custom")) + ")"
+          "span",
+          "chip" + (b.builtin ? "" : " chip-cf"),
+          b.builtin ? t("badge_builtin") : t("badge_custom")
         )
       );
-      card.appendChild(
-        mkEl("div", "agent-card-meta", b.description || b.id)
-      );
+      card.appendChild(head);
+      card.appendChild(mkEl("div", "agent-card-meta", displayDesc));
+
       var row = mkEl("div", "actions-row");
-      var fetchBtn = mkEl("button", "primary-btn", t("btn_fetch_bundle"));
+      var fetchBtn = mkEl(
+        "button",
+        isActive ? "primary-btn" : "exp-btn",
+        isActive ? t("btn_bundle_active") : t("btn_fetch_bundle")
+      );
       fetchBtn.type = "button";
       fetchBtn.addEventListener("click", async function () {
         var st = document.getElementById("bundle-status");
         fetchBtn.disabled = true;
-        if (st) st.textContent = "Fetching " + b.name + "...";
+        if (st) st.textContent = t("status_bundle_fetching", { name: displayTitle });
         try {
           var res = await apiJson("/api/sources/fetch", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ bundle_id: b.id })
           });
+          state.activeBundleId = b.id;
           state.fetchedTargetDir = res.target_directory;
           state.lastFetchedCount = (res.files || []).length;
           if (st) {
             st.textContent = t("status_bundle_fetched", {
               count: state.lastFetchedCount,
-              dir: res.target_directory
+              dir: shortPath(res.target_directory)
             });
           }
-          renderFetchedDirBanner();
+          renderSourceBundles();
+          syncSetupCorpusPill();
         } catch (err) {
           if (st) st.textContent = "Error: " + err.message;
         } finally {
@@ -2661,6 +3097,11 @@
           await apiJson("/api/sources/bundles/" + encodeURIComponent(b.id), {
             method: "DELETE"
           });
+          if (state.activeBundleId === b.id) {
+            state.activeBundleId = null;
+            state.fetchedTargetDir = null;
+            syncSetupCorpusPill();
+          }
           await refreshSourceBundles();
         });
         row.appendChild(delBtn);
@@ -2689,10 +3130,14 @@
     if (saveBundleBtn) {
       saveBundleBtn.addEventListener("click", async function () {
         var st = document.getElementById("bundle-status");
-        var idVal = (document.getElementById("bundle-id").value || "").trim();
-        var nameVal = (document.getElementById("bundle-name").value || "").trim();
+        var inlineSt = document.getElementById("custom-bundle-status");
+        var idEl = document.getElementById("bundle-id");
+        var nameEl = document.getElementById("bundle-name");
+        var targetEl = document.getElementById("bundle-source-target");
+        var idVal = (idEl.value || "").trim();
+        var nameVal = (nameEl.value || "").trim();
         var typeVal = document.getElementById("bundle-source-type").value;
-        var targetVal = (document.getElementById("bundle-source-target").value || "").trim();
+        var targetVal = (targetEl.value || "").trim();
         var envVal = (document.getElementById("bundle-api-env").value || "").trim();
         var src = {
           type: typeVal,
@@ -2715,10 +3160,17 @@
               sources: [src]
             })
           });
-          if (st) st.textContent = "Saved bundle " + idVal + ".";
+          var okMsg = t("status_bundle_saved", { id: idVal });
+          if (st) st.textContent = okMsg;
+          if (inlineSt) inlineSt.textContent = okMsg;
+          idEl.value = "";
+          nameEl.value = "";
+          targetEl.value = "";
           await refreshSourceBundles();
         } catch (err) {
-          if (st) st.textContent = "Error: " + err.message;
+          var errMsg = "Error: " + err.message;
+          if (st) st.textContent = errMsg;
+          if (inlineSt) inlineSt.textContent = errMsg;
         }
       });
     }
@@ -2750,9 +3202,7 @@
     }
   }
 
-  if (window.AgoraCharts && window.AgoraCharts.initThemeToggle) {
-    window.AgoraCharts.initThemeToggle(document.getElementById("theme-toggle"));
-  }
+  lockDarkTheme();
   initLangToggle();
   bindTabs();
   bindActions();

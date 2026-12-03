@@ -53,7 +53,7 @@ def test_health_and_zero_cdn_static_spa(tmp_path: Path) -> None:
 
     resp_css = client.get("/static/styles.css")
     assert resp_css.status_code == 200
-    assert "--bg: #FAF9F6" in resp_css.text
+    assert "--bg: #141210" in resp_css.text
     for pat in _EXTERNAL_URL_RE:
         assert pat.search(resp_css.text) is None
 

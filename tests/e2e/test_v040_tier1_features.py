@@ -199,7 +199,7 @@ class TestV040SharedAssets:
         assert css_resp.status_code == 200
         assert "text/css" in css_resp.headers.get("content-type", "")
         assert "no-store" in css_resp.headers.get("cache-control", "").lower()
-        assert "--bg: #FAF9F6" in css_resp.text
+        assert "--bg: #141210" in css_resp.text
 
         js_resp = client.get("/static/app.js")
         assert js_resp.status_code == 200

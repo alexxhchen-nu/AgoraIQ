@@ -8,6 +8,17 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M4 14.25V17.25A2.75 2.75 0 0 0 6.75 20H17.25A2.75 2.75 0 0 0 20 17.25V14.25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 4L12 15.6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 10.6L12 15.6L17 10.6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 3.9C10 3.529 10 3.293 10.146 3.146C10.293 3 10.528 3 10.9 3L13.1 3C13.472 3 13.707 3 13.854 3.146C14 3.293 14 3.529 14 3.9L14 8.505C14 8.71 14 8.861 14.03 8.993C14.061 9.125 14.126 9.262 14.215 9.445L17.802 16.867C18.627 18.573 19.075 19.501 18.605 20.25C18.135 21 17.104 21 15.209 21L8.791 21C6.896 21 5.865 21 5.395 20.25C4.925 19.501 5.373 18.573 6.198 16.867L9.785 9.445C9.874 9.262 9.939 9.125 9.97 8.993C10 8.861 10 8.71 10 8.505Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 3L16 3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.583 14L16.417 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-git-compare" viewBox="0 0 24 24"><path d="M18 15.75V9A3 3 0 0 0 15 6H13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 8.25V15A3 3 0 0 0 9 18H11" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.75 6A2.25 2.25 0 1 1 8.25 6A2.25 2.25 0 1 1 3.75 6Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.75 18A2.25 2.25 0 1 1 20.25 18A2.25 2.25 0 1 1 15.75 18Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-graph-hub" viewBox="0 0 24 24"><path d="M9.172 9.172L4 4M14.828 9.172L20 4M14.828 14.828L20 20M9.172 14.828L4 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 12A4 4 0 1 1 16 12A4 4 0 1 1 8 12Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 4A2 2 0 1 1 6 4A2 2 0 1 1 2 4Z" fill="currentColor"/><path d="M18 4A2 2 0 1 1 22 4A2 2 0 1 1 18 4Z" fill="currentColor"/><path d="M18 20A2 2 0 1 1 22 20A2 2 0 1 1 18 20Z" fill="currentColor"/><path d="M2 20A2 2 0 1 1 6 20A2 2 0 1 1 2 20Z" fill="currentColor"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 10.453C6 7.129 6 5.407 7.28 4.692C8.561 3.976 10.027 4.878 12.858 6.621L15.372 8.168C17.943 9.749 19.33 10.603 19.33 12C19.33 13.397 17.943 14.251 15.372 15.832L12.858 17.379C10.027 19.122 8.561 20.024 7.28 19.308C6 18.593 6 16.871 6 13.547Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M19.471 13.05A7.75 7.75 0 1 1 16.195 6.027" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.047 2.72L16.195 6.027L12.889 7.175" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M4 9.4C4 7.171 4 5.757 4.879 4.879C5.757 4 7.171 4 9.4 4L15.605 4C15.975 4 16.242 4 16.462 4.091C16.683 4.183 16.872 4.372 17.133 4.633L19.367 6.867C19.628 7.128 19.817 7.317 19.909 7.538C20 7.758 20 8.025 20 8.395L20 14.6C20 16.829 20 18.243 19.121 19.121C18.243 20 16.829 20 14.6 20L9.4 20C7.171 20 5.757 20 4.879 19.121C4 18.243 4 16.829 4 14.6Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 4V7A1 1 0 0 0 9 8H14A1 1 0 0 0 15 7V4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 20V15A1 1 0 0 1 9 14H15A1 1 0 0 1 16 15V20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 6L12 20M8 20L16 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 6L18 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 13L6 6L9 13M3 13A3 3 0 0 0 9 13Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 13L18 6L21 13M15 13A3 3 0 0 0 21 13Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><defs><mask id="sliders-m0" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36"><rect x="-6" y="-6" width="36" height="36" fill="#fff"/><path d="M13.25 7A2.75 2.75 0 1 1 18.75 7A2.75 2.75 0 1 1 13.25 7Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/><path d="M5.25 17A2.75 2.75 0 1 1 10.75 17A2.75 2.75 0 1 1 5.25 17Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/></mask><mask id="sliders-m1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36"><rect x="-6" y="-6" width="36" height="36" fill="#fff"/><path d="M13.25 7A2.75 2.75 0 1 1 18.75 7A2.75 2.75 0 1 1 13.25 7Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/><path d="M5.25 17A2.75 2.75 0 1 1 10.75 17A2.75 2.75 0 1 1 5.25 17Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/></mask><mask id="sliders-m2" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36"><rect x="-6" y="-6" width="36" height="36" fill="#fff"/><path d="M5.25 17A2.75 2.75 0 1 1 10.75 17A2.75 2.75 0 1 1 5.25 17Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/></mask></defs><g mask="url(#sliders-m0)"><path d="M4 7L20 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></g><g mask="url(#sliders-m1)"><path d="M4 17L20 17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></g><g mask="url(#sliders-m2)"><path d="M13.25 7A2.75 2.75 0 1 1 18.75 7A2.75 2.75 0 1 1 13.25 7Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M5.25 17A2.75 2.75 0 1 1 10.75 17A2.75 2.75 0 1 1 5.25 17Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Workbench Navigation">
       <div class="sidebar-top">
@@ -30,11 +41,11 @@
 
         <nav class="workbench-bar" aria-label="Workbench Views">
           <div class="tabs" role="tablist">
-            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="studio" data-i18n="tab_studio">1. Studio &amp; Runner</button>
-            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="observatory" data-i18n="tab_observatory">2. Twin-World &amp; Sandbox</button>
-            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="network" data-i18n="tab_network">3. Discourse Network</button>
-            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="adjudication" data-i18n="tab_adjudication">4. IRR Adjudication</button>
-            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="lab" data-i18n="tab_lab">5. Ablation, Eval &amp; Compare</button>
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="studio"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="tab_studio">1. Studio &amp; Runner</span></button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="observatory"><svg class="ico" aria-hidden="true"><use href="#i-git-compare"/></svg><span data-i18n="tab_observatory">2. Twin-World &amp; Sandbox</span></button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="network"><svg class="ico" aria-hidden="true"><use href="#i-graph-hub"/></svg><span data-i18n="tab_network">3. Discourse Network</span></button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="adjudication"><svg class="ico" aria-hidden="true"><use href="#i-scale"/></svg><span data-i18n="tab_adjudication">4. IRR Adjudication</span></button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="lab"><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg><span data-i18n="tab_lab">5. Ablation, Eval &amp; Compare</span></button>
           </div>
         </nav>
       </div>
@@ -44,7 +55,7 @@
           <span class="tag tag-meta" id="active-run-chip"><span data-i18n="chip_run">Run</span> <strong id="active-run-label">none</strong></span>
         </div>
         <div class="sidebar-controls">
-          <button type="button" class="exp-btn sidebar-action-btn" id="refresh-all-btn" data-i18n="btn_refresh">Refresh</button>
+          <button type="button" class="exp-btn sidebar-action-btn" id="refresh-all-btn"><svg class="ico" aria-hidden="true"><use href="#i-rotate-cw"/></svg><span data-i18n="btn_refresh">Refresh</span></button>
           <button
             type="button"
             class="exp-btn sidebar-action-btn"
@@ -108,7 +119,7 @@
                 </label>
               </div>
               <div class="actions-row">
-                <button type="button" class="primary-btn" id="save-bundle-btn" data-i18n="btn_save_bundle">Save Custom Bundle</button>
+                <button type="button" class="primary-btn" id="save-bundle-btn"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg><span data-i18n="btn_save_bundle">Save Custom Bundle</span></button>
                 <span class="status-line" id="custom-bundle-status"></span>
               </div>
             </div>
@@ -266,8 +277,8 @@
               <input type="checkbox" id="sandbox-live-toggle" checked />
               <span data-i18n="chk_auto_preview">Auto-preview on change</span>
             </label>
-            <button type="button" class="exp-btn" id="export-traj-svg-btn" data-i18n="btn_export_traj">Export Trajectory SVG</button>
-            <button type="button" class="primary-btn" id="run-preview-btn" data-i18n="btn_run_preview">Run Twin-World Preview</button>
+            <button type="button" class="exp-btn" id="export-traj-svg-btn"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="btn_export_traj">Export Trajectory SVG</span></button>
+            <button type="button" class="primary-btn" id="run-preview-btn"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="btn_run_preview">Run Twin-World Preview</span></button>
           </div>
         </div>
         <div class="form-grid sandbox-primary-grid">
@@ -363,7 +374,7 @@
               <span data-i18n="lbl_run">Run</span>
               <select id="network-run-select"></select>
             </label>
-            <button type="button" class="exp-btn" id="export-network-svg-btn" data-i18n="btn_export_net">Export Network SVG</button>
+            <button type="button" class="exp-btn" id="export-network-svg-btn"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="btn_export_net">Export Network SVG</span></button>
           </div>
         </div>
 
@@ -414,7 +425,7 @@
           </div>
           <div class="actions-row">
             <span class="tag tag-meta" id="adj-draft-badge" hidden></span>
-            <button type="button" class="primary-btn" id="save-adj-btn" data-i18n="btn_save_adj">Save Adjudications</button>
+            <button type="button" class="primary-btn" id="save-adj-btn"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg><span data-i18n="btn_save_adj">Save Adjudications</span></button>
           </div>
         </div>
 
@@ -477,7 +488,7 @@
               <span data-i18n="lbl_dataset">Dataset</span>
               <select id="eval-dataset"></select>
             </label>
-            <button type="button" class="primary-btn" id="run-eval-btn" data-i18n="btn_run_eval">Run Offline Evaluation</button>
+            <button type="button" class="primary-btn" id="run-eval-btn"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="btn_run_eval">Run Offline Evaluation</span></button>
           </div>
           <div class="eval-kpis section-gap" id="eval-kpis"></div>
           <div id="eval-percode-host" class="section-gap"></div>
@@ -489,7 +500,7 @@
               <h2 class="panel-title" data-i18n="title_ablation">Ablation Study (95% CI &amp; Matrix)</h2>
               <span class="status-line" id="ablation-status" data-i18n="status_ablation" title="Compares grounded and ungrounded agents across seeds and models.">Grounded vs. ungrounded sweep</span>
             </div>
-            <button type="button" class="exp-btn" id="export-ablation-svg-btn" data-i18n="btn_export_ablation">Export Ablation SVG</button>
+            <button type="button" class="exp-btn" id="export-ablation-svg-btn"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="btn_export_ablation">Export Ablation SVG</span></button>
           </div>
           <div class="lab-control-bar">
             <label class="field lab-grow-field">
@@ -500,7 +511,7 @@
               <span data-i18n="lbl_ticks">Ticks</span>
               <input id="abl-ticks" type="number" min="1" max="50" value="10" />
             </label>
-            <button type="button" class="primary-btn" id="run-ablation-btn" data-i18n="btn_run_ablation">Run Multi-Seed Ablation</button>
+            <button type="button" class="primary-btn" id="run-ablation-btn"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="btn_run_ablation">Run Multi-Seed Ablation</span></button>
           </div>
           <div class="chart-host section-gap" id="ablation-chart">
             <div class="empty-state" data-i18n="empty_ablation">Run an ablation study to view the 95% CI error-bar chart and heatmap.</div>

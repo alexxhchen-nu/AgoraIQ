@@ -1,6 +1,6 @@
 # AgoraIQ — Project Handoff Document (`v0.6.0`)
 
-- **Last Updated**: `2026-12-02T20:00:10-06:00`
+- **Last Updated**: `2026-12-03T17:04:29-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
 - **Branch / HEAD**: `main` (synced with `origin/main` at `v0.6.0`)
 - **Latest Release**: [`v0.6.0`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.0)
@@ -11,6 +11,7 @@
 **`v0.6.0` Shipped — All Picks 1–4 & Dark-Mode-Only 5-View Editorial Workbench Complete**
 
 - **Completed in this session (`src/agoraiq/web/static/{index.html,styles.css,app.js}`, `tests/`)**:
+  - **Workbench icons (uncommitted-to-release, on `main`)**: Kubai Line inline sprite (9 icons, `currentColor`) on the 5 view tabs, Refresh, Run/Export/Save buttons (`index.html`, `styles.css`). Labels live in inner `<span data-i18n>`; `launch-run-btn` and Compare buttons have no icon yet (`app.js` rewrites `launch-run-btn` text). Source set: `../agoraiq-icon-set/` (Kubai Icons License, source-available; confirm before public release).
   - **Dedicated Warm Obsidian Dark-Mode-Only Workbench + `/ui-polish-pass`**:
     - Switched Workbench exclusively to Warm Obsidian dark mode (`<html lang="en" data-theme="dark">`, `color-scheme: dark`, `--bg: #141210`, `--surface: #1B1816`, `--surface-elev: #23201D`, recessed `--well-bg: #171513`, `#F7F5F0` alabaster ink, `lockDarkTheme()` on boot) and removed `#theme-toggle` from the Workbench sidebar (while preserving `tokens.css` / `charts.js` light+dark support for standalone `report_html.py` HTML exports).
     - Applied the 7-pass `/ui-polish-pass`: generous `32px 40px 64px` canvas breathing room (`24px` section gaps, concentric `12px` card radii with subtle inner top highlight), flush top/bottom hairlines across `.eval-kpis`, `.inspector-metrics`, `.bundle-shelf`, and `.run-inspector-kpis` (zero nested 4-sided boxes), `padding-right: 28px; text-overflow: ellipsis` on `<select>` controls, distinct `Linked Edges` / `关联边` sublabel in `#agent-inspector`, teal accent active `.agent-card`, `text-wrap: balance/pretty`, and symmetric `Refresh | 中文` sidebar footer controls.

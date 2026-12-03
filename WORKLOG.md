@@ -689,3 +689,11 @@
   - Rendered fresh zero-PII `1440×900` Warm Obsidian Dark-Mode `assets/readme/workbench-proof.png` showcasing `AgoraIQ v0.6.0`, the 3-column Source Bundle Templates shelf, 6-column Provenance Ledger with parent/child lineage + active `WARN` flag, and Selected Run Inspector.
   - Synchronized `README.md` and `README.zh-CN.md` 1:1 for `v0.6.0` (Surface B Warm Obsidian Dark-Mode-Only editorial SPA, Source Bundle Templates & BYO local API keys, completed Picks 3 & 4, and updated `487 passed, 20 skipped` / `93.17%` verification metrics).
 - **Verification**: `ruff check src tests` 0 warnings, `node --check` 0 errors, `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` = `487 passed, 20 skipped` (`93.17%` coverage).
+
+## 2026-12-02 — Workbench icons: Kubai Line sprite on tabs and action buttons
+- **Status**: `UNCOMMITTED` (working tree, awaiting review)
+- **Deliverables**:
+  - Inline `<symbol>` sprite (9 icons, `currentColor`, no `xmlns`/`http://`) at the top of `index.html`; icons added to the 5 view tabs, Refresh, 3 Run, 3 Export and 2 Save buttons. Labels moved into inner `<span data-i18n>` so EN/ZH swaps do not remove the icon.
+  - `.ico` / `.icon-sprite` rules appended to `styles.css` (stroke 2, 2.5 on primary buttons and the active tab).
+  - Icon source and mapping: `../agoraiq-icon-set/` (outside the repo; Kubai Icons License, source-available).
+- **Verification**: `ruff` clean, `node --check` 0 errors, `487 passed, 20 skipped`, live screenshots of Studio and Adjudication views (14 icons, 0 broken refs, no horizontal overflow). Coverage gate not re-run.

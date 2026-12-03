@@ -1,14 +1,14 @@
-# AgoraIQ — Project Handoff Document (`v0.5.3`)
+# AgoraIQ — Project Handoff Document (`v0.6.0`)
 
-- **Last Updated**: `2026-12-02T19:17:15-06:00`
+- **Last Updated**: `2026-12-02T20:00:10-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (Dark-Mode-Only 5-view Workbench editorial redesign & `/ui-polish-pass` committed)
-- **Latest Release**: [`v0.5.3`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.5.3)
+- **Branch / HEAD**: `main` (synced with `origin/main` at `v0.6.0`)
+- **Latest Release**: [`v0.6.0`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.0)
 - **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `487 passed, 20 skipped` with **93.17%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
 
 ## 0. Active Workstream — Next-Session Pickup
 
-**Workbench Dark-Mode-Only 5-View Editorial Redesign & `/ui-polish-pass` (Completed — Ready for Release Prep)**
+**`v0.6.0` Shipped — All Picks 1–4 & Dark-Mode-Only 5-View Editorial Workbench Complete**
 
 - **Completed in this session (`src/agoraiq/web/static/{index.html,styles.css,app.js}`, `tests/`)**:
   - **Dedicated Warm Obsidian Dark-Mode-Only Workbench + `/ui-polish-pass`**:
@@ -17,9 +17,8 @@
   - **Views 2–5 Editorial Alignment (Priority 2)** & **Studio UX Polish (Priority 1)**:
     - Non-faux-bold `Instrument Serif` (`font-weight: 400`), preserved lowercase Greek `κ` / `α`, View 2 compact 2-tier Parameter Deck + 60/40 `observatory-evidence-grid`, View 3 sticky hairline `#agent-inspector` + semantic `.stance-pill` roster, View 4 `#adj-filter-bar` + `#adj-draft-badge` + manuscript `.adj-card`, View 5 `.lab-control-bar` + F1 mini-bars + 6-column non-overflowing ablation table, and Studio `#ledger-filter-bar` + `#ledger-search` + stacked `.lineage-badge` + localized EN/ZH starter bundles + full-width `Study setup` with `#setup-corpus-pill`.
     - Verified across `12/12` dark-only `shoot.mjs` desktop (`1440×900`) & mobile (`390×844`) EN/ZH screenshots (`0` console errors, `0` horizontal overflow, `0` contrast/smallText/inputZoom issues) and live `ego-browser` walkthrough on `http://127.0.0.1:8766/`.
-- **What still needs work next**:
-  1. **Operator visual review & commit**: preview locally via `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766`, confirm the 5-view Workbench feel, and commit + push once approved.
-  2. **Release prep (Priority 3)**: once approved, refresh `assets/readme/workbench-proof.png`, sync `README.md` / `README.zh-CN.md`, and cut `v0.5.4` or `v0.6.0`.
+- **What comes next**:
+  1. **Next research/product cycle**: all Picks `1`–`4` and the `v0.6.0` Dark-Mode-Only 5-View Editorial Workbench are complete. Ready to scope the next product or CSS research milestone.
 - **Key Guardrails & Local Workflow**:
   - Live local server command: `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766` (serves `/static/*` with `Cache-Control: no-store`).
   - Live browser screenshots on Windows: pipe a `.mjs` script using `taskSpace(...)` into `ego-browser nodejs` (do not use Chrome DevTools remote debugging).

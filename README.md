@@ -7,7 +7,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
-  <img src="https://img.shields.io/badge/version-v0.5.3-7b2cbf.svg" alt="AgoraIQ v0.5.3">
+  <img src="https://img.shields.io/badge/version-v0.6.0-7b2cbf.svg" alt="AgoraIQ v0.6.0">
   <img src="https://img.shields.io/badge/IRB%20Privacy-zero%20PII%20leak-0ea5e9.svg" alt="IRB Zero PII Leak">
   <a href="https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
   <a href="https://kaggle.com/kernels/welcome?src=https://github.com/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://kaggle.com/static/images/open-in-kaggle.svg" alt="Open In Kaggle"></a>
@@ -29,26 +29,26 @@ https://github.com/user-attachments/assets/f63f29cd-0eef-4adc-adc5-29dd718699e5
 
 ## 🔭 Dual Research Surfaces: Unified Air-Gapped Observatory (`explorer.html`) & 5-View Local Workbench (`agora serve`)
 
-AgoraIQ `v0.5.3` unifies both zero-CDN, zero-Node-build research surfaces under a shared **Waldenburg Monochrome Grotesk design system (`tokens.css`)**, a persistent **Light / Dark theme toggle**, an **EN / 简体中文 bilingual switch** in the workbench, and a shared pure-vanilla-JS **SVG visualization suite (`charts.js`)**:
+AgoraIQ `v0.6.0` unifies both zero-CDN, zero-Node-build research surfaces under shared design tokens (`tokens.css`), self-hosted offline **Instrument Serif & Inter Tight** `.woff2` typography, an **EN / 简体中文 bilingual switch** in the workbench, and a shared pure-vanilla-JS **SVG visualization suite (`charts.js`)**:
 
-1. **Surface A — Air-Gapped Single-File Observatory (`agoraiq_output/explorer.html`)**: Self-contained HTML artifact inlining `tokens.css` & `charts.js` verbatim for peer-review replication packages with 4 interactive tabs:
+1. **Surface A — Air-Gapped Single-File Observatory (`agoraiq_output/explorer.html`)**: Self-contained HTML artifact inlining `tokens.css` & `charts.js` verbatim (with a persistent Light / Dark theme toggle) for peer-review replication packages across 4 interactive tabs:
    - **Twin-World Observatory**: Interactive SVG opinion polarization trajectories with hover crosshair/tooltips, play/pause + scrubbable tick timeline, shock-window shading, dynamics/intervention badges, paired deliberation cards, and $\Delta\text{Frame Salience}$ bars.
    - **Discourse Belief Network & Agent Inspector**: Interactive SVG Actor $\leftrightarrow$ Frame network graph with zoom/pan, node/edge filtering, node inspection, and grounded agent parameters.
    - **IRR Adjudication Queue**: Inspect dual-pass coder disagreements with verbatim character-span highlighting and client-side JSON adjudication export.
    - **Ablation & Evaluation Matrix**: Interactive 95% CI error-bar & topology $\times$ dynamics heatmap charts, coding F1/$\kappa$/$\alpha$ KPIs, and client-side CSV/SVG export.
-2. **Surface B — 5-View Local Research Workbench (`agora serve`)**: Optional `[web]` extra launching a localhost-only (`127.0.0.1:8765`) editorial SPA backed by FastAPI REST APIs:
-   - **Studio & Runner**: Dataset previews, pipeline execution, and Run Ledger with immutable parent/child lineage. IRB cues stay quiet until they matter: FLAGS show **active-only** chips (empty → em dash), export formats collapse under one **Export** control, and name-warning samples expand **per document** when `by_doc` is present.
-   - **Twin-World Observatory & Live Counterfactual Parameter Sandbox**: Real-time parameter deck wired to `/api/simulate/preview` for live Baseline vs. Counterfactual trajectories and $\Delta\text{Polarization}$ updates.
-   - **Discourse Network & Agent Inspector**: Interactive zoom/pan SVG graph with grounded agent inspection and verbatim quote grounding.
-   - **End-to-End IRR Adjudication Loop**: Persistent Coder A vs. Coder B adjudication queue (SQLite `adjudications` table + synced `adjudications.json`) with one-click **"Re-compile & Re-simulate"** creating a linked immutable child run (`parent_run_id`).
-   - **Ablation, Eval & Compare Lab**: Interactive CI error-bar & heatmap visualizations, multi-run comparison, and multi-format export (`html`, `markdown`, `json`, `csv`).
+2. **Surface B — 5-View Local Research Workbench (`agora serve`)**: Optional `[web]` extra launching a localhost-only (`127.0.0.1:8765`) **Warm Obsidian Dark-Mode-Only** editorial SPA backed by FastAPI REST APIs:
+   - **Studio & Runner**: Top-level **Source Bundle Templates** shelf (`OpenAlex`, `GovInfo`, direct public URLs, and custom JSON with DNS-level SSRF protection, isolated `~/.agoraiq/secrets.local.json` BYO API keys, and read-only SHA-256 `source_manifest.json` snapshot fetch), dataset previews, pipeline runner, and a 60/40 split **Provenance Ledger + Selected Run Inspector** with filter pills (`All` / `Lineage` / `Flagged`), live search, active-only IRB FLAGS chips, collapsed Export menu, and expandable per-document name samples.
+   - **Twin-World Observatory & Live Counterfactual Parameter Sandbox**: Compact 2-tier parameter deck wired to `/api/simulate/preview` for live Baseline vs. Counterfactual trajectories, paired deliberation cards, and sticky $\Delta\text{Frame Salience}$ bars.
+   - **Discourse Network & Agent Inspector**: Interactive zoom/pan SVG graph paired with a sticky serif Agent Inspector (`2×2` hairline metrics, linked edges, verbatim quotes) and semantic stance roster cards.
+   - **End-to-End IRR Adjudication Loop**: Segmented filter queue (`All` / `Disagreements` / `Pending` / `Saved`), manuscript-style span highlights, persistent Coder A vs. Coder B adjudication (SQLite `adjudications` table + synced `adjudications.json`), and one-click **"Re-compile & Re-simulate"** creating a linked immutable child run (`parent_run_id`).
+   - **Ablation, Eval & Compare Lab**: Inline evaluation & multi-seed ablation controls, per-code F1 mini-bars, interactive 95% CI error-bar & heatmap visualizations, multi-run comparison, and multi-format export (`html`, `markdown`, `json`, `csv`).
 
 <p align="center">
   <img src="./assets/readme/observatory-proof.png" width="100%" alt="AgoraIQ v0.4.0 Air-Gapped Twin-World Observatory - Unified Warm Editorial Lab UI, Light/Dark Toggle, Interactive SVG Polarization Trajectories, and Re-Coded Frame Salience">
 </p>
 
 <p align="center">
-  <img src="./assets/readme/workbench-proof.png" width="100%" alt="AgoraIQ v0.5.3 Local Research Workbench - Waldenburg Monochrome Grotesk 5-View FastAPI SPA with EN/ZH Toggle, Dark Mode, and Parameter Sandbox">
+  <img src="./assets/readme/workbench-proof.png" width="100%" alt="AgoraIQ v0.6.0 Local Research Workbench - Warm Obsidian Dark-Mode 5-View Editorial SPA with Source Bundle Templates, Provenance Ledger, Selected Run Inspector, and EN/ZH Toggle">
 </p>
 
 ---
@@ -58,7 +58,7 @@ AgoraIQ `v0.5.3` unifies both zero-CDN, zero-Node-build research surfaces under 
 When explaining AgoraIQ to a colleague, reviewer, or stakeholder, the core difference is straightforward:
 
 > **First-generation AI tools (like NeurIQ)** ask an AI to **improvise a stage play from memory**;  
-> **AgoraIQ (`v0.5.3`)** builds a **transparent social science lab backed by real transcripts and controlled experiments**.
+> **AgoraIQ (`v0.6.0`)** builds a **transparent social science lab backed by real transcripts and controlled experiments**.
 
 - **Where do the virtual people come from?** Instead of inventing personas from a one-line prompt (which invites stereotypes), AgoraIQ extracts each virtual participant's stance, conviction, openness, and verbatim quotes directly from real interviews or survey transcripts.
 - **Can we trust the AI's labels?** Instead of a single black-box label, AgoraIQ runs two independent coders back-to-back, pinpoints the exact quoted sentence for every tag, scores their agreement, and lets a human researcher adjudicate disagreements right in the browser and re-run the simulation.
@@ -86,8 +86,8 @@ Real studies rarely arrive as clean text files. Researchers bring **PDFs, scans,
 | :---: | :--- |
 | **1** | ~~Done~~ — open-gov name-warn review: keep *warnings* on for Agenda Packets; keep name *replacement* off unless IRB-private after sample review ([memo](./docs/designs/2026-12-01-pick1-name-warn-review.md)). |
 | **2** | ~~Done~~ — mixed PDF / OCR smoke via locator playbook ([fieldwork sources](./docs/fieldwork-input-sources.md) §2). |
-| **3** | Optional: if you use live LLM coding, re-run the municipal hearings eval against your endpoint and update [benchmark results](./docs/benchmark-results.md) only if numbers move. |
-| **4** | Pick a *new* product theme (Workbench IRB-by-doc expand + Studio UI polish already shipped — [#32](https://github.com/alexxhchen-nu/AgoraIQ/pull/32), [#34](https://github.com/alexxhchen-nu/AgoraIQ/pull/34)). |
+| **3** | ~~Done~~ — live LLM municipal hearings re-measure (`gemini-3.1-pro-preview`): `1.0000` Macro/Micro F1, `1.0000` $\kappa$, `100.00%` span fidelity ([benchmark results](./docs/benchmark-results.md) §5.6). |
+| **4** | ~~Done~~ — Customizable Source Bundles, BYO local API keys & safe snapshot fetch ([design memo](./docs/designs/2026-12-02-pick4-source-bundles.md)) + `v0.6.0` Dark-Mode-Only 5-view editorial Workbench. |
 
 More detail for maintainers: [Workbench UI polish](./docs/designs/2026-12-01-workbench-ui-polish.md), [post-OCR themes plan](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md) (closed A–D), and [HANDOVER.md](./HANDOVER.md) §1.
 
@@ -110,7 +110,7 @@ Full guide (locator order → download → `--dir` → IRB notes):
 
 ### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 
-First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.5.3`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:
+First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.6.0`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:
 
 | Bottleneck in First-Gen AI | AgoraIQ Methodological Solution | Scientific Artifact |
 | :--- | :--- | :--- |
@@ -258,7 +258,7 @@ Every run writes self-contained, collision-safe scientific artifacts ready for p
 
 ## Verification & Quality Gate
 
-Verified on `v0.4.0`: **449/449 tests passing** across unit, integration, and E2E Tiers 1–5 including Tier 5 adversarial hardening (`95.33%` total statement coverage across `src/agoraiq`), `ruff check src tests` clean (0 warnings, 80-col), `node --check` clean on `charts.js` and `app.js`, and headless Playwright multi-viewport (`1440×900` & `390×844`, Light & Dark) audits passing with 0 console errors, 0 uncaught exceptions, 0 horizontal overflow, and 0 external network requests.
+Verified on `v0.6.0`: **487 passed, 20 skipped** across unit, integration, and E2E Tiers 1–5 including Tier 5 adversarial hardening (`93.17%` total statement coverage across `src/agoraiq`), `ruff check src tests` clean (0 warnings, 80-col), `node --check` clean on `charts.js` and `app.js`, and headless Chromium multi-viewport (`1440×900` & `390×844`) audits passing with 0 console errors, 0 uncaught exceptions, 0 horizontal overflow, and 0 external network requests.
 
 ```bash
 # Run full unit, integration, and E2E test suite with coverage gate (>=90%)

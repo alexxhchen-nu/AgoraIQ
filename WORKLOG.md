@@ -678,3 +678,14 @@
   - Executed the 7-step `/ui-polish-pass`: concentric `12px` card radii with subtle inner top highlight, recessed dark wells for inputs/charts/manuscript quotes, flush top/bottom hairlines across `.eval-kpis` & `.inspector-metrics` (eliminating nested 4-sided boxes), `padding-right: 28px; text-overflow: ellipsis` on `<select>` dropdowns, distinct `Linked Edges` / `关联边` inspector sublabel, teal-accented active `.agent-card`, `text-wrap: balance/pretty`, and symmetric `Refresh | 中文` sidebar footer actions.
   - Updated Workbench dark-only assertions across `tests/test_v040_workbench.py`, `tests/test_v040_backend.py`, `tests/test_web_api.py`, `tests/e2e/test_v040_tier1_features.py`, `tests/e2e/test_v040_tier4_scenarios.py`, and `tests/e2e/test_v040_tier5_adversarial.py`.
 - **Verification**: `ruff check src tests` 0 warnings, `node --check` 0 errors, `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` = `487 passed, 20 skipped` (`93.17%` coverage), `12/12` dark-only desktop/mobile EN/ZH `shoot.mjs` audits clean (`ISSUES=[]`), and live `ego-browser` preview refreshed on `http://127.0.0.1:8766/`.
+
+---
+
+## 2026-12-02 — `v0.6.0` Release Prep: Refreshed `workbench-proof.png` & Bilingual README Sync
+
+- **Status**: `COMPLETED`
+- **Deliverables**:
+  - Bumped package, static Workbench badge, HTML report fallback, and version contract tests from `0.5.3` to `0.6.0` (`pyproject.toml`, `src/agoraiq/__init__.py`, `report_html.py`, `sources.py`, `index.html`, `tokens.css`, `tests/`).
+  - Rendered fresh zero-PII `1440×900` Warm Obsidian Dark-Mode `assets/readme/workbench-proof.png` showcasing `AgoraIQ v0.6.0`, the 3-column Source Bundle Templates shelf, 6-column Provenance Ledger with parent/child lineage + active `WARN` flag, and Selected Run Inspector.
+  - Synchronized `README.md` and `README.zh-CN.md` 1:1 for `v0.6.0` (Surface B Warm Obsidian Dark-Mode-Only editorial SPA, Source Bundle Templates & BYO local API keys, completed Picks 3 & 4, and updated `487 passed, 20 skipped` / `93.17%` verification metrics).
+- **Verification**: `ruff check src tests` 0 warnings, `node --check` 0 errors, `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` = `487 passed, 20 skipped` (`93.17%` coverage).

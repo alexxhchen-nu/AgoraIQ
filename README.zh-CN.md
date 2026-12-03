@@ -7,7 +7,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
-  <img src="https://img.shields.io/badge/version-v0.5.3-7b2cbf.svg" alt="AgoraIQ v0.5.3">
+  <img src="https://img.shields.io/badge/version-v0.6.0-7b2cbf.svg" alt="AgoraIQ v0.6.0">
   <img src="https://img.shields.io/badge/IRB%20隐私合规-零泄露-0ea5e9.svg" alt="IRB Zero PII Leak">
   <a href="https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
   <a href="https://kaggle.com/kernels/welcome?src=https://github.com/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://kaggle.com/static/images/open-in-kaggle.svg" alt="Open In Kaggle"></a>
@@ -29,26 +29,26 @@ https://github.com/user-attachments/assets/f1c63c37-02a8-461f-9238-d8299210a265
 
 ## 🔭 双研究界面：统一气隙观测站（`explorer.html`）与五视图本地研究工作台（`agora serve`）
 
-AgoraIQ `v0.5.3` 以零外部 CDN、零 Node 构建的方式，通过共享的 **Waldenburg 单色无衬线设计系统（`tokens.css`）**、持久化 **浅色/深色主题切换**、工作台 **中英双语切换** 及纯原生 JS **SVG 可视化引擎（`charts.js`）** 统一两套交互式研究界面：
+AgoraIQ `v0.6.0` 以零外部 CDN、零 Node 构建的方式，通过共享的设计令牌（`tokens.css`）、内置离线的 **Instrument Serif 与 Inter Tight** `.woff2` 双字体排版系统、工作台 **中英双语切换** 及纯原生 JS **SVG 可视化引擎（`charts.js`）** 统一两套交互式研究界面：
 
-1. **界面 A — 气隙离线单文件观测站（`agoraiq_output/explorer.html`）**：完整内联 `tokens.css` 与 `charts.js` 的单文件 HTML 复现产物，内置 4 个交互标签页：
+1. **界面 A — 气隙离线单文件观测站（`agoraiq_output/explorer.html`）**：完整内联 `tokens.css` 与 `charts.js`（保留浅色/深色主题切换）的单文件 HTML 复现产物，内置 4 个交互标签页：
    - **双生世界观测台**：支持悬停十字准星与提示框、播放/暂停与可拖动时间步滑块、冲击窗口阴影、动力学/干预徽章、双生世界对照协商卡片及 $\Delta\text{Frame Salience}$ 框架偏移条形图。
    - **话语信念网络与智能体检查器**：支持缩放/平移与节点/边筛选的交互式 SVG “行动者 $\leftrightarrow$ 框架”网络图，并可点击查看实证智能体参数。
    - **IRR 编码分歧裁定队列**：逐条审查双编码器分歧及原文字符级高亮证据，支持一键导出 JSON 裁定记录。
    - **消融与评估矩阵**：交互式 95% 置信区间误差棒图与拓扑 $\times$ 动力学热力图、F1/$\kappa$/$\alpha$ 评估指标卡片，以及客户端 CSV/SVG 导出。
-2. **界面 B — 五视图本地研究工作台（`agora serve`）**：通过可选 `[web]` 扩展启动默认仅绑定本地回环（`127.0.0.1:8765`）的编辑风格 FastAPI SPA：
-   - **Studio & Runner**：语料预览、一键流水线运行与带不可变父/子血缘的运行账本。IRB 提示只在真正有信号时出现：FLAGS 仅显示**生效中的**芯片（空行为 —）、导出格式收进单个 **Export**，人名预警样本在有 `by_doc` 时按**文档展开**。
-   - **双生世界观测台与实时反事实参数沙盒**：直连 `/api/simulate/preview` 的实时参数控制台，即时刷新基线与反事实轨迹及 $\Delta\text{Polarization}$ 指标。
-   - **话语网络与智能体检查器**：支持缩放/平移的交互式 SVG 图谱、实证智能体画像与原文引证溯源。
-   - **端到端 IRR 裁定与不可变重仿真闭环**：持久化 Coder A vs. Coder B 裁定队列（SQLite `adjudications` 表 + 同步 `adjudications.json`），支持一键 **“Re-compile & Re-simulate”** 创建带 `parent_run_id` 的不可变子运行。
-   - **消融、评估与对比实验室**：交互式 95% CI 误差棒与热力图、多运行横向对比及多格式导出（`html`、`markdown`、`json`、`csv`）。
+2. **界面 B — 五视图本地研究工作台（`agora serve`）**：通过可选 `[web]` 扩展启动默认仅绑定本地回环（`127.0.0.1:8765`）的**纯深色黑曜石（Warm Obsidian Dark-Only）**期刊风格 FastAPI SPA：
+   - **Studio & Runner**：顶部内置**语料源模板包货架**（支持 `OpenAlex`、`GovInfo`、公开直链与自定义 JSON，含 DNS 级 SSRF 防护、本机隔离 `~/.agoraiq/secrets.local.json` API Key 管理及只读 SHA-256 `source_manifest.json` 快照拉取）、语料预览、流水线运行器，以及 60/40 分栏的**运行溯源账本 + 选中运行检查器**（支持 `全部 / 子运行 / 含标记` 筛选、实时搜索、生效信号芯片、折叠导出菜单与按文档展开的人名样本）。
+   - **双生世界观测台与实时反事实参数沙盒**：紧凑双层参数台直连 `/api/simulate/preview`，即时刷新基线与反事实极化轨迹、对照协商卡片及粘性 $\Delta\text{Frame Salience}$ 条形图。
+   - **话语网络与智能体检查器**：支持缩放/平移的交互式 SVG 图谱，搭配粘性衬线智能体检查器（`2×2` 细线指标、关联边分组、原文引证）与语义化立场名册卡。
+   - **端到端 IRR 裁定与不可变重仿真闭环**：分段筛选队列（`全部 / 仅看分歧 / 待裁定 / 已裁定`）、手稿式高亮语境、持久化 Coder A vs. Coder B 裁定（SQLite `adjudications` 表 + 同步 `adjudications.json`），支持一键 **“重新编译并重跑”** 创建带 `parent_run_id` 的不可变子运行。
+   - **消融、评估与对比实验室**：内联评估与多种子消融控制栏、逐编码 F1 迷你进度条、交互式 95% CI 误差棒与热力图、多运行横向对比及多格式导出（`html`、`markdown`、`json`、`csv`）。
 
 <p align="center">
   <img src="./assets/readme/observatory-proof.png" width="100%" alt="AgoraIQ v0.4.0 气隙双生世界观测台 - 统一暖纸编辑实验室风格、亮暗主题切换、交互式 SVG 极化轨迹与重编码框架偏移">
 </p>
 
 <p align="center">
-  <img src="./assets/readme/workbench-proof.png" width="100%" alt="AgoraIQ v0.5.3 本地研究工作台 - Waldenburg 单色无衬线五视图 FastAPI 界面、中英双语切换、深色模式与实时参数沙盒">
+  <img src="./assets/readme/workbench-proof.png" width="100%" alt="AgoraIQ v0.6.0 本地研究工作台 - 纯深色黑曜石五视图期刊级 FastAPI 界面、语料模板货架、溯源账本与中英双语切换">
 </p>
 
 ---
@@ -58,7 +58,7 @@ AgoraIQ `v0.5.3` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
 如果要向非技术背景的同事、评审专家或合作方介绍 AgoraIQ，最直接的区别是：
 
 > **第一代 AI 工具（如 NeurIQ）** 像是在请 AI **“凭印象演一场即兴舞台剧”**；  
-> **AgoraIQ（`v0.5.3`）** 则像是在建一座 **“有真凭实据、能反复做对照实验的社会科学实验室”**。
+> **AgoraIQ（`v0.6.0`）** 则像是在建一座 **“有真凭实据、能反复做对照实验的社会科学实验室”**。
 
 - **虚拟受访者从哪来？** 不允许 AI 靠一句话提示词凭空编人设（避免刻板印象），而是直接从真实访谈记录或问卷中提炼每个人的立场强弱、顽固程度与原话档案。
 - **AI 打的标签靠不靠谱？** 不是黑盒单次打标，而是由两位独立“质检员”背靠背标注、精确锁定原文证据句并计算一致率；出现分歧时，研究者可在网页里对照高亮原文亲自拍板并一键重演。
@@ -86,8 +86,8 @@ AgoraIQ `v0.5.3` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
 | :---: | :--- |
 | **1** | ~~已完成~~ — 开放政府人名预警评审：议程包保留*预警*、默认不开启人名*替换*（除非 IRB 私密语料并经样本审阅；[备忘](./docs/designs/2026-12-01-pick1-name-warn-review.md)）。 |
 | **2** | ~~已完成~~ — 混合 PDF / OCR 冒烟（定位手册 [田野输入来源](./docs/fieldwork-input-sources.md) §2）。 |
-| **3** | 可选：若走在线 LLM 编码，用你们的端点重跑市政听证评估；仅当数字变化时再更新 [基准结果](./docs/benchmark-results.md)。 |
-| **4** | 另选**新**产品方向（Workbench 按文档展开 IRB + Studio UI 精修已合入 — [#32](https://github.com/alexxhchen-nu/AgoraIQ/pull/32)、[#34](https://github.com/alexxhchen-nu/AgoraIQ/pull/34)）。 |
+| **3** | ~~已完成~~ — 在线 LLM 市政听证评估复测（`gemini-3.1-pro-preview`）：Macro/Micro F1 `1.0000`、$\kappa$ `1.0000`、原文保真度 `100.00%`（[基准结果](./docs/benchmark-results.md) §5.6）。 |
+| **4** | ~~已完成~~ — 可定制语料源模板包、本机 BYO API Key 与安全只读快照拉取（[设计备忘](./docs/designs/2026-12-02-pick4-source-bundles.md)）及 `v0.6.0` 纯深色五视图期刊风格工作台。 |
 
 维护者细节见：[Workbench UI 精修](./docs/designs/2026-12-01-workbench-ui-polish.md)、[post-OCR 主题计划](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md)（A–D 已关闭）与 [HANDOVER.md](./HANDOVER.md) §1。
 
@@ -109,7 +109,7 @@ AgoraIQ `v0.5.3` 以零外部 CDN、零 Node 构建的方式，通过共享的 *
 
 ### 核心方法论：解决第一代 AI 工具无法克服的 CSS 瓶颈
 
-第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ `v0.5.3`** 以数学与严密质性方法为基石，打通田野实证语料与多智能体社会仿真的鸿沟：
+第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ `v0.6.0`** 以数学与严密质性方法为基石，打通田野实证语料与多智能体社会仿真的鸿沟：
 
 | 第一代 AI 工具瓶颈 | AgoraIQ 实证解决方法论 | 产出科研物料 |
 | :--- | :--- | :--- |
@@ -255,7 +255,7 @@ agora history --limit 10
 
 ## 测试与质量验证
 
-`v0.4.0` 已通过完整验证：**449/449 项测试全部通过**（覆盖单元测试、集成测试与端到端 Tiers 1–5 及 Tier 5 对抗加固，`src/agoraiq` 语句覆盖率 **95.33%**），`ruff check src tests` 0 警告（严格 80 列），`node --check` 零语法错误，且无头 Playwright 多视口（`1440×900` 与 `390×844`、亮色与暗色主题）审计确认 0 控制台错误、0 未捕获异常、0 横向溢出、0 外部网络请求。
+`v0.6.0` 已通过完整验证：**487 项测试通过、20 项按需跳过**（覆盖单元测试、集成测试与端到端 Tiers 1–5 及 Tier 5 对抗加固，`src/agoraiq` 语句覆盖率 **93.17%**），`ruff check src tests` 0 警告（严格 80 列），`node --check` 零语法错误，且无头 Chromium 多视口（`1440×900` 与 `390×844`）审计确认 0 控制台错误、0 未捕获异常、0 横向溢出、0 外部网络请求。
 
 ```bash
 # 运行完整单元、集成与端到端测试套件及覆盖率门禁（>=90%）

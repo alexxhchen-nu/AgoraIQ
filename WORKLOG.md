@@ -736,3 +736,11 @@
 - **Deliverables** (`3a9eee3`): `static/styles.css` (2,086 lines) split into six contiguous sheets under `static/css/`; `_WORKBENCH_STYLES` allowlist + `/static/css/{filename}` route (same pattern as fonts); `index.html` links them after `tokens.css`; `/static/styles.css` removed; existing tests read CSS through `tests/css_helpers.py`; new seams in `tests/test_workbench_css_sheets.py`.
 - **Verification**: one-time byte-equivalence check; computed styles of 21,590 elements (incl. pseudo-elements) identical between old and new builds across 5 views x EN/ZH x 1440x900/390x844; wheel contains all six sheets; `ruff` clean, `node --check` 0 errors, `505 passed, 20 skipped`, `93.16%` coverage.
 - **Review**: Standards 0 hard violations; Spec 0 missing / 0 scope creep. Left as judgement calls: repeated per-sheet header loop in three tests, legacy "styles" wording in a few test names.
+
+## 2026-12-04 — Zero-install what-if demo v1 (local)
+- **Status**: `COMPLETED` locally (not deployed)
+- **Method**: `/implement` with `/tdd` at 7 owner-agreed seams, then `/code-review` (Standards + Spec) and fixes on top.
+- **Deliverables** (`5d55108`, `1aae8b5`): `agoraiq.demo_site` (payload from the offline pipeline on CC0 `municipal_ai_hearings`, 3 strategies x 5 seeds; EN/ZH copy deck; single-file HTML), `agora demo-site --out <dir>`, `demo_assets/demo.{js,css}` (DOM via createElement/textContent only).
+- **Guarantees tested**: no speaker names (roles only); quotes verbatim at their spans; baseline identical across scenarios per seed; coder method disclosed (offline rules, so 100% agreement is expected and said so); EN/ZH parity; no external URLs or innerHTML; why-quotes depend on the scenario and not on seed order.
+- **Verification**: browser check EN/ZH x 1440x900/390x844 (0 errors, 0 network requests, no overflow); wheel ships demo assets; `ruff` clean, `node --check` 0 errors, `519 passed, 20 skipped`, `93.21%` coverage; real ledger untouched.
+- **Found**: `agora demo` crashes on GBK consoles (emoji in Rich output); all strategies share one description string. Both ticketed locally.

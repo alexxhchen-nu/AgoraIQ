@@ -34,17 +34,20 @@ DEFAULT_STRATEGIES = ("framing_shock", "bridge_tie_injection", "norm_broadcast")
 COPY: dict[str, dict[str, str]] = {
     "en": {
         "ui.lang_switch": "中文",
-        "ui.hero_title": "Messy public hearings, made clear.",
+        "ui.hero_title": "Messy hearing records, made clear.",
         "ui.hero_body": (
             "See what people said, where they disagree, and test "
             "\u201cwhat if\u201d. Every claim links back to the exact words."
         ),
-        "ui.study_title": "Municipal AI governance hearings",
-        "ui.study_meta": "{count} public documents \u00b7 open data (CC0)",
+        "ui.study_title": "Example: municipal AI governance hearings",
+        "ui.study_meta": (
+            "{count} short curated statements \u00b7 example corpus (CC0)"
+        ),
         "ui.explore": "Explore this study",
         "ui.trust_note": (
-            "This demo uses public documents only. Your own interviews "
-            "never leave your computer when you run AgoraIQ yourself."
+            "This demo runs on a small curated example corpus to show how "
+            "AgoraIQ works. Your own interviews never leave your computer "
+            "when you run AgoraIQ yourself."
         ),
         "ui.said_title": "What people care about",
         "ui.said_body": "Pick a concern to read the words behind it.",
@@ -120,17 +123,17 @@ COPY: dict[str, dict[str, str]] = {
     },
     "zh": {
         "ui.lang_switch": "EN",
-        "ui.hero_title": "杂乱的公开听证记录，一目了然。",
+        "ui.hero_title": "杂乱的听证记录，一目了然。",
         "ui.hero_body": (
             "看看大家说了什么、在哪里有分歧，再试试\u201c如果……会怎样\u201d。"
             "每个结论都能点回原话。"
         ),
-        "ui.study_title": "城市人工智能治理听证会",
-        "ui.study_meta": "{count} 份公开文件 \u00b7 开放数据（CC0）",
+        "ui.study_title": "示例：城市人工智能治理听证会",
+        "ui.study_meta": "{count} 条整理过的简短发言 \u00b7 示例语料（CC0）",
         "ui.explore": "查看这项研究",
         "ui.trust_note": (
-            "本演示只使用公开文件。你自己运行 AgoraIQ 时，"
-            "你的访谈资料不会离开你的电脑。"
+            "本演示使用一份整理过的小型示例语料，用来展示 AgoraIQ 的工作方式。"
+            "你自己运行 AgoraIQ 时，你的访谈资料不会离开你的电脑。"
         ),
         "ui.said_title": "大家关心什么",
         "ui.said_body": "选择一个关注点，阅读背后的原话。",

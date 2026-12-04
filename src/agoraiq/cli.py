@@ -18,6 +18,13 @@ from agoraiq.codebook import (
     run_dual_pass_coding,
 )
 from agoraiq.datasets import get_builtin_dataset, materialize_dataset
+from agoraiq.demo_site import (
+    DEFAULT_DATASET,
+    DEFAULT_SEEDS,
+    DEFAULT_STRATEGIES,
+    build_demo_payload,
+    render_demo_html,
+)
 from agoraiq.evaluation import evaluate_coding, write_evaluation_report
 from agoraiq.models import (
     AblationExperimentSpec,
@@ -1031,6 +1038,25 @@ def report_cmd(
     ui.show_verification(step, ver)
     if not ver.verified:
         raise typer.Exit(code=1)
+
+
+@app.command("demo-site")
+def demo_site_cmd(
+    out: Annotated[
+        Path,
+        typer.Option("--out", "-o", help="Folder to write index.html into."),
+    ] = Path("agoraiq_demo_site"),
+) -> None:
+    """Build the zero-install what-if demo page on public CC0 data."""
+    payload = build_demo_payload(
+        DEFAULT_DATASET, seeds=DEFAULT_SEEDS, strategies=DEFAULT_STRATEGIES
+    )
+    out_dir = out.expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    index = out_dir / "index.html"
+    index.write_text(render_demo_html(payload), encoding="utf-8")
+    # Plain ASCII output: some Windows consoles cannot print emoji.
+    typer.echo(f"Demo written to {index}")
 
 
 @app.command("history")

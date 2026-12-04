@@ -1,0 +1,382 @@
+"""Zero-install demo site built from AgoraIQ's own offline pipeline.
+
+Design: docs/designs/2026-12-03-zero-install-what-if-demo.md. The demo uses
+public built-in datasets only and shows speakers by role, never by name.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Sequence
+from importlib import resources
+from typing import Any
+
+from agoraiq.codebook import run_dual_pass_coding
+from agoraiq.datasets import get_builtin_dataset
+from agoraiq.models import SimulationComparisonResult
+from agoraiq.report_html import _read_shared_asset, _safe_json_embed
+from agoraiq.simulator import compile_grounded_agents, run_social_simulation
+from agoraiq.tools import build_intervention_from_params
+
+# The coder whose quotes the demo shows; the other coder only feeds agreement.
+_SHOWN_CODER = "coder_a"
+_TICKS = 15
+_MAX_WHY_QUOTES = 3
+
+# v1 demo: public CC0 corpus, three strategies, five seeds (owner-approved).
+DEFAULT_DATASET = "municipal_ai_hearings"
+DEFAULT_SEEDS = (42, 7, 123, 2024, 99)
+DEFAULT_STRATEGIES = ("framing_shock", "bridge_tie_injection", "norm_broadcast")
+
+
+# Plain-language copy deck. EN and ZH keys must match 1:1. Strategy details
+# describe what agoraiq.dynamics actually does to the treatment world.
+COPY: dict[str, dict[str, str]] = {
+    "en": {
+        "ui.lang_switch": "中文",
+        "ui.hero_title": "Messy public hearings, made clear.",
+        "ui.hero_body": (
+            "See what people said, where they disagree, and test "
+            "\u201cwhat if\u201d. Every claim links back to the exact words."
+        ),
+        "ui.study_title": "Municipal AI governance hearings",
+        "ui.study_meta": "{count} public documents \u00b7 open data (CC0)",
+        "ui.explore": "Explore this study",
+        "ui.trust_note": (
+            "This demo uses public documents only. Your own interviews "
+            "never leave your computer when you run AgoraIQ yourself."
+        ),
+        "ui.said_title": "Who stands where",
+        "ui.said_body": "Pick a group to read the words behind it.",
+        "ui.speakers": "{count} quotes",
+        "ui.source": "Source: document {doc}, characters {start}\u2013{end}",
+        "ui.whatif_title": "What if\u2026?",
+        "ui.whatif_body": (
+            "Each scenario runs two copies of the same group of people "
+            "side by side: one unchanged, one with the change. Same random "
+            "start in both, so the difference comes from the change."
+        ),
+        "ui.result_closer": (
+            "The groups end up {low}\u2013{high}% closer together "
+            "across {runs} runs."
+        ),
+        "ui.result_apart": (
+            "The groups end up {low}\u2013{high}% further apart "
+            "across {runs} runs."
+        ),
+        "ui.result_mixed": (
+            "The effect is mixed across {runs} runs: from {low}% closer "
+            "to {high}% further apart."
+        ),
+        "ui.place_district": "District {n}",
+        "ui.place_session": "Hearing {n}",
+        "ui.today": "Without the change",
+        "ui.with_change": "With the change",
+        "ui.why": (
+            "Why? Of the people the simulation follows closely, the change "
+            "moved these the most. They argue from these words:"
+        ),
+        "note.predictions": (
+            "Simulations explore possibilities; they are not predictions."
+        ),
+        "note.coders": (
+            "Two automated coders labelled every passage and agreed on "
+            "{pct}% of labels. In this offline demo both coders follow the "
+            "same written rules, so full agreement is expected; it shows "
+            "the rules ran consistently, not that people would agree."
+        ),
+        "code.INST_TRUST": "Trust in public institutions",
+        "code.ECON_PRECARITY": "Worried about jobs and income",
+        "code.CIVIC_DELIBERATION": "Wants residents to have a say",
+        "code.TECH_OPTIMISM": "Sees gains from technology",
+        "code.ELITE_SKEPTICISM": "Distrusts corporate influence",
+        "code.COLLECTIVE_EQUITY": "Wants benefits shared fairly",
+        "strategy.framing_shock": "Reframe the debate",
+        "strategy.bridge_tie_injection": "Connect people across the divide",
+        "strategy.hub_inoculation": "Engage the most connected voices",
+        "strategy.norm_broadcast": "Promote a shared norm publicly",
+        "strategy_detail.framing_shock": (
+            "About two in three people, chosen at random, hear a framing "
+            "that cuts across sides; they soften their views and listen more."
+        ),
+        "strategy_detail.bridge_tie_injection": (
+            "New conversations start between people on opposite sides, "
+            "and those people listen more."
+        ),
+        "strategy_detail.hub_inoculation": (
+            "The people with the most connections soften their views and "
+            "listen more first."
+        ),
+        "strategy_detail.norm_broadcast": (
+            "Everyone hears the same public message, moves a little toward "
+            "it, and listens more."
+        ),
+        "group.city_council": "City council member",
+        "group.civic_advocacy": "Civic advocate",
+        "group.labor_union": "Union representative",
+        "group.resident": "Resident",
+        "group.tech_industry": "Technology industry",
+    },
+    "zh": {
+        "ui.lang_switch": "EN",
+        "ui.hero_title": "杂乱的公开听证记录，一目了然。",
+        "ui.hero_body": (
+            "看看大家说了什么、在哪里有分歧，再试试\u201c如果……会怎样\u201d。"
+            "每个结论都能点回原话。"
+        ),
+        "ui.study_title": "城市人工智能治理听证会",
+        "ui.study_meta": "{count} 份公开文件 \u00b7 开放数据（CC0）",
+        "ui.explore": "查看这项研究",
+        "ui.trust_note": (
+            "本演示只使用公开文件。你自己运行 AgoraIQ 时，"
+            "你的访谈资料不会离开你的电脑。"
+        ),
+        "ui.said_title": "各方立场",
+        "ui.said_body": "选择一个群体，阅读背后的原话。",
+        "ui.speakers": "{count} 条引用",
+        "ui.source": "出处：文件 {doc}，第 {start}\u2013{end} 个字符",
+        "ui.whatif_title": "如果……会怎样？",
+        "ui.whatif_body": (
+            "每个情景都把同一群人复制成两份并排模拟：一份保持不变，"
+            "一份加入改变。两份的随机起点相同，所以差别来自这项改变。"
+        ),
+        "ui.result_closer": (
+            "在 {runs} 次模拟中，各群体之间的距离缩小了 {low}%\u2013{high}%。"
+        ),
+        "ui.result_apart": (
+            "在 {runs} 次模拟中，各群体之间的距离扩大了 {low}%\u2013{high}%。"
+        ),
+        "ui.result_mixed": (
+            "效果不一：在 {runs} 次模拟中，从缩小 {low}% 到扩大 {high}% 都有。"
+        ),
+        "ui.place_district": "第 {n} 区",
+        "ui.place_session": "第 {n} 场听证",
+        "ui.today": "不做改变",
+        "ui.with_change": "做出改变",
+        "ui.why": (
+            "为什么？在模拟重点记录的几个人中，这项改变让下面这些人的看法"
+            "变化最大。他们依据的原话是："
+        ),
+        "note.predictions": "模拟用来探索可能性，不是预测。",
+        "note.coders": (
+            "两个自动编码器分别为每段文字打标签，{pct}% 的标签一致。"
+            "在这个离线演示里，两个编码器遵循同一套书面规则，"
+            "所以完全一致是预料之中的：这说明规则执行得一致，"
+            "不代表人们会达成一致。"
+        ),
+        "code.INST_TRUST": "信任公共机构",
+        "code.ECON_PRECARITY": "担心工作和收入",
+        "code.CIVIC_DELIBERATION": "希望居民有发言权",
+        "code.TECH_OPTIMISM": "看好技术带来的好处",
+        "code.ELITE_SKEPTICISM": "不信任企业的影响",
+        "code.COLLECTIVE_EQUITY": "希望利益公平分配",
+        "strategy.framing_shock": "换个角度讨论议题",
+        "strategy.bridge_tie_injection": "让对立双方建立联系",
+        "strategy.hub_inoculation": "先争取联系最广的人",
+        "strategy.norm_broadcast": "公开倡导一条共同准则",
+        "strategy_detail.framing_shock": (
+            "随机约三分之二的人听到一种跨越立场的说法，"
+            "他们的看法变得温和，也更愿意倾听。"
+        ),
+        "strategy_detail.bridge_tie_injection": (
+            "立场相反的人之间开始新的对话，这些人也更愿意倾听。"
+        ),
+        "strategy_detail.hub_inoculation": (
+            "联系最多的人率先变得温和，也更愿意倾听。"
+        ),
+        "strategy_detail.norm_broadcast": (
+            "所有人都听到同一条公开信息，向它稍稍靠拢，也更愿意倾听。"
+        ),
+        "group.city_council": "市议员",
+        "group.civic_advocacy": "公民倡导者",
+        "group.labor_union": "工会代表",
+        "group.resident": "居民",
+        "group.tech_industry": "科技行业人士",
+    },
+}
+
+
+def _role(record: dict[str, Any]) -> dict[str, str]:
+    """Describe a speaker by group and place, never by personal name."""
+    meta = record.get("metadata") or {}
+    role = {"group": str(record.get("group") or "unknown")}
+    if meta.get("district"):
+        role["district"] = str(meta["district"])
+    if meta.get("hearing_session"):
+        role["session"] = str(meta["hearing_session"])
+    return role
+
+
+def _quote_at_source(
+    text: str, doc_id: str, by_doc: dict[str, dict[str, Any]]
+) -> dict[str, Any] | None:
+    """Locate a quote in its source document; None if it is not verbatim."""
+    record = by_doc.get(doc_id)
+    if record is None:
+        return None
+    start = str(record.get("sanitized_text") or "").find(text)
+    if start < 0:
+        return None
+    return {
+        "text": text,
+        "doc_id": doc_id,
+        "start": start,
+        "end": start + len(text),
+        "role": _role(record),
+    }
+
+
+def _why_quotes(
+    sim: SimulationComparisonResult, by_doc: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Quotes of the people the change moved most, largest shift first.
+
+    The shift is how far apart an agent's opinion ends up in the two worlds
+    at the final deliberation milestone (same seed, so it is the change's
+    effect). Only agents the simulator records in both worlds qualify.
+    """
+    if sim.deliberation is None or not sim.deliberation.turns:
+        return []
+    turns = sim.deliberation.turns
+    last_tick = max(t.tick for t in turns)
+    baseline = {
+        t.agent_id: t.opinion
+        for t in turns
+        if t.world == "baseline" and t.tick == last_tick
+    }
+    moved = sorted(
+        (
+            (abs(t.opinion - baseline[t.agent_id]), t)
+            for t in turns
+            if t.world == "counterfactual"
+            and t.tick == last_tick
+            and t.agent_id in baseline
+        ),
+        key=lambda item: (-item[0], item[1].agent_id),
+    )
+    quotes: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for shift, turn in moved:
+        if shift <= 0.0 or turn.anchored_quote in seen:
+            continue
+        quote = _quote_at_source(
+            turn.anchored_quote, turn.source_doc_id, by_doc
+        )
+        if quote is not None:
+            seen.add(turn.anchored_quote)
+            quotes.append(quote)
+        if len(quotes) == _MAX_WHY_QUOTES:
+            break
+    return quotes
+
+
+def _scenario(
+    strategy: str,
+    agents: list[Any],
+    seeds: Sequence[int],
+    by_doc: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Run one what-if strategy on every seed (paired twin worlds)."""
+    intervention = build_intervention_from_params(
+        {"intervention_strategy": strategy}, _TICKS
+    )
+    runs: list[dict[str, Any]] = []
+    why: list[dict[str, Any]] = []
+    for seed in seeds:
+        sim = run_social_simulation(
+            agents=agents,
+            ticks=_TICKS,
+            seed=seed,
+            intervention=intervention,
+            force_offline=True,
+        )
+        runs.append(
+            {
+                "seed": seed,
+                "baseline": sim.baseline_trajectory[-1].polarization_index,
+                "treatment": (
+                    sim.counterfactual_trajectory[-1].polarization_index
+                ),
+            }
+        )
+        if not why:
+            why = _why_quotes(sim, by_doc)
+    deltas = [r["treatment"] - r["baseline"] for r in runs]
+    return {
+        "strategy": strategy,
+        "runs": runs,
+        "delta_spread": {"min": min(deltas), "max": max(deltas)},
+        "why": why,
+    }
+
+
+def build_demo_payload(
+    dataset_id: str,
+    *,
+    seeds: Sequence[int],
+    strategies: Sequence[str],
+) -> dict[str, Any]:
+    """Build the JSON payload the demo page renders."""
+    records = get_builtin_dataset(dataset_id)
+    by_doc = {r["doc_id"]: r for r in records}
+    annotations, irr = run_dual_pass_coding(records, force_offline=True)
+
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for ann in annotations:
+        if ann.coder_id != _SHOWN_CODER:
+            continue
+        groups[ann.code_id].append(
+            {
+                "text": ann.quote,
+                "doc_id": ann.doc_id,
+                "start": ann.start_char,
+                "end": ann.end_char,
+                "role": _role(by_doc[ann.doc_id]),
+            }
+        )
+    agents = compile_grounded_agents(records, annotations, seed=seeds[0])
+    return {
+        "dataset": {"id": dataset_id, "document_count": len(records)},
+        "seeds": list(seeds),
+        "agreement": {
+            # Offline coders are deterministic rules; the page says so.
+            "coder_method": "offline_rule_based",
+            "percent_agreement": round(irr.percent_agreement * 100, 1),
+            "cohens_kappa": irr.cohens_kappa,
+        },
+        "groups": [
+            {"code_id": code_id, "quotes": quotes}
+            for code_id, quotes in sorted(groups.items())
+        ],
+        "scenarios": [
+            _scenario(strategy, agents, seeds, by_doc)
+            for strategy in strategies
+        ],
+    }
+
+
+def _read_demo_asset(filename: str) -> str:
+    """Load a demo page asset shipped inside the package."""
+    asset = resources.files("agoraiq").joinpath("demo_assets", filename)
+    return asset.read_text(encoding="utf-8")
+
+
+def render_demo_html(payload: dict[str, Any]) -> str:
+    """Render the payload and copy deck into one self-contained HTML page."""
+    embedded = _safe_json_embed({"payload": payload, "copy": COPY})
+    styles = _read_shared_asset("tokens.css") + _read_demo_asset("demo.css")
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en" data-theme="light">\n<head>\n'
+        '<meta charset="utf-8" />\n'
+        '<meta name="viewport" content="width=device-width, '
+        'initial-scale=1" />\n'
+        "<title>AgoraIQ</title>\n"
+        f"<style>\n{styles}\n</style>\n</head>\n<body>\n"
+        '<main id="app"></main>\n'
+        "<noscript>This demo needs JavaScript.</noscript>\n"
+        '<script type="application/json" id="demo-data">'
+        f"{embedded}</script>\n"
+        f"<script>\n{_read_demo_asset('demo.js')}\n</script>\n"
+        "</body>\n</html>\n"
+    )

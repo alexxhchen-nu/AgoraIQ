@@ -76,6 +76,23 @@
     if (txt !== undefined && txt !== null) el.textContent = String(txt);
     return el;
   }
+  // Prepends a sprite icon (#i-<name> in index.html) and moves the label
+  // into a <span>, matching the static buttons.
+  function withIcon(btn, name) {
+    if (!window.AgoraCharts || !window.AgoraCharts.SVG_NS) return btn;
+    var ns = window.AgoraCharts.SVG_NS;
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "ico");
+    svg.setAttribute("aria-hidden", "true");
+    var use = document.createElementNS(ns, "use");
+    use.setAttribute("href", "#i-" + name);
+    svg.appendChild(use);
+    var label = mkEl("span", "", btn.textContent);
+    btn.textContent = "";
+    btn.appendChild(svg);
+    btn.appendChild(label);
+    return btn;
+  }
 
   function fmtNum(val, digits) {
     if (val === null || val === undefined || !Number.isFinite(Number(val))) {
@@ -670,7 +687,7 @@
         switchTab("observatory");
       }).catch(function () {});
     });
-    actRow.appendChild(inspBtn);
+    actRow.appendChild(withIcon(inspBtn, "eye"));
 
     var netBtn = mkEl("button", "exp-btn", t("btn_network"));
     netBtn.type = "button";
@@ -679,7 +696,7 @@
         switchTab("network");
       }).catch(function () {});
     });
-    actRow.appendChild(netBtn);
+    actRow.appendChild(withIcon(netBtn, "graph-hub"));
 
     var adjBtn = mkEl("button", "exp-btn", t("btn_adjudicate"));
     adjBtn.type = "button";
@@ -688,11 +705,14 @@
         switchTab("adjudication");
       }).catch(function () {});
     });
-    actRow.appendChild(adjBtn);
+    actRow.appendChild(withIcon(adjBtn, "scale"));
 
     var exportMenu = mkEl("details", "export-menu");
     exportMenu.appendChild(
-      mkEl("summary", "exp-btn export-menu-summary", t("btn_export"))
+      withIcon(
+        mkEl("summary", "exp-btn export-menu-summary", t("btn_export")),
+        "download"
+      )
     );
     var exportList = mkEl("div", "export-menu-list");
     ["html", "json", "csv", "markdown"].forEach(function (fmt) {
@@ -3090,7 +3110,7 @@
           fetchBtn.disabled = false;
         }
       });
-      row.appendChild(fetchBtn);
+      row.appendChild(withIcon(fetchBtn, "download"));
       if (!b.builtin) {
         var delBtn = mkEl("button", "exp-btn", t("btn_delete_bundle"));
         delBtn.type = "button";

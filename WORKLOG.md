@@ -702,3 +702,9 @@
 - **Status**: `COMPLETED`
 - **Deliverables**: icons on `launch-run-btn` (`play`), `run-compare-btn` (`git-compare`), `run-compare-runs-btn` (`file-diff`); `app.js` launch handler now swaps the inner `<span>` label instead of the button `textContent`, so the icon survives the running state.
 - **Verification**: live check of idle/running/restored label with a stubbed `fetch` (EN and ZH, icon kept), `ruff` clean, `node --check` 0 errors, `487 passed, 20 skipped`, `93.17%` coverage (`>=90%` gate).
+
+## 2026-12-03 — Workbench icons: remaining action buttons
+- **Status**: `COMPLETED`
+- **Deliverables**: icons on Save Local API Key (`key-round`), Re-compile & Re-simulate (`git-branch`), and the JS-built Activate & Fetch (`download`), Inspect (`eye`), Network (`graph-hub`), Adjudicate (`scale`) and Export menu (`download`). New `withIcon()` helper in `app.js` builds the icon with `createElementNS` using `AgoraCharts.SVG_NS` (no `innerHTML`, no URL literal). Filter pills intentionally left text-only. Sprite now has 13 symbols.
+- **Verification**: live EN -> ZH -> EN check (26 icon buttons, 0 broken refs, no overflow), `ruff` clean, `node --check` 0 errors, `487 passed, 20 skipped`, `93.17%` coverage.
+- **Found, not fixed**: the pytest suite writes runs into the real workspace run ledger (`58bea6e77b0c`, `08e42ab90bde` match the two suite runs on 2026-12-03).

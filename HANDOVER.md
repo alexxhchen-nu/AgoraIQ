@@ -1,6 +1,6 @@
 # AgoraIQ — Project Handoff Document (`v0.6.1`)
 
-- **Last Updated**: `2026-12-03T22:44:11-06:00`
+- **Last Updated**: `2026-12-04T01:11:42-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
 - **Branch / HEAD**: `main` (`v0.6.1` release commit; tag and GitHub Release pending owner approval)
 - **Latest Release**: [`v0.6.0`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.0) (`v0.6.1` prepared, not yet tagged)
@@ -22,7 +22,8 @@
   1. **Tag & publish `v0.6.1`** after owner review (`git tag -a v0.6.1`, push tag, GitHub Release).
   2. **Test hygiene**: ~~fixed~~ (root `tests/conftest.py` isolates the ledger). Earlier test-created runs (e.g. `58bea6e77b0c`, `08e42ab90bde`, `53123e3c787c`) remain in `~/.agoraiq/provenance.db`; owner decides whether to remove them.
   3. **`styles.css` split (deferred)**: 2,000+ lines, but CSS is served by per-file allowlisted routes in `web/api.py` and several tests read `styles.css` directly, so a split touches backend routes and tests. Needs a scoped plan.
-  4. **Next research/product cycle**: unscoped; start with `/office-hours`.
+  4. **Next product cycle (approved)**: zero-install "what if" demo site on the CC0 `municipal_ai_hearings` corpus, then a desktop launcher. See `docs/designs/2026-12-03-zero-install-what-if-demo.md` (Next Steps 1-6). Target users: non-technical CSS researchers.
+  5. **`styles.css` split**: test seams agreed (per-sheet route allowlist, `<link>` order in `index.html`, package loading; one-time byte-equivalence check; drop `/static/styles.css`). Matt Pocock skills installed globally (`ask-matt`, `implement`, `tdd`, `code-review`, `setup-matt-pocock-skills`); issue tracker choice still pending (recommended: local `.scratch/`, gitignored).
 - **Key Guardrails & Local Workflow**:
   - Live local server command: `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766` (serves `/static/*` with `Cache-Control: no-store`).
   - Live browser screenshots on Windows: pipe a `.mjs` script using `taskSpace(...)` into `ego-browser nodejs` (do not use Chrome DevTools remote debugging).

@@ -720,3 +720,9 @@
 - **Fix**: new root `tests/conftest.py` autouse fixture (same pattern as `tests/e2e/conftest.py`) sets `AGORAIQ_DB_PATH` and patches `agoraiq.storage._default_db_path` to a per-test `tmp_path` database. Guard tests in `tests/test_storage_isolation.py` (failed before the fix, pass after).
 - **Verification**: real ledger `workflow_runs` count 22 before and after a full suite run; `489 passed, 20 skipped`, `93.15%` coverage, `ruff` clean.
 - **Not done**: existing test-created runs in the real ledger were left in place (owner decides).
+
+## 2026-12-03 — Office hours: next product cycle
+- **Status**: `COMPLETED` (design approved)
+- **Method**: gstack `/office-hours` in Builder mode, followed manually from the official `office-hours/SKILL.md` (gstack installer needs Linux `flock`; WSL unavailable here). Landscape scan with generalized terms.
+- **Outcome**: approved `docs/designs/2026-12-03-zero-install-what-if-demo.md`: static zero-install demo on public CC0 data (who said what, then pre-computed what-if scenarios with quote-backed reasons), then a desktop launcher. "Ask your data" and methods-section generation treated as table stakes (OpenVerbatim, QualiLens), not headline features.
+- **Success test**: 5 non-technical CSS researchers explain one what-if result cold; 2+ ask to run their own data.

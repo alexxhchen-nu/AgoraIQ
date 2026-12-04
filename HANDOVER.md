@@ -20,7 +20,7 @@
     - Verified across `12/12` dark-only `shoot.mjs` desktop (`1440×900`) & mobile (`390×844`) EN/ZH screenshots (`0` console errors, `0` horizontal overflow, `0` contrast/smallText/inputZoom issues) and live `ego-browser` walkthrough on `http://127.0.0.1:8766/`.
 - **What comes next**:
   1. **Tag & publish `v0.6.1`** after owner review (`git tag -a v0.6.1`, push tag, GitHub Release).
-  2. **Test hygiene**: the pytest suite writes runs into the real workspace run ledger (each full run adds one `Code AI governance...` run, e.g. `58bea6e77b0c`, `08e42ab90bde`, `53123e3c787c`). Isolate the storage root in tests; ask the owner before deleting existing test-created runs.
+  2. **Test hygiene**: ~~fixed~~ (root `tests/conftest.py` isolates the ledger). Earlier test-created runs (e.g. `58bea6e77b0c`, `08e42ab90bde`, `53123e3c787c`) remain in `~/.agoraiq/provenance.db`; owner decides whether to remove them.
   3. **`styles.css` split (deferred)**: 2,000+ lines, but CSS is served by per-file allowlisted routes in `web/api.py` and several tests read `styles.css` directly, so a split touches backend routes and tests. Needs a scoped plan.
   4. **Next research/product cycle**: unscoped; start with `/office-hours`.
 - **Key Guardrails & Local Workflow**:

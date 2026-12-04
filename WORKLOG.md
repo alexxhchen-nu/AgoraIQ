@@ -713,3 +713,10 @@
 - **Status**: `COMPLETED` (tag and GitHub Release pending owner approval)
 - **Deliverables**: bumped `0.6.0` -> `0.6.1` in `pyproject.toml`, `__init__.py`, `report_html.py`, `sources.py`, `index.html`, `tokens.css` and version contract tests; synced `README.md` / `README.zh-CN.md` (6 lines each, historical Pick 4 row unchanged); refreshed `1440x900` `assets/readme/workbench-proof.png` showing the icon set (browser-extension overlay hidden for the capture).
 - **Verification**: `ruff` clean, `node --check` 0 errors, `487 passed, 20 skipped`, `93.17%` coverage. Re-run `uv pip install -e ".[dev,web]"` after a version bump, or `test_cli_version_option_and_package_metadata` fails on stale package metadata.
+
+## 2026-12-03 — Test hygiene: isolate the provenance ledger suite-wide
+- **Status**: `COMPLETED`
+- **Root cause**: `tests/test_report_html.py::test_cli_demo_and_report_generate_verified_explorer_html` ran `agora demo` without `AGORAIQ_DB_PATH`, so each full suite run added one "Code AI governance..." run to the real `~/.agoraiq/provenance.db`. Only `tests/e2e/` had an isolation fixture.
+- **Fix**: new root `tests/conftest.py` autouse fixture (same pattern as `tests/e2e/conftest.py`) sets `AGORAIQ_DB_PATH` and patches `agoraiq.storage._default_db_path` to a per-test `tmp_path` database. Guard tests in `tests/test_storage_isolation.py` (failed before the fix, pass after).
+- **Verification**: real ledger `workflow_runs` count 22 before and after a full suite run; `489 passed, 20 skipped`, `93.15%` coverage, `ruff` clean.
+- **Not done**: existing test-created runs in the real ledger were left in place (owner decides).

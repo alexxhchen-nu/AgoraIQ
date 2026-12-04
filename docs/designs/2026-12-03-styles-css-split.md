@@ -1,7 +1,8 @@
-# Workbench `styles.css` split (plan, not started)
+# Workbench `styles.css` split
 
 - **Date**: 2026-12-03 (America/Chicago)
-- **Status**: Proposed. Needs owner go/no-go before any code change.
+- **Status**: Approved by the owner 2026-12-03 with the amendments in
+  "Decisions after review" below; implemented in `3a9eee3`.
 - **Goal**: Break `src/agoraiq/web/static/styles.css` (2,086 lines) into
   view-sized files so a change to one view touches one file, with **zero
   visual change** and no new build step.
@@ -82,6 +83,27 @@ inside a section, so leave them.
 6. Verify: ruff, full pytest with coverage gate, `node --check`, and
    desktop/mobile EN/ZH screenshots compared against current ones (expect
    pixel-identical).
+
+## Decisions after review (owner, 2026-12-03)
+
+These override the implementation steps above where they differ.
+
+- **No compatibility route.** `/static/styles.css` is removed, not kept for a
+  release. Only `index.html`, tests and historical docs referenced it, all
+  assets are `no-store`, and HTML exports inline `tokens.css` only.
+- **Equivalence is a one-time check**, run when the split is made (the six
+  sheets concatenated in order must equal the old file byte for byte). No
+  permanent equivalence test, since the old file no longer exists.
+- **Agreed test seams** (`tests/test_workbench_css_sheets.py`):
+  1. `GET /static/css/<sheet>` returns 200, `text/css`, `no-store` for each
+     allowlisted sheet; anything else is 404.
+  2. `/` links `tokens.css` first, then the six sheets in cascade order.
+  3. Each sheet loads through `importlib.resources`.
+- **Existing tests** read the layout CSS through `tests/css_helpers.py`,
+  which follows the sheet links on `/` (the same path a browser takes).
+- **Manual check, not a test**: computed styles of every element (including
+  `::before`/`::after`) compared between the old and new builds across the
+  5 views, EN/ZH, desktop 1440x900 and mobile 390x844.
 
 ## Risks
 

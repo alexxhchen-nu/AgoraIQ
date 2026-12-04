@@ -86,6 +86,20 @@ def test_why_quotes_depend_on_the_scenario(payload: dict[str, Any]) -> None:
     assert len(cited) > 1, cited
 
 
+def test_why_quotes_explain_all_seeds_not_just_the_first(
+    payload: dict[str, Any],
+) -> None:
+    # The page presents "Why?" as the reason for the whole range of runs,
+    # so the seed order must not change which quotes are cited.
+    reordered = build_demo_payload(
+        DATASET, seeds=tuple(reversed(SEEDS)), strategies=STRATEGIES
+    )
+    for a, b in zip(payload["scenarios"], reordered["scenarios"]):
+        assert [q["doc_id"] for q in a["why"]] == [
+            q["doc_id"] for q in b["why"]
+        ], a["strategy"]
+
+
 def test_baseline_world_is_identical_across_scenarios_for_a_seed(
     payload: dict[str, Any],
 ) -> None:
@@ -140,7 +154,8 @@ def test_page_is_self_contained_and_never_uses_innerhtml(
 def test_page_carries_every_scenario_label(payload: dict[str, Any]) -> None:
     html = render_demo_html(payload)
     for scenario in payload["scenarios"]:
-        assert COPY["en"][f"strategy.{scenario['strategy']}"] in html
+        for lang in ("en", "zh"):
+            assert COPY[lang][f"strategy.{scenario['strategy']}"] in html
 
 
 def test_embedded_quotes_cannot_break_out_of_the_script(

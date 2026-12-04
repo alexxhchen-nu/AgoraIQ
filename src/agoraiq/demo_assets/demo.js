@@ -4,7 +4,7 @@
   "use strict";
 
   var data = JSON.parse(document.getElementById("demo-data").textContent);
-  var P = data.payload;
+  var payload = data.payload;
   var COPY = data.copy;
   var state = { lang: pickLang(), group: 0, scenario: 0 };
   var root = document.getElementById("app");
@@ -91,7 +91,7 @@
     var card = el("div", "card");
     card.appendChild(el("h2", null, t("ui.study_title")));
     card.appendChild(el("p", "meta", t("ui.study_meta", {
-      count: P.dataset.document_count
+      count: payload.dataset.document_count
     })));
     var go = el("a", "cta", t("ui.explore"));
     go.href = "#said";
@@ -107,7 +107,7 @@
     sec.appendChild(el("h2", null, t("ui.said_title")));
     sec.appendChild(el("p", "lead", t("ui.said_body")));
     var picks = el("div", "choices");
-    P.groups.forEach(function (group, i) {
+    payload.groups.forEach(function (group, i) {
       var label = t("code." + group.code_id) + " (" +
         t("ui.speakers", { count: group.quotes.length }) + ")";
       picks.appendChild(choiceButton(label, i === state.group, function () {
@@ -117,13 +117,19 @@
     });
     sec.appendChild(picks);
     var list = el("div", "quotes");
-    P.groups[state.group].quotes.forEach(function (quote) {
+    payload.groups[state.group].quotes.forEach(function (quote) {
       list.appendChild(quoteBlock(quote));
     });
     sec.appendChild(list);
-    sec.appendChild(el("p", "note", t("note.coders", {
-      pct: P.agreement.percent_agreement
+    sec.appendChild(el("p", "note", t("ui.agreement", {
+      pct: payload.agreement.percent_agreement
     })));
+    var how = el("details", "how");
+    how.appendChild(el("summary", null, t("ui.how_checked")));
+    how.appendChild(el("p", "note", t("note.coders", {
+      kappa: payload.agreement.cohens_kappa
+    })));
+    sec.appendChild(how);
     return sec;
   }
 
@@ -132,19 +138,28 @@
       values.length;
   }
 
+  function pct(value) {
+    // Whole percent for display; a real but tiny effect reads "<1".
+    var rounded = Math.round(value);
+    return rounded === 0 && value > 0 ? "<1" : String(rounded);
+  }
+
   function resultSentence(runs) {
     // Positive = groups end up closer together (polarization falls).
     var rel = runs.map(function (r) {
       return (r.baseline - r.treatment) / r.baseline * 100;
     });
-    var lo = Math.round(Math.min.apply(null, rel));
-    var hi = Math.round(Math.max.apply(null, rel));
+    var lo = Math.min.apply(null, rel);
+    var hi = Math.max.apply(null, rel);
     var n = runs.length;
-    if (lo > 0) return t("ui.result_closer", { low: lo, high: hi, runs: n });
-    if (hi < 0) {
-      return t("ui.result_apart", { low: -hi, high: -lo, runs: n });
+    if (lo > 0) {
+      return t("ui.result_closer", { low: pct(lo), high: pct(hi), runs: n });
     }
-    return t("ui.result_mixed", { low: hi, high: -lo, runs: n });
+    if (hi < 0) {
+      return t("ui.result_apart", { low: pct(-hi), high: pct(-lo), runs: n });
+    }
+    // Mixed: most-closer run first, then most-further-apart run.
+    return t("ui.result_mixed", { low: pct(hi), high: pct(-lo), runs: n });
   }
 
   function bar(label, value) {
@@ -163,7 +178,7 @@
     sec.appendChild(el("h2", null, t("ui.whatif_title")));
     sec.appendChild(el("p", "lead", t("ui.whatif_body")));
     var picks = el("div", "choices");
-    P.scenarios.forEach(function (sc, i) {
+    payload.scenarios.forEach(function (sc, i) {
       picks.appendChild(choiceButton(t("strategy." + sc.strategy),
         i === state.scenario, function () {
           state.scenario = i;
@@ -171,7 +186,7 @@
         }));
     });
     sec.appendChild(picks);
-    var sc = P.scenarios[state.scenario];
+    var sc = payload.scenarios[state.scenario];
     sec.appendChild(el("p", "detail", t("strategy_detail." + sc.strategy)));
     sec.appendChild(bar(t("ui.today"),
       mean(sc.runs.map(function (r) { return r.baseline; }))));

@@ -13,7 +13,7 @@ from typing import Any
 
 from agoraiq.codebook import run_dual_pass_coding
 from agoraiq.datasets import get_builtin_dataset
-from agoraiq.models import SimulationComparisonResult
+from agoraiq.models import DeliberationTurn, SimulationComparisonResult
 from agoraiq.report_html import _read_shared_asset, _safe_json_embed
 from agoraiq.simulator import compile_grounded_agents, run_social_simulation
 from agoraiq.tools import build_intervention_from_params
@@ -46,8 +46,8 @@ COPY: dict[str, dict[str, str]] = {
             "This demo uses public documents only. Your own interviews "
             "never leave your computer when you run AgoraIQ yourself."
         ),
-        "ui.said_title": "Who stands where",
-        "ui.said_body": "Pick a group to read the words behind it.",
+        "ui.said_title": "What people care about",
+        "ui.said_body": "Pick a concern to read the words behind it.",
         "ui.speakers": "{count} quotes",
         "ui.source": "Source: document {doc}, characters {start}\u2013{end}",
         "ui.whatif_title": "What if\u2026?",
@@ -74,16 +74,22 @@ COPY: dict[str, dict[str, str]] = {
         "ui.with_change": "With the change",
         "ui.why": (
             "Why? Of the people the simulation follows closely, the change "
-            "moved these the most. They argue from these words:"
+            "moved these the most across all runs. They argue from these "
+            "words:"
         ),
         "note.predictions": (
             "Simulations explore possibilities; they are not predictions."
         ),
-        "note.coders": (
+        "ui.agreement": (
             "Two automated coders labelled every passage and agreed on "
-            "{pct}% of labels. In this offline demo both coders follow the "
-            "same written rules, so full agreement is expected; it shows "
-            "the rules ran consistently, not that people would agree."
+            "{pct}% of labels."
+        ),
+        "ui.how_checked": "How we checked",
+        "note.coders": (
+            "In this offline demo both coders follow the same written "
+            "rules, so full agreement is expected; it shows the rules ran "
+            "consistently, not that people would agree. Agreement beyond "
+            "chance (Cohen's kappa): {kappa}."
         ),
         "code.INST_TRUST": "Trust in public institutions",
         "code.ECON_PRECARITY": "Worried about jobs and income",
@@ -93,7 +99,6 @@ COPY: dict[str, dict[str, str]] = {
         "code.COLLECTIVE_EQUITY": "Wants benefits shared fairly",
         "strategy.framing_shock": "Reframe the debate",
         "strategy.bridge_tie_injection": "Connect people across the divide",
-        "strategy.hub_inoculation": "Engage the most connected voices",
         "strategy.norm_broadcast": "Promote a shared norm publicly",
         "strategy_detail.framing_shock": (
             "About two in three people, chosen at random, hear a framing "
@@ -102,10 +107,6 @@ COPY: dict[str, dict[str, str]] = {
         "strategy_detail.bridge_tie_injection": (
             "New conversations start between people on opposite sides, "
             "and those people listen more."
-        ),
-        "strategy_detail.hub_inoculation": (
-            "The people with the most connections soften their views and "
-            "listen more first."
         ),
         "strategy_detail.norm_broadcast": (
             "Everyone hears the same public message, moves a little toward "
@@ -131,8 +132,8 @@ COPY: dict[str, dict[str, str]] = {
             "本演示只使用公开文件。你自己运行 AgoraIQ 时，"
             "你的访谈资料不会离开你的电脑。"
         ),
-        "ui.said_title": "各方立场",
-        "ui.said_body": "选择一个群体，阅读背后的原话。",
+        "ui.said_title": "大家关心什么",
+        "ui.said_body": "选择一个关注点，阅读背后的原话。",
         "ui.speakers": "{count} 条引用",
         "ui.source": "出处：文件 {doc}，第 {start}\u2013{end} 个字符",
         "ui.whatif_title": "如果……会怎样？",
@@ -154,15 +155,19 @@ COPY: dict[str, dict[str, str]] = {
         "ui.today": "不做改变",
         "ui.with_change": "做出改变",
         "ui.why": (
-            "为什么？在模拟重点记录的几个人中，这项改变让下面这些人的看法"
-            "变化最大。他们依据的原话是："
+            "为什么？在模拟重点记录的几个人中，综合所有模拟，这项改变让下面"
+            "这些人的看法变化最大。他们依据的原话是："
         ),
         "note.predictions": "模拟用来探索可能性，不是预测。",
-        "note.coders": (
+        "ui.agreement": (
             "两个自动编码器分别为每段文字打标签，{pct}% 的标签一致。"
+        ),
+        "ui.how_checked": "我们如何核对",
+        "note.coders": (
             "在这个离线演示里，两个编码器遵循同一套书面规则，"
             "所以完全一致是预料之中的：这说明规则执行得一致，"
-            "不代表人们会达成一致。"
+            "不代表人们会达成一致。排除偶然因素后的一致性"
+            "（Cohen's kappa）：{kappa}。"
         ),
         "code.INST_TRUST": "信任公共机构",
         "code.ECON_PRECARITY": "担心工作和收入",
@@ -172,7 +177,6 @@ COPY: dict[str, dict[str, str]] = {
         "code.COLLECTIVE_EQUITY": "希望利益公平分配",
         "strategy.framing_shock": "换个角度讨论议题",
         "strategy.bridge_tie_injection": "让对立双方建立联系",
-        "strategy.hub_inoculation": "先争取联系最广的人",
         "strategy.norm_broadcast": "公开倡导一条共同准则",
         "strategy_detail.framing_shock": (
             "随机约三分之二的人听到一种跨越立场的说法，"
@@ -180,9 +184,6 @@ COPY: dict[str, dict[str, str]] = {
         ),
         "strategy_detail.bridge_tie_injection": (
             "立场相反的人之间开始新的对话，这些人也更愿意倾听。"
-        ),
-        "strategy_detail.hub_inoculation": (
-            "联系最多的人率先变得温和，也更愿意倾听。"
         ),
         "strategy_detail.norm_broadcast": (
             "所有人都听到同一条公开信息，向它稍稍靠拢，也更愿意倾听。"
@@ -217,26 +218,32 @@ def _quote_at_source(
     start = str(record.get("sanitized_text") or "").find(text)
     if start < 0:
         return None
+    return _quote(text, doc_id, start, start + len(text), record)
+
+
+def _quote(
+    text: str, doc_id: str, start: int, end: int, record: dict[str, Any]
+) -> dict[str, Any]:
+    """One quote as the page shows it: verbatim text, span and role."""
     return {
         "text": text,
         "doc_id": doc_id,
         "start": start,
-        "end": start + len(text),
+        "end": end,
         "role": _role(record),
     }
 
 
-def _why_quotes(
-    sim: SimulationComparisonResult, by_doc: dict[str, dict[str, Any]]
-) -> list[dict[str, Any]]:
-    """Quotes of the people the change moved most, largest shift first.
+def _final_shifts(
+    sim: SimulationComparisonResult,
+) -> dict[str, tuple[float, DeliberationTurn]]:
+    """Per agent: how far apart its opinion ends up in the two worlds.
 
-    The shift is how far apart an agent's opinion ends up in the two worlds
-    at the final deliberation milestone (same seed, so it is the change's
-    effect). Only agents the simulator records in both worlds qualify.
+    Measured at the final deliberation milestone under one seed, so the gap
+    is the change's effect. Only agents recorded in both worlds count.
     """
     if sim.deliberation is None or not sim.deliberation.turns:
-        return []
+        return {}
     turns = sim.deliberation.turns
     last_tick = max(t.tick for t in turns)
     baseline = {
@@ -244,20 +251,32 @@ def _why_quotes(
         for t in turns
         if t.world == "baseline" and t.tick == last_tick
     }
-    moved = sorted(
-        (
-            (abs(t.opinion - baseline[t.agent_id]), t)
-            for t in turns
-            if t.world == "counterfactual"
-            and t.tick == last_tick
-            and t.agent_id in baseline
-        ),
-        key=lambda item: (-item[0], item[1].agent_id),
-    )
+    return {
+        t.agent_id: (abs(t.opinion - baseline[t.agent_id]), t)
+        for t in turns
+        if t.world == "counterfactual"
+        and t.tick == last_tick
+        and t.agent_id in baseline
+    }
+
+
+def _why_quotes(
+    shifts_per_seed: list[dict[str, tuple[float, DeliberationTurn]]],
+    by_doc: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Quotes of the people the change moved most on average over seeds."""
+    totals: dict[str, float] = defaultdict(float)
+    turn_of: dict[str, DeliberationTurn] = {}
+    for shifts in shifts_per_seed:
+        for agent_id, (shift, turn) in shifts.items():
+            totals[agent_id] += shift
+            turn_of.setdefault(agent_id, turn)
+    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
     quotes: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for shift, turn in moved:
-        if shift <= 0.0 or turn.anchored_quote in seen:
+    for agent_id, total in ranked:
+        turn = turn_of[agent_id]
+        if total <= 0.0 or turn.anchored_quote in seen:
             continue
         quote = _quote_at_source(
             turn.anchored_quote, turn.source_doc_id, by_doc
@@ -281,7 +300,7 @@ def _scenario(
         {"intervention_strategy": strategy}, _TICKS
     )
     runs: list[dict[str, Any]] = []
-    why: list[dict[str, Any]] = []
+    shifts_per_seed: list[dict[str, tuple[float, DeliberationTurn]]] = []
     for seed in seeds:
         sim = run_social_simulation(
             agents=agents,
@@ -299,14 +318,13 @@ def _scenario(
                 ),
             }
         )
-        if not why:
-            why = _why_quotes(sim, by_doc)
+        shifts_per_seed.append(_final_shifts(sim))
     deltas = [r["treatment"] - r["baseline"] for r in runs]
     return {
         "strategy": strategy,
         "runs": runs,
         "delta_spread": {"min": min(deltas), "max": max(deltas)},
-        "why": why,
+        "why": _why_quotes(shifts_per_seed, by_doc),
     }
 
 
@@ -326,13 +344,13 @@ def build_demo_payload(
         if ann.coder_id != _SHOWN_CODER:
             continue
         groups[ann.code_id].append(
-            {
-                "text": ann.quote,
-                "doc_id": ann.doc_id,
-                "start": ann.start_char,
-                "end": ann.end_char,
-                "role": _role(by_doc[ann.doc_id]),
-            }
+            _quote(
+                ann.quote,
+                ann.doc_id,
+                ann.start_char,
+                ann.end_char,
+                by_doc[ann.doc_id],
+            )
         )
     agents = compile_grounded_agents(records, annotations, seed=seeds[0])
     return {

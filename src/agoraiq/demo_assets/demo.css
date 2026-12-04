@@ -65,3 +65,5 @@ h2 { font-size: clamp(24px, 4vw, 32px); margin: 0 0 8px; }
   #app { padding: 0 14px 48px; }
   .meter { grid-template-columns: 1fr; gap: 4px; }
 }
+.how { margin: 4px 0 16px; }
+.how summary { cursor: pointer; font-size: 14px; }

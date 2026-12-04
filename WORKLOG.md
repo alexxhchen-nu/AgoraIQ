@@ -729,3 +729,10 @@
 
 ## 2026-12-04 — `v0.6.1` released
 - Pushed `main` (`683cbcf`), tagged `v0.6.1`, published https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.1.
+
+## 2026-12-04 — Workbench CSS split into six allowlisted sheets
+- **Status**: `COMPLETED`
+- **Method**: `ask-matt` routing -> `/implement` with `/tdd` vertical slices at owner-agreed seams -> `/code-review` (Standards + Spec sub-agents).
+- **Deliverables** (`3a9eee3`): `static/styles.css` (2,086 lines) split into six contiguous sheets under `static/css/`; `_WORKBENCH_STYLES` allowlist + `/static/css/{filename}` route (same pattern as fonts); `index.html` links them after `tokens.css`; `/static/styles.css` removed; existing tests read CSS through `tests/css_helpers.py`; new seams in `tests/test_workbench_css_sheets.py`.
+- **Verification**: one-time byte-equivalence check; computed styles of 21,590 elements (incl. pseudo-elements) identical between old and new builds across 5 views x EN/ZH x 1440x900/390x844; wheel contains all six sheets; `ruff` clean, `node --check` 0 errors, `505 passed, 20 skipped`, `93.16%` coverage.
+- **Review**: Standards 0 hard violations; Spec 0 missing / 0 scope creep. Left as judgement calls: repeated per-sheet header loop in three tests, legacy "styles" wording in a few test names.

@@ -108,7 +108,8 @@ These override the implementation steps above where they differ.
 ## Risks
 
 - **Silent cascade change** if a slice is reordered. Mitigated by the
-  byte-for-byte guard test.
+  one-time byte-equivalence check at split time and the link-order test
+  (seam 2).
 - **Installed-wheel 404** if the new folder is not packaged. Mitigated by
   step 5.
 - **Six requests instead of one.** Local server, `no-store`; negligible.

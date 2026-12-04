@@ -1,6 +1,6 @@
 # AgoraIQ — Project Handoff Document (`v0.6.1`)
 
-- **Last Updated**: `2026-12-04T01:15:21-06:00`
+- **Last Updated**: `2026-12-04T02:04:01-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
 - **Branch / HEAD**: `main` (synced with `origin/main`; `v0.6.1` tagged)
 - **Latest Release**: [`v0.6.1`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.1)
@@ -10,7 +10,8 @@
 
 **`v0.6.1` Shipped — Workbench icon set on top of the `v0.6.0` Dark-Mode-Only 5-View Workbench**
 
-- **Completed in this session (`src/agoraiq/web/static/{index.html,styles.css,app.js}`, `tests/`)**:
+- **Completed in this session (`src/agoraiq/web/static/{index.html,css/*.css,app.js}`, `web/api.py`, `tests/`)**:
+  - **Workbench CSS split (`3a9eee3`)**: `styles.css` replaced by six ordered sheets under `static/css/` (`shell`, `studio`, `views-observatory-network`, `views-adjudication-lab`, `surfaces`, `icons`), served by the `_WORKBENCH_STYLES` allowlist route `/static/css/{filename}`; `/static/styles.css` removed. Byte-identical at split time; computed styles unchanged across 5 views x EN/ZH x desktop/mobile; wheel verified to ship `static/css/`. Tests read CSS via `tests/css_helpers.py`; seams in `tests/test_workbench_css_sheets.py`. Plan: `docs/designs/2026-12-03-styles-css-split.md`.
   - **Workbench icons (`v0.6.1`)**: Kubai Line inline sprite (13 icons, `currentColor`) on the 5 view tabs, Refresh, Run/Export/Save/Compare, launch, API key, re-sim buttons, plus JS-built Activate & Fetch, Inspect, Network, Adjudicate and Export menu via `withIcon()` (`index.html`, `styles.css`, `app.js`). Filter pills stay text-only. Labels live in inner `<span data-i18n>`; the launch handler now swaps only that span while running. Source set: `../agoraiq-icon-set/` (Kubai Icons License, source-available; do not redistribute the set on its own).
   - **Dedicated Warm Obsidian Dark-Mode-Only Workbench + `/ui-polish-pass`**:
     - Switched Workbench exclusively to Warm Obsidian dark mode (`<html lang="en" data-theme="dark">`, `color-scheme: dark`, `--bg: #141210`, `--surface: #1B1816`, `--surface-elev: #23201D`, recessed `--well-bg: #171513`, `#F7F5F0` alabaster ink, `lockDarkTheme()` on boot) and removed `#theme-toggle` from the Workbench sidebar (while preserving `tokens.css` / `charts.js` light+dark support for standalone `report_html.py` HTML exports).
@@ -21,13 +22,13 @@
 - **What comes next**:
   1. ~~Tag & publish `v0.6.1`~~ (done).
   2. **Test hygiene**: ~~fixed~~ (root `tests/conftest.py` isolates the ledger). Earlier test-created runs (e.g. `58bea6e77b0c`, `08e42ab90bde`, `53123e3c787c`) remain in `~/.agoraiq/provenance.db`; owner decides whether to remove them.
-  3. **`styles.css` split (deferred)**: 2,000+ lines, but CSS is served by per-file allowlisted routes in `web/api.py` and several tests read `styles.css` directly, so a split touches backend routes and tests. Needs a scoped plan.
+  3. ~~`styles.css` split~~ (done, `3a9eee3`).
   4. **Next product cycle (approved)**: zero-install "what if" demo site on the CC0 `municipal_ai_hearings` corpus, then a desktop launcher. See `docs/designs/2026-12-03-zero-install-what-if-demo.md` (Next Steps 1-6). Target users: non-technical CSS researchers.
-  5. **`styles.css` split**: test seams agreed (per-sheet route allowlist, `<link>` order in `index.html`, package loading; one-time byte-equivalence check; drop `/static/styles.css`). Matt Pocock skills installed globally (`ask-matt`, `implement`, `tdd`, `code-review`, `setup-matt-pocock-skills`); issue tracker choice still pending (recommended: local `.scratch/`, gitignored).
+  5. **Matt Pocock skills** installed globally (`ask-matt`, `implement`, `tdd`, `code-review`, `setup-matt-pocock-skills`); issue tracker not set up yet (recommended: local `.scratch/`, gitignored).
 - **Key Guardrails & Local Workflow**:
   - Live local server command: `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766` (serves `/static/*` with `Cache-Control: no-store`).
   - Live browser screenshots on Windows: pipe a `.mjs` script using `taskSpace(...)` into `ego-browser nodejs` (do not use Chrome DevTools remote debugging).
-  - Hard test invariants (`tests/test_v040_workbench.py`): zero `http://` or `https://` in `index.html`; zero `url(` in `tokens.css`; only `/static/fonts/[a-z0-9-]+\.woff2` `url(...)` in `styles.css`; zero `innerHTML` in `app.js`/`charts.js`; exact 1:1 key parity between `I18N_EN` and `I18N_ZH`.
+  - Hard test invariants (`tests/test_v040_workbench.py`): zero `http://` or `https://` in `index.html`; zero `url(` in `tokens.css`; only `/static/fonts/[a-z0-9-]+\.woff2` `url(...)` in the layout sheets (`static/css/*.css`); zero `innerHTML` in `app.js`/`charts.js`; exact 1:1 key parity between `I18N_EN` and `I18N_ZH`.
 - **Suggested Skills**: `redesign-screen`, `impeccable`, `oil-motion-effect`, `ui-polish-pass`, `verification-before-completion`.
 
 ## 1. Completed Milestones (Picks 1–4)
@@ -99,7 +100,7 @@ Shipped on `main` (`#15`–`#39`):
 ## 3. Key Paths (maintainers)
 
 - Operator README: `README.md` / `README.zh-CN.md`
-- Workbench IRB UI: `src/agoraiq/web/static/app.js`, `styles.css`
+- Workbench IRB UI: `src/agoraiq/web/static/app.js`, `static/css/studio.css`
 - Studio tidy memo: `docs/designs/2026-12-01-studio-oil-pro-tidy.md`
 - UI polish memo: `docs/designs/2026-12-01-workbench-ui-polish.md`
 - Pick 4 wedge memo: `docs/designs/2026-12-01-workbench-irb-by-doc-expand.md`

@@ -31,3 +31,6 @@ agoraiq_output*/
 .agents/
 graphify-out/
 .archify/
+
+# Local issue tracker (Matt Pocock skills); private, never pushed
+.scratch/

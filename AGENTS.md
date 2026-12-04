@@ -60,3 +60,13 @@ Quick map:
 Project proof skills stay first-class for verification:
 `.cursor/skills/verify-agoraiq/` and
 `.cursor/skills/verify-twin-world-invariants/`.
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `.scratch/` (gitignored, never pushed). See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.

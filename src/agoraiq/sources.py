@@ -397,7 +397,7 @@ def _default_http_fetcher(
         req = urllib.request.Request(
             current,
             headers={
-                "User-Agent": "AgoraIQ/0.6.0 (local-research-lab)",
+                "User-Agent": "AgoraIQ/0.6.1 (local-research-lab)",
                 **headers,
             },
         )

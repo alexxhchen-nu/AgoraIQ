@@ -1,17 +1,17 @@
-# AgoraIQ — Project Handoff Document (`v0.6.0`)
+# AgoraIQ — Project Handoff Document (`v0.6.1`)
 
-- **Last Updated**: `2026-12-03T21:53:40-06:00`
+- **Last Updated**: `2026-12-03T22:44:11-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (synced with `origin/main` at `v0.6.0`)
-- **Latest Release**: [`v0.6.0`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.0)
+- **Branch / HEAD**: `main` (`v0.6.1` release commit; tag and GitHub Release pending owner approval)
+- **Latest Release**: [`v0.6.0`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.0) (`v0.6.1` prepared, not yet tagged)
 - **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `487 passed, 20 skipped` with **93.17%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
 
 ## 0. Active Workstream — Next-Session Pickup
 
-**`v0.6.0` Shipped — All Picks 1–4 & Dark-Mode-Only 5-View Editorial Workbench Complete**
+**`v0.6.1` Prepared — Workbench icon set on top of the `v0.6.0` Dark-Mode-Only 5-View Workbench**
 
 - **Completed in this session (`src/agoraiq/web/static/{index.html,styles.css,app.js}`, `tests/`)**:
-  - **Workbench icons**: Kubai Line inline sprite (10 icons, `currentColor`) on the 5 view tabs, Refresh, Run/Export/Save/Compare buttons and `launch-run-btn` (`index.html`, `styles.css`, `app.js`). Labels live in inner `<span data-i18n>`; the launch handler now swaps only that span while running. Source set: `../agoraiq-icon-set/` (Kubai Icons License, source-available; do not redistribute the set on its own).
+  - **Workbench icons (`v0.6.1`)**: Kubai Line inline sprite (13 icons, `currentColor`) on the 5 view tabs, Refresh, Run/Export/Save/Compare, launch, API key, re-sim buttons, plus JS-built Activate & Fetch, Inspect, Network, Adjudicate and Export menu via `withIcon()` (`index.html`, `styles.css`, `app.js`). Filter pills stay text-only. Labels live in inner `<span data-i18n>`; the launch handler now swaps only that span while running. Source set: `../agoraiq-icon-set/` (Kubai Icons License, source-available; do not redistribute the set on its own).
   - **Dedicated Warm Obsidian Dark-Mode-Only Workbench + `/ui-polish-pass`**:
     - Switched Workbench exclusively to Warm Obsidian dark mode (`<html lang="en" data-theme="dark">`, `color-scheme: dark`, `--bg: #141210`, `--surface: #1B1816`, `--surface-elev: #23201D`, recessed `--well-bg: #171513`, `#F7F5F0` alabaster ink, `lockDarkTheme()` on boot) and removed `#theme-toggle` from the Workbench sidebar (while preserving `tokens.css` / `charts.js` light+dark support for standalone `report_html.py` HTML exports).
     - Applied the 7-pass `/ui-polish-pass`: generous `32px 40px 64px` canvas breathing room (`24px` section gaps, concentric `12px` card radii with subtle inner top highlight), flush top/bottom hairlines across `.eval-kpis`, `.inspector-metrics`, `.bundle-shelf`, and `.run-inspector-kpis` (zero nested 4-sided boxes), `padding-right: 28px; text-overflow: ellipsis` on `<select>` controls, distinct `Linked Edges` / `关联边` sublabel in `#agent-inspector`, teal accent active `.agent-card`, `text-wrap: balance/pretty`, and symmetric `Refresh | 中文` sidebar footer controls.
@@ -19,7 +19,10 @@
     - Non-faux-bold `Instrument Serif` (`font-weight: 400`), preserved lowercase Greek `κ` / `α`, View 2 compact 2-tier Parameter Deck + 60/40 `observatory-evidence-grid`, View 3 sticky hairline `#agent-inspector` + semantic `.stance-pill` roster, View 4 `#adj-filter-bar` + `#adj-draft-badge` + manuscript `.adj-card`, View 5 `.lab-control-bar` + F1 mini-bars + 6-column non-overflowing ablation table, and Studio `#ledger-filter-bar` + `#ledger-search` + stacked `.lineage-badge` + localized EN/ZH starter bundles + full-width `Study setup` with `#setup-corpus-pill`.
     - Verified across `12/12` dark-only `shoot.mjs` desktop (`1440×900`) & mobile (`390×844`) EN/ZH screenshots (`0` console errors, `0` horizontal overflow, `0` contrast/smallText/inputZoom issues) and live `ego-browser` walkthrough on `http://127.0.0.1:8766/`.
 - **What comes next**:
-  1. **Next research/product cycle**: all Picks `1`–`4` and the `v0.6.0` Dark-Mode-Only 5-View Editorial Workbench are complete. Ready to scope the next product or CSS research milestone.
+  1. **Tag & publish `v0.6.1`** after owner review (`git tag -a v0.6.1`, push tag, GitHub Release).
+  2. **Test hygiene**: the pytest suite writes runs into the real workspace run ledger (each full run adds one `Code AI governance...` run, e.g. `58bea6e77b0c`, `08e42ab90bde`, `53123e3c787c`). Isolate the storage root in tests; ask the owner before deleting existing test-created runs.
+  3. **`styles.css` split (deferred)**: 2,000+ lines, but CSS is served by per-file allowlisted routes in `web/api.py` and several tests read `styles.css` directly, so a split touches backend routes and tests. Needs a scoped plan.
+  4. **Next research/product cycle**: unscoped; start with `/office-hours`.
 - **Key Guardrails & Local Workflow**:
   - Live local server command: `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766` (serves `/static/*` with `Cache-Control: no-store`).
   - Live browser screenshots on Windows: pipe a `.mjs` script using `taskSpace(...)` into `ego-browser nodejs` (do not use Chrome DevTools remote debugging).

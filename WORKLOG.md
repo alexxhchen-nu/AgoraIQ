@@ -708,3 +708,8 @@
 - **Deliverables**: icons on Save Local API Key (`key-round`), Re-compile & Re-simulate (`git-branch`), and the JS-built Activate & Fetch (`download`), Inspect (`eye`), Network (`graph-hub`), Adjudicate (`scale`) and Export menu (`download`). New `withIcon()` helper in `app.js` builds the icon with `createElementNS` using `AgoraCharts.SVG_NS` (no `innerHTML`, no URL literal). Filter pills intentionally left text-only. Sprite now has 13 symbols.
 - **Verification**: live EN -> ZH -> EN check (26 icon buttons, 0 broken refs, no overflow), `ruff` clean, `node --check` 0 errors, `487 passed, 20 skipped`, `93.17%` coverage.
 - **Found, not fixed**: the pytest suite writes runs into the real workspace run ledger (`58bea6e77b0c`, `08e42ab90bde` match the two suite runs on 2026-12-03).
+
+## 2026-12-03 — `v0.6.1` Release Prep: Workbench Icons
+- **Status**: `COMPLETED` (tag and GitHub Release pending owner approval)
+- **Deliverables**: bumped `0.6.0` -> `0.6.1` in `pyproject.toml`, `__init__.py`, `report_html.py`, `sources.py`, `index.html`, `tokens.css` and version contract tests; synced `README.md` / `README.zh-CN.md` (6 lines each, historical Pick 4 row unchanged); refreshed `1440x900` `assets/readme/workbench-proof.png` showing the icon set (browser-extension overlay hidden for the capture).
+- **Verification**: `ruff` clean, `node --check` 0 errors, `487 passed, 20 skipped`, `93.17%` coverage. Re-run `uv pip install -e ".[dev,web]"` after a version bump, or `test_cli_version_option_and_package_metadata` fails on stale package metadata.

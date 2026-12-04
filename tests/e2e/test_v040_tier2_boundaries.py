@@ -23,6 +23,7 @@ from typing import Any, Callable
 
 import pytest
 
+from tests.css_helpers import workbench_sheet_paths
 from tests.e2e.helpers import (
     XSS_IMG_PAYLOAD,
     XSS_SCRIPT_BREAKOUT,
@@ -606,7 +607,7 @@ class TestV040XssAndAirGapBoundaries:
         client = web_client_factory()
         for path in (
             "/static/tokens.css",
-            "/static/styles.css",
+            *workbench_sheet_paths(client),
             "/static/charts.js",
             "/static/app.js",
         ):

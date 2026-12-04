@@ -17,6 +17,7 @@ from agoraiq.models import AdjudicationDecision, CodingAnnotation
 from agoraiq.storage import ProvenanceStorage
 from agoraiq.web import api as web_api
 from agoraiq.web.api import create_app
+from tests.css_helpers import workbench_css, workbench_sheet_paths
 
 
 def _make_client(tmp_path: Path) -> tuple[TestClient, ProvenanceStorage, Path]:
@@ -361,11 +362,12 @@ def test_static_assets_cache_control_no_store(
     assert root_resp.status_code == 200
     assert root_resp.headers.get("cache-control") == "no-store"
 
-    css_resp = client.get("/static/styles.css")
-    assert css_resp.status_code == 200
-    assert css_resp.headers.get("cache-control") == "no-store"
-    assert "text/css" in css_resp.headers.get("content-type", "")
-    assert "--bg: #141210" in css_resp.text
+    for css_path in workbench_sheet_paths(client):
+        css_resp = client.get(css_path)
+        assert css_resp.status_code == 200
+        assert css_resp.headers.get("cache-control") == "no-store"
+        assert "text/css" in css_resp.headers.get("content-type", "")
+    assert "--bg: #141210" in workbench_css(client)
 
     js_resp = client.get("/static/app.js")
     assert js_resp.status_code == 200

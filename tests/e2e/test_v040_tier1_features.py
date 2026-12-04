@@ -21,6 +21,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Callable
 
+from tests.css_helpers import workbench_css, workbench_sheet_paths
 from tests.e2e.helpers import (
     assert_air_gapped_html,
     assert_valid_simulation_result,
@@ -195,11 +196,14 @@ class TestV040SharedAssets:
         web_client_factory: Callable[..., Any],
     ) -> None:
         client = web_client_factory()
-        css_resp = client.get("/static/styles.css")
-        assert css_resp.status_code == 200
-        assert "text/css" in css_resp.headers.get("content-type", "")
-        assert "no-store" in css_resp.headers.get("cache-control", "").lower()
-        assert "--bg: #141210" in css_resp.text
+        for css_path in workbench_sheet_paths(client):
+            css_resp = client.get(css_path)
+            assert css_resp.status_code == 200
+            assert "text/css" in css_resp.headers.get("content-type", "")
+            assert "no-store" in css_resp.headers.get(
+                "cache-control", ""
+            ).lower()
+        assert "--bg: #141210" in workbench_css(client)
 
         js_resp = client.get("/static/app.js")
         assert js_resp.status_code == 200
@@ -319,7 +323,7 @@ class TestV040ThemeToggle:
         html = resp.text
         assert "/static/tokens.css" in html
         assert "/static/charts.js" in html
-        assert "/static/styles.css" in html
+        assert "/static/css/" in html
         assert "/static/app.js" in html
         assert "theme" in html.lower()
 
@@ -920,7 +924,7 @@ class TestV040WorkbenchUI:
         index_resp = client.get("/")
         assert index_resp.status_code == 200
         assert_air_gapped_html(index_resp.text)
-        for asset in ("/static/tokens.css", "/static/styles.css"):
+        for asset in ("/static/tokens.css", *workbench_sheet_paths(client)):
             css_resp = client.get(asset)
             assert css_resp.status_code == 200
             assert "http://" not in css_resp.text.lower()

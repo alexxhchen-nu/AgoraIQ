@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from agoraiq.storage import ProvenanceStorage
 from agoraiq.web.api import create_app
+from tests.css_helpers import workbench_css, workbench_sheet_paths
 
 
 def sync_playwright():
@@ -89,7 +90,7 @@ def test_workbench_index_html_loads_shared_assets_and_five_views(
 
     # Shared zero-build assets in required load order
     idx_tokens = html.index("/static/tokens.css")
-    idx_styles = html.index("/static/styles.css")
+    idx_styles = html.index("/static/css/")
     idx_charts = html.index("/static/charts.js")
     idx_app = html.index("/static/app.js")
     assert idx_tokens < idx_styles
@@ -123,18 +124,19 @@ def test_workbench_index_html_loads_shared_assets_and_five_views(
 def test_workbench_styles_css_tokens_and_dark_safety(tmp_path: Path) -> None:
     app = _make_app(tmp_path)
     client = TestClient(app)
-    resp = client.get("/static/styles.css")
-    assert resp.status_code == 200
-    assert "no-store" in resp.headers.get("cache-control", "").lower()
+    for css_path in workbench_sheet_paths(client):
+        resp = client.get(css_path)
+        assert resp.status_code == 200
+        assert "no-store" in resp.headers.get("cache-control", "").lower()
 
-    css = resp.text
+    css = workbench_css(client)
     assert "color-scheme: dark" in css
     assert "--bg: #141210" in css
     assert "http://" not in css.lower()
     assert "https://" not in css.lower()
     assert "@import" not in css.lower()
     font_urls = re.findall(r"url\(['\"]?([^'\")]+)['\"]?\)", css)
-    assert font_urls, "expected self-hosted local font URLs in styles.css"
+    assert font_urls, "expected self-hosted local font URLs in layout CSS"
     for font_url in font_urls:
         assert re.fullmatch(r"/static/fonts/[a-z0-9-]+\.woff2", font_url), (
             f"unexpected non-local CSS url(): {font_url}"
@@ -193,7 +195,7 @@ def test_workbench_irb_panel_expands_samples_by_document(
     app = _make_app(tmp_path)
     client = TestClient(app)
     js = client.get("/static/app.js").text
-    css = client.get("/static/styles.css").text
+    css = workbench_css(client)
 
     assert 'mkEl("details"' in js
     assert 'mkEl("summary"' in js
@@ -218,7 +220,7 @@ def test_workbench_a11y_mobile_and_dead_hook_hygiene(tmp_path: Path) -> None:
     """Guard focus outlines, native agent buttons, mobile layout, dead hooks."""
     app = _make_app(tmp_path)
     client = TestClient(app)
-    styles = client.get("/static/styles.css").text
+    styles = workbench_css(client)
     tokens = client.get("/static/tokens.css").text
     js = client.get("/static/app.js").text
 
@@ -276,7 +278,7 @@ def test_workbench_ledger_flags_and_export_menu_polish(
     app = _make_app(tmp_path)
     client = TestClient(app)
     js = client.get("/static/app.js").text
-    css = client.get("/static/styles.css").text
+    css = workbench_css(client)
 
     # Active-only chips: do not unconditionally paint muted WARN/REDACT/OCR.
     assert "chip(\"WARN\", !!f.warn_names);" not in js
@@ -306,7 +308,7 @@ def test_workbench_five_view_editorial_hierarchy_and_studio_controls(
     client = TestClient(app)
     html = client.get("/").text
     js = client.get("/static/app.js").text
-    css = client.get("/static/styles.css").text
+    css = workbench_css(client)
 
     for elem_id in (
         'id="ledger-filter-bar"',

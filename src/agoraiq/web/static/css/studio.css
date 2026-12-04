@@ -1,0 +1,222 @@
+/* IRB warnings panel (Studio) */
+.irb-panel {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: left;
+}
+
+.irb-panel.empty-state {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.irb-panel-title {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.irb-panel-meta {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.irb-sample-list,
+.irb-doc-list {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.irb-sample-list li,
+.irb-doc-list li {
+  margin-bottom: 2px;
+}
+
+.irb-doc-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.irb-doc-details {
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.irb-doc-summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink);
+  list-style: none;
+}
+
+.irb-doc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.irb-doc-samples {
+  margin-top: 6px;
+  margin-bottom: 2px;
+}
+
+.flag-chip {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  padding: 2px 7px;
+  margin: 1px 4px 1px 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.card-box > .empty-state,
+.card-box > .chart-host > .empty-state {
+  border: none;
+  background: var(--surface);
+}
+
+.card-box > .irb-panel.empty-state {
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 0 0;
+  font-size: 12.5px;
+}
+
+.card-box > .chart-host,
+.network-grid > .chart-host {
+  border: none;
+  background: var(--surface);
+  padding: 14px 16px 12px;
+}
+
+.datasets-card table.data-table td:nth-child(3),
+.datasets-card table.data-table td:nth-child(4) {
+  white-space: nowrap;
+}
+
+.export-menu {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.export-menu-summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-block;
+  user-select: none;
+}
+
+.export-menu-summary::-webkit-details-marker {
+  display: none;
+}
+
+.export-menu-list {
+  display: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.export-menu[open] .export-menu-list {
+  display: flex;
+}
+
+.export-menu-item {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 4px 8px;
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+}
+
+.export-menu-item:hover,
+.export-menu-item:focus-visible {
+  background: var(--hover-bg);
+}
+
+/* Dataset preview card */
+.dataset-preview {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: left;
+}
+
+.dataset-preview-title {
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.dataset-preview-desc {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elev);
+  border: 1px solid var(--rule);
+  color: var(--ink-muted);
+}
+
+.chip-cf {
+  background: var(--cf-soft);
+  color: var(--cf);
+  border-color: var(--cf-soft);
+}
+
+.chip-base {
+  background: var(--base-soft);
+  color: var(--base);
+  border-color: var(--base-soft);
+}
+
+.chip-pos {
+  background: var(--pos-soft);
+  color: var(--pos);
+  border-color: var(--pos-soft);
+}
+

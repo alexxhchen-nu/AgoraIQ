@@ -15,6 +15,7 @@ from agoraiq import __version__
 from agoraiq.cli import app as cli_app
 from agoraiq.storage import ProvenanceStorage
 from agoraiq.web.api import _safe_csv_cell, create_app
+from tests.css_helpers import workbench_css, workbench_sheet_paths
 
 _EXTERNAL_URL_RE = (
     re.compile(r'src\s*=\s*["\']?(?:https?:)?//', re.IGNORECASE),
@@ -48,14 +49,13 @@ def test_health_and_zero_cdn_static_spa(tmp_path: Path) -> None:
     resp_root = client.get("/")
     assert resp_root.status_code == 200
     _assert_air_gapped(resp_root.text)
-    assert "/static/styles.css" in resp_root.text
+    assert workbench_sheet_paths(client)
     assert "/static/app.js" in resp_root.text
 
-    resp_css = client.get("/static/styles.css")
-    assert resp_css.status_code == 200
-    assert "--bg: #141210" in resp_css.text
+    css = workbench_css(client)
+    assert "--bg: #141210" in css
     for pat in _EXTERNAL_URL_RE:
-        assert pat.search(resp_css.text) is None
+        assert pat.search(css) is None
 
     resp_js = client.get("/static/app.js")
     assert resp_js.status_code == 200

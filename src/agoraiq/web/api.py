@@ -115,6 +115,18 @@ _ALLOWED_FONTS = {
 }
 
 
+# Workbench layout sheets in cascade order; index.html links them in this
+# order after tokens.css. Anything not listed is a 404.
+_WORKBENCH_STYLES = (
+    "shell.css",
+    "studio.css",
+    "views-observatory-network.css",
+    "views-adjudication-lab.css",
+    "surfaces.css",
+    "icons.css",
+)
+
+
 def _read_static_font(filename: str) -> bytes:
     """Load an allowlisted self-hosted woff2 font file."""
     if filename not in _ALLOWED_FONTS:
@@ -215,9 +227,16 @@ def create_app(
             "charts.js", "application/javascript; charset=utf-8"
         )
 
-    @app.get("/static/styles.css")
-    def static_styles() -> Response:
-        return _static_asset_response("styles.css", "text/css; charset=utf-8")
+    @app.get("/static/css/{filename}")
+    def static_workbench_sheet(filename: str) -> Response:
+        if filename not in _WORKBENCH_STYLES:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Static asset not found: {filename}",
+            )
+        return _static_asset_response(
+            f"css/{filename}", "text/css; charset=utf-8"
+        )
 
     @app.get("/static/app.js")
     def static_script() -> Response:

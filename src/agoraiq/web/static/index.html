@@ -18,6 +18,7 @@
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 9.4C4 7.171 4 5.757 4.879 4.879C5.757 4 7.171 4 9.4 4L15.605 4C15.975 4 16.242 4 16.462 4.091C16.683 4.183 16.872 4.372 17.133 4.633L19.367 6.867C19.628 7.128 19.817 7.317 19.909 7.538C20 7.758 20 8.025 20 8.395L20 14.6C20 16.829 20 18.243 19.121 19.121C18.243 20 16.829 20 14.6 20L9.4 20C7.171 20 5.757 20 4.879 19.121C4 18.243 4 16.829 4 14.6Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 4V7A1 1 0 0 0 9 8H14A1 1 0 0 0 15 7V4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 20V15A1 1 0 0 1 9 14H15A1 1 0 0 1 16 15V20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 6L12 20M8 20L16 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 6L18 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 13L6 6L9 13M3 13A3 3 0 0 0 9 13Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 13L18 6L21 13M15 13A3 3 0 0 0 21 13Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><defs><mask id="sliders-m0" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36"><rect x="-6" y="-6" width="36" height="36" fill="#fff"/><path d="M13.25 7A2.75 2.75 0 1 1 18.75 7A2.75 2.75 0 1 1 13.25 7Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/><path d="M5.25 17A2.75 2.75 0 1 1 10.75 17A2.75 2.75 0 1 1 5.25 17Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/></mask><mask id="sliders-m1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36"><rect x="-6" y="-6" width="36" height="36" fill="#fff"/><path d="M13.25 7A2.75 2.75 0 1 1 18.75 7A2.75 2.75 0 1 1 13.25 7Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/><path d="M5.25 17A2.75 2.75 0 1 1 10.75 17A2.75 2.75 0 1 1 5.25 17Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/></mask><mask id="sliders-m2" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36"><rect x="-6" y="-6" width="36" height="36" fill="#fff"/><path d="M5.25 17A2.75 2.75 0 1 1 10.75 17A2.75 2.75 0 1 1 5.25 17Z" fill="#000" stroke="#000" stroke-width="5.5" stroke-linejoin="round"/></mask></defs><g mask="url(#sliders-m0)"><path d="M4 7L20 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></g><g mask="url(#sliders-m1)"><path d="M4 17L20 17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></g><g mask="url(#sliders-m2)"><path d="M13.25 7A2.75 2.75 0 1 1 18.75 7A2.75 2.75 0 1 1 13.25 7Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M5.25 17A2.75 2.75 0 1 1 10.75 17A2.75 2.75 0 1 1 5.25 17Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-file-diff" viewBox="0 0 24 24"><path d="M5 8.4C5 6.171 5 4.757 5.879 3.879C6.757 3 8.171 3 10.4 3L13.6 3C15.829 3 17.243 3 18.121 3.879C19 4.757 19 6.171 19 8.4L19 15.6C19 17.829 19 19.243 18.121 20.121C17.243 21 15.829 21 13.6 21L10.4 21C8.171 21 6.757 21 5.879 20.121C5 19.243 5 17.829 5 15.6Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 10L15 10M12 7L12 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 17L15 17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Workbench Navigation">
@@ -245,7 +246,7 @@
           </div>
           <div class="run-actions">
             <div class="actions-row run-launch">
-              <button type="button" class="primary-btn" id="launch-run-btn" data-i18n="btn_launch_run">Execute Verified Pipeline</button>
+              <button type="button" class="primary-btn" id="launch-run-btn"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="btn_launch_run">Execute Verified Pipeline</span></button>
             </div>
             <div class="run-options">
               <label class="toggle-inline" title="Count person-name-like spans and list samples; does not rewrite sanitized text">
@@ -527,7 +528,7 @@
               <h2 class="panel-title" data-i18n="title_compare_scenarios">Side-by-Side Scenario Comparison</h2>
               <span class="status-line" id="compare-status" data-i18n="status_compare_scenarios" title="Compare dynamics and intervention branches side by side.">Ready.</span>
             </div>
-            <button type="button" class="primary-btn" id="run-compare-btn" data-i18n="btn_compare_scenarios">Compare Scenarios</button>
+            <button type="button" class="primary-btn" id="run-compare-btn"><svg class="ico" aria-hidden="true"><use href="#i-git-compare"/></svg><span data-i18n="btn_compare_scenarios">Compare Scenarios</span></button>
           </div>
           <div class="form-grid lab-compare-grid">
             <label class="field">
@@ -566,7 +567,7 @@
               <h2 class="panel-title" data-i18n="title_compare_runs">Run-vs-Run / Parent-vs-Child Comparison</h2>
               <span class="status-line" id="compare-runs-status" data-i18n="status_compare_runs" title="Select two recorded runs to compare outcomes and provenance lineage.">Pick two runs.</span>
             </div>
-            <button type="button" class="primary-btn" id="run-compare-runs-btn" data-i18n="btn_compare_runs">Compare Stored Runs</button>
+            <button type="button" class="primary-btn" id="run-compare-runs-btn"><svg class="ico" aria-hidden="true"><use href="#i-file-diff"/></svg><span data-i18n="btn_compare_runs">Compare Stored Runs</span></button>
           </div>
           <div class="form-grid lab-compare-grid">
             <label class="field">

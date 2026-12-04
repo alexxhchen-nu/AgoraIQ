@@ -1848,10 +1848,11 @@
     if (launchBtn) {
       launchBtn.addEventListener("click", async function () {
         var st = document.getElementById("run-status");
-        var label = launchBtn.textContent;
+        var labelEl = launchBtn.querySelector("span") || launchBtn;
+        var label = labelEl.textContent;
         launchBtn.disabled = true;
         launchBtn.setAttribute("aria-busy", "true");
-        launchBtn.textContent = "Running pipeline...";
+        labelEl.textContent = "Running pipeline...";
         if (st) st.textContent = "Running verified 5-stage pipeline...";
         try {
           var goalEl = document.getElementById("run-goal");
@@ -1905,7 +1906,7 @@
         } finally {
           launchBtn.disabled = false;
           launchBtn.removeAttribute("aria-busy");
-          launchBtn.textContent = label;
+          labelEl.textContent = label;
         }
       });
     }

@@ -697,3 +697,8 @@
   - `.ico` / `.icon-sprite` rules appended to `styles.css` (stroke 2, 2.5 on primary buttons and the active tab).
   - Icon source and mapping: `../agoraiq-icon-set/` (outside the repo; Kubai Icons License, source-available).
 - **Verification**: `ruff` clean, `node --check` 0 errors, `487 passed, 20 skipped`, live screenshots of Studio and Adjudication views (14 icons, 0 broken refs, no horizontal overflow). Coverage gate not re-run.
+
+## 2026-12-03 — Workbench icons: launch and Compare buttons
+- **Status**: `COMPLETED`
+- **Deliverables**: icons on `launch-run-btn` (`play`), `run-compare-btn` (`git-compare`), `run-compare-runs-btn` (`file-diff`); `app.js` launch handler now swaps the inner `<span>` label instead of the button `textContent`, so the icon survives the running state.
+- **Verification**: live check of idle/running/restored label with a stubbed `fetch` (EN and ZH, icon kept), `ruff` clean, `node --check` 0 errors, `487 passed, 20 skipped`, `93.17%` coverage (`>=90%` gate).

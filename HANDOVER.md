@@ -1,14 +1,14 @@
 # AgoraIQ — Project Handoff Document (`v0.6.1`)
 
-- **Last Updated**: `2026-12-04T01:11:42-06:00`
+- **Last Updated**: `2026-12-04T01:15:21-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (`v0.6.1` release commit; tag and GitHub Release pending owner approval)
-- **Latest Release**: [`v0.6.0`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.0) (`v0.6.1` prepared, not yet tagged)
+- **Branch / HEAD**: `main` (synced with `origin/main`; `v0.6.1` tagged)
+- **Latest Release**: [`v0.6.1`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.1)
 - **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `487 passed, 20 skipped` with **93.17%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
 
 ## 0. Active Workstream — Next-Session Pickup
 
-**`v0.6.1` Prepared — Workbench icon set on top of the `v0.6.0` Dark-Mode-Only 5-View Workbench**
+**`v0.6.1` Shipped — Workbench icon set on top of the `v0.6.0` Dark-Mode-Only 5-View Workbench**
 
 - **Completed in this session (`src/agoraiq/web/static/{index.html,styles.css,app.js}`, `tests/`)**:
   - **Workbench icons (`v0.6.1`)**: Kubai Line inline sprite (13 icons, `currentColor`) on the 5 view tabs, Refresh, Run/Export/Save/Compare, launch, API key, re-sim buttons, plus JS-built Activate & Fetch, Inspect, Network, Adjudicate and Export menu via `withIcon()` (`index.html`, `styles.css`, `app.js`). Filter pills stay text-only. Labels live in inner `<span data-i18n>`; the launch handler now swaps only that span while running. Source set: `../agoraiq-icon-set/` (Kubai Icons License, source-available; do not redistribute the set on its own).
@@ -19,7 +19,7 @@
     - Non-faux-bold `Instrument Serif` (`font-weight: 400`), preserved lowercase Greek `κ` / `α`, View 2 compact 2-tier Parameter Deck + 60/40 `observatory-evidence-grid`, View 3 sticky hairline `#agent-inspector` + semantic `.stance-pill` roster, View 4 `#adj-filter-bar` + `#adj-draft-badge` + manuscript `.adj-card`, View 5 `.lab-control-bar` + F1 mini-bars + 6-column non-overflowing ablation table, and Studio `#ledger-filter-bar` + `#ledger-search` + stacked `.lineage-badge` + localized EN/ZH starter bundles + full-width `Study setup` with `#setup-corpus-pill`.
     - Verified across `12/12` dark-only `shoot.mjs` desktop (`1440×900`) & mobile (`390×844`) EN/ZH screenshots (`0` console errors, `0` horizontal overflow, `0` contrast/smallText/inputZoom issues) and live `ego-browser` walkthrough on `http://127.0.0.1:8766/`.
 - **What comes next**:
-  1. **Tag & publish `v0.6.1`** after owner review (`git tag -a v0.6.1`, push tag, GitHub Release).
+  1. ~~Tag & publish `v0.6.1`~~ (done).
   2. **Test hygiene**: ~~fixed~~ (root `tests/conftest.py` isolates the ledger). Earlier test-created runs (e.g. `58bea6e77b0c`, `08e42ab90bde`, `53123e3c787c`) remain in `~/.agoraiq/provenance.db`; owner decides whether to remove them.
   3. **`styles.css` split (deferred)**: 2,000+ lines, but CSS is served by per-file allowlisted routes in `web/api.py` and several tests read `styles.css` directly, so a split touches backend routes and tests. Needs a scoped plan.
   4. **Next product cycle (approved)**: zero-install "what if" demo site on the CC0 `municipal_ai_hearings` corpus, then a desktop launcher. See `docs/designs/2026-12-03-zero-install-what-if-demo.md` (Next Steps 1-6). Target users: non-technical CSS researchers.

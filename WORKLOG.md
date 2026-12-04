@@ -726,3 +726,6 @@
 - **Method**: gstack `/office-hours` in Builder mode, followed manually from the official `office-hours/SKILL.md` (gstack installer needs Linux `flock`; WSL unavailable here). Landscape scan with generalized terms.
 - **Outcome**: approved `docs/designs/2026-12-03-zero-install-what-if-demo.md`: static zero-install demo on public CC0 data (who said what, then pre-computed what-if scenarios with quote-backed reasons), then a desktop launcher. "Ask your data" and methods-section generation treated as table stakes (OpenVerbatim, QualiLens), not headline features.
 - **Success test**: 5 non-technical CSS researchers explain one what-if result cold; 2+ ask to run their own data.
+
+## 2026-12-04 — `v0.6.1` released
+- Pushed `main` (`683cbcf`), tagged `v0.6.1`, published https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.1.

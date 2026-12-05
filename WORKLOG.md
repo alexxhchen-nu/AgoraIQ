@@ -744,3 +744,11 @@
 - **Guarantees tested**: no speaker names (roles only); quotes verbatim at their spans; baseline identical across scenarios per seed; coder method disclosed (offline rules, so 100% agreement is expected and said so); EN/ZH parity; no external URLs or innerHTML; why-quotes depend on the scenario and not on seed order.
 - **Verification**: browser check EN/ZH x 1440x900/390x844 (0 errors, 0 network requests, no overflow); wheel ships demo assets; `ruff` clean, `node --check` 0 errors, `519 passed, 20 skipped`, `93.21%` coverage; real ledger untouched.
 - **Found**: `agora demo` crashes on GBK consoles (emoji in Rich output); all strategies share one description string. Both ticketed locally.
+
+## 2026-12-04 — GovInfo source bundle repaired; hearing text is usable
+- **Status**: `COMPLETED`
+- **Root cause**: the GovInfo adapter called `GET /collections/CHRG/...` without the now-required `offsetMark` (HTTP 400), and that endpoint ignores `query`, so even a working call returned off-topic hearings. It also saved only title + date.
+- **Fix** (`f98b616`, `41ae2f6`): `_default_http_fetcher` takes an optional POST `body`, refuses redirects for POST, still validates public hosts; `HttpFetcher` is a Protocol; GovInfo uses `POST /search` (`collection:(CHRG) AND (<query>)`, relevance order, key only in `X-Api-Key`). Live: 3 relevant AI hearings.
+- **Probe**: `CHRG-118hhrg53782` full text = 152,489 characters, 176 speaker turns, 12+ speakers.
+- **Also**: demo home page describes the built-in corpus as a curated example (`9160930`).
+- **Verification**: `ruff` clean, `525 passed, 20 skipped`, `93.63%` coverage, real ledger untouched.

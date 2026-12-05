@@ -5,12 +5,15 @@ from __future__ import annotations
 import json
 import os
 import stat
+import urllib.error
 import urllib.parse
+import urllib.request
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from agoraiq import sources
 from agoraiq.sources import (
     FetchResponse,
     SourceBundle,
@@ -241,8 +244,9 @@ def test_fetch_openalex_govinfo_and_custom_json_without_secret_leak(
         url: str,
         headers: dict[str, str],
         max_bytes: int,
+        body: bytes | None = None,
     ) -> FetchResponse:
-        del max_bytes
+        del max_bytes, body
         seen_headers.append(dict(headers))
         if "api.openalex.org" in url:
             payload: dict[str, Any] = {
@@ -267,7 +271,7 @@ def test_fetch_openalex_govinfo_and_custom_json_without_secret_leak(
             )
         if "api.govinfo.gov" in url:
             payload = {
-                "packages": [
+                "results": [
                     {
                         "packageId": "CHRG-118shrg123",
                         "title": "Artificial Intelligence Oversight Hearing",
@@ -327,71 +331,85 @@ def _govinfo_bundle(query: str, max_items: int = 1) -> SourceBundle:
                 type=SourceType.GOVINFO,
                 label="Hearings",
                 query=query,
+                api_key_env="GOVINFO_API_KEY",
                 max_items=max_items,
             )
         ],
     )
 
 
-def _govinfo_fetcher(
-    titles: list[str], seen_urls: list[str]
+def _govinfo_search(
+    results: list[dict[str, str]], calls: list[dict[str, Any]]
 ) -> Any:
-    """Fake GovInfo that, like the real API, rejects calls without paging."""
+    """Fake GovInfo /search: like the real API, POST with offsetMark only."""
 
-    def fetch(url: str, headers: dict[str, str], max_bytes: int) -> Any:
-        del headers, max_bytes
-        seen_urls.append(url)
-        params = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
-        if "offsetMark" not in params:
+    def fetch(
+        url: str,
+        headers: dict[str, str],
+        max_bytes: int,
+        body: bytes | None = None,
+    ) -> FetchResponse:
+        del max_bytes
+        calls.append({"url": url, "headers": dict(headers), "body": body})
+        request = json.loads(body) if body else {}
+        if not url.endswith("/search") or "offsetMark" not in request:
             raise RuntimeError("HTTP Error 400: Bad Request")
-        packages = [
-            {"packageId": f"CHRG-{i}", "title": t, "dateIssued": "2025-01-01"}
-            for i, t in enumerate(titles)
-        ]
         return FetchResponse(
             url=url,
-            content=json.dumps({"packages": packages}).encode("utf-8"),
+            content=json.dumps({"results": results}).encode("utf-8"),
             content_type="application/json",
         )
 
     return fetch
 
 
-def test_govinfo_request_includes_the_required_paging_mark(
-    tmp_path: Path,
-) -> None:
-    seen: list[str] = []
-    result = fetch_source_bundle(
-        _govinfo_bundle("artificial intelligence"),
+def _fetch_govinfo_bundle(
+    tmp_path: Path, query: str, max_items: int, fetcher: Any
+) -> Any:
+    config_root = tmp_path / "cfg"
+    save_local_secret("GOVINFO_API_KEY", "KEY-123", config_root=config_root)
+    return fetch_source_bundle(
+        _govinfo_bundle(query, max_items=max_items),
         workspace=tmp_path,
-        config_root=tmp_path / "cfg",
-        fetcher=_govinfo_fetcher(["Artificial Intelligence Hearing"], seen),
+        config_root=config_root,
+        fetcher=fetcher,
         dns_resolver=_public_resolver,
     )
-    assert result.errors == []
-    assert seen
-    params = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[0]).query)
-    assert params["offsetMark"] == ["*"]
 
 
-def test_govinfo_keeps_only_hearings_whose_titles_match_the_query(
+def test_govinfo_searches_hearings_by_post_with_the_key_in_a_header(
     tmp_path: Path,
 ) -> None:
-    # The collections endpoint ignores `query` and returns hearings on any
-    # topic (seen live 2026-12-04), so the adapter must filter itself.
-    titles = [
-        "Examining the State of Child Care",
-        "Artificial Intelligence in Government",
-        "Interior Appropriations for 2026",
-        "Artificial Intelligence and Human Rights",
-        "Artificial Intelligence Cyber Capabilities",
+    calls: list[dict[str, Any]] = []
+    hit = {"packageId": "CHRG-1", "title": "AI in Government"}
+    result = _fetch_govinfo_bundle(
+        tmp_path, "artificial intelligence", 3, _govinfo_search([hit], calls)
+    )
+    assert result.errors == []
+    (call,) = calls
+    assert call["url"] == "https://api.govinfo.gov/search"
+    assert call["headers"]["X-Api-Key"] == "KEY-123"
+    assert "KEY-123" not in call["url"]
+    request = json.loads(call["body"])
+    assert request["offsetMark"] == "*"
+    assert request["pageSize"] == 3
+    assert "collection:(CHRG)" in request["query"]
+    assert "artificial intelligence" in request["query"]
+
+
+def test_govinfo_writes_search_results_in_order_up_to_max_items(
+    tmp_path: Path,
+) -> None:
+    results = [
+        {"packageId": "CHRG-1", "title": "AI in Government",
+         "dateIssued": "2024-05-01"},
+        {"packageId": "CHRG-2", "title": "AI and Human Rights",
+         "dateIssued": "2024-06-01"},
+        {"packageId": "CHRG-3", "title": "AI Cyber Capabilities",
+         "dateIssued": "2025-02-01"},
     ]
-    result = fetch_source_bundle(
-        _govinfo_bundle("artificial intelligence governance", max_items=2),
-        workspace=tmp_path,
-        config_root=tmp_path / "cfg",
-        fetcher=_govinfo_fetcher(titles, []),
-        dns_resolver=_public_resolver,
+    result = _fetch_govinfo_bundle(
+        tmp_path, "artificial intelligence", 2, _govinfo_search(results, [])
     )
     assert result.errors == []
     written = [
@@ -401,23 +419,119 @@ def test_govinfo_keeps_only_hearings_whose_titles_match_the_query(
         for f in result.files
     ]
     assert len(written) == 2
-    assert "# Artificial Intelligence in Government" in written[0]
-    assert "# Artificial Intelligence and Human Rights" in written[1]
+    assert written[0].startswith("# AI in Government")
+    assert written[1].startswith("# AI and Human Rights")
+    assert [f.url for f in result.files] == [
+        "https://www.govinfo.gov/app/details/CHRG-1",
+        "https://www.govinfo.gov/app/details/CHRG-2",
+    ]
 
 
-def test_govinfo_with_no_matching_titles_reports_why_instead_of_silence(
+def test_govinfo_with_no_search_results_reports_why_instead_of_silence(
     tmp_path: Path,
 ) -> None:
-    result = fetch_source_bundle(
-        _govinfo_bundle("artificial intelligence governance"),
-        workspace=tmp_path,
-        config_root=tmp_path / "cfg",
-        fetcher=_govinfo_fetcher(
-            ["Examining the State of Child Care", "Interior Appropriations"],
-            [],
-        ),
-        dns_resolver=_public_resolver,
+    result = _fetch_govinfo_bundle(
+        tmp_path, "artificial intelligence", 1, _govinfo_search([], [])
     )
     assert result.files == []
     assert len(result.errors) == 1
-    assert "artificial intelligence governance" in result.errors[0]
+    assert "artificial intelligence" in result.errors[0]
+
+
+# --- Default fetcher: POST support -------------------------------------
+
+
+class _FakeResponse:
+    def __init__(self, content: bytes) -> None:
+        self._chunks = [content, b""]
+        self.headers = {"Content-Type": "application/json"}
+
+    def read(self, size: int) -> bytes:
+        del size
+        return self._chunks.pop(0)
+
+    def __enter__(self) -> _FakeResponse:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+
+class _FakeOpener:
+    """Records requests; optionally answers the first one with a redirect."""
+
+    def __init__(self, redirect_to: str | None = None) -> None:
+        self.requests: list[urllib.request.Request] = []
+        self.redirect_to = redirect_to
+
+    def open(self, req: urllib.request.Request, timeout: float) -> Any:
+        del timeout
+        self.requests.append(req)
+        if self.redirect_to and len(self.requests) == 1:
+            raise urllib.error.HTTPError(
+                req.full_url,
+                302,
+                "Found",
+                {"Location": self.redirect_to},  # type: ignore[arg-type]
+                None,
+            )
+        return _FakeResponse(b'{"ok": true}')
+
+
+def _install_opener(
+    monkeypatch: pytest.MonkeyPatch, opener: _FakeOpener
+) -> None:
+    monkeypatch.setattr(
+        sources.urllib.request, "build_opener", lambda *a: opener
+    )
+
+
+def test_default_fetcher_sends_a_post_body_when_given_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    opener = _FakeOpener()
+    _install_opener(monkeypatch, opener)
+    resp = sources._default_http_fetcher(
+        "https://api.govinfo.gov/search",
+        {"X-Api-Key": "k"},
+        1024,
+        _public_resolver,
+        body=b'{"query": "x"}',
+    )
+    assert resp.content == b'{"ok": true}'
+    (req,) = opener.requests
+    assert req.get_method() == "POST"
+    assert req.data == b'{"query": "x"}'
+
+
+def test_default_fetcher_never_follows_a_redirect_for_post(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A followed POST would resend the body and API key to another host.
+    opener = _FakeOpener(redirect_to="https://example.org/elsewhere")
+    _install_opener(monkeypatch, opener)
+    with pytest.raises(UnsafeUrlError):
+        sources._default_http_fetcher(
+            "https://api.govinfo.gov/search",
+            {"X-Api-Key": "k"},
+            1024,
+            _public_resolver,
+            body=b"{}",
+        )
+    assert len(opener.requests) == 1
+
+
+def test_default_fetcher_post_still_blocks_private_hosts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    opener = _FakeOpener()
+    _install_opener(monkeypatch, opener)
+    with pytest.raises(UnsafeUrlError):
+        sources._default_http_fetcher(
+            "https://internal.local/search",
+            {},
+            1024,
+            _public_resolver,
+            body=b"{}",
+        )
+    assert opener.requests == []

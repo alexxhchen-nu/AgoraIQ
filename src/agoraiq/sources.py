@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Protocol
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -137,7 +137,16 @@ class FetchResponse:
 
 
 DnsResolver = Callable[[str], list[str]]
-HttpFetcher = Callable[[str, dict[str, str], int], FetchResponse]
+class HttpFetcher(Protocol):
+    """GET ``url``, or POST ``body`` when given; returns a bounded response."""
+
+    def __call__(
+        self,
+        url: str,
+        headers: dict[str, str],
+        max_bytes: int,
+        body: bytes | None = None,
+    ) -> FetchResponse: ...
 
 
 def default_config_root() -> Path:
@@ -389,13 +398,23 @@ def _default_http_fetcher(
     headers: dict[str, str],
     max_bytes: int,
     dns_resolver: DnsResolver = _default_dns_resolver,
+    *,
+    body: bytes | None = None,
 ) -> FetchResponse:
+    """GET ``url`` (or POST ``body``) with public-IP checks and a size cap.
+
+    GET follows up to MAX_REDIRECTS redirects, re-validating each hop. POST
+    never follows a redirect: that would resend the body and any API key
+    header to a host the caller did not choose.
+    """
     opener = urllib.request.build_opener(_NoRedirectHandler())
     current = url
     for _ in range(MAX_REDIRECTS + 1):
         validate_public_url(current, dns_resolver=dns_resolver)
         req = urllib.request.Request(
             current,
+            data=body,
+            method="POST" if body is not None else "GET",
             headers={
                 "User-Agent": "AgoraIQ/0.6.1 (local-research-lab)",
                 **headers,
@@ -406,6 +425,10 @@ def _default_http_fetcher(
                 return _read_bounded_response(resp, current, max_bytes)
         except urllib.error.HTTPError as exc:
             if exc.code in {301, 302, 303, 307, 308}:
+                if body is not None:
+                    raise UnsafeUrlError(
+                        "Refusing to follow a redirect for a POST request."
+                    ) from exc
                 loc = exc.headers.get("Location")
                 if not loc:
                     raise
@@ -594,21 +617,7 @@ def _fetch_openalex(
     return records
 
 
-_GOVINFO_SCAN_SIZE = 100
-
-
-def _title_matches(title: str, query: str) -> bool:
-    """True if at least half of the query's words (4+ letters) are in title.
-
-    Case-insensitive. "artificial intelligence governance" matches
-    "Artificial Intelligence in Government" (2 of 3 words).
-    """
-    words = [w for w in re.findall(r"[a-z]+", query.lower()) if len(w) >= 4]
-    if not words:
-        return True
-    title_words = set(re.findall(r"[a-z]+", title.lower()))
-    hits = sum(1 for w in words if w in title_words)
-    return hits * 2 >= len(words)
+GOVINFO_SEARCH_URL = "https://api.govinfo.gov/search"
 
 
 def _fetch_govinfo(
@@ -619,31 +628,30 @@ def _fetch_govinfo(
     dns_resolver: DnsResolver,
     limit: int,
 ) -> list[FetchedFileRecord]:
+    """Search congressional hearings (CHRG) by topic, most relevant first."""
     query = (item.query or item.label).strip()
     key = api_key or "DEMO_KEY"
-    # GovInfo rejects collection calls without offsetMark ("*" = first page)
-    # and ignores `query` here, so fetch a wider page and filter by title.
-    params = urllib.parse.urlencode(
-        {"pageSize": str(_GOVINFO_SCAN_SIZE), "offsetMark": "*"}
+    # The key travels only in a header; the request body names no secret.
+    headers = {"X-Api-Key": key, "Content-Type": "application/json"}
+    request = {
+        "query": f"collection:(CHRG) AND ({query})",
+        "pageSize": limit,
+        "offsetMark": "*",
+        "sorts": [{"field": "relevancy", "sortOrder": "DESC"}],
+    }
+    validate_public_url(GOVINFO_SEARCH_URL, dns_resolver=dns_resolver)
+    resp = fetcher(
+        GOVINFO_SEARCH_URL,
+        headers,
+        MAX_FILE_BYTES,
+        body=json.dumps(request).encode("utf-8"),
     )
-    public_url = f"https://api.govinfo.gov/collections/CHRG/2020-01-01T00:00:00Z?{params}"
-    headers = {"X-Api-Key": key}
-    validate_public_url(public_url, dns_resolver=dns_resolver)
-    resp = fetcher(public_url, headers, MAX_FILE_BYTES)
     data = json.loads(resp.content.decode("utf-8"))
-    packages = data.get("packages", [])
-    matching = [
-        pkg
-        for pkg in packages
-        if _title_matches(str(pkg.get("title") or ""), query)
-    ]
-    if not matching:
-        raise ValueError(
-            f"No hearing titles matched '{query}' among the "
-            f"{len(packages)} most recently updated GovInfo hearings."
-        )
+    results = data.get("results", [])[:limit]
+    if not results:
+        raise ValueError(f"GovInfo found no hearings for '{query}'.")
     records: list[FetchedFileRecord] = []
-    for idx, pkg in enumerate(matching[:limit], start=1):
+    for idx, pkg in enumerate(results, start=1):
         pkg_id = str(pkg.get("packageId") or f"pkg_{idx}")
         title = str(pkg.get("title") or pkg_id)
         issued = str(pkg.get("dateIssued") or "")
@@ -715,7 +723,9 @@ def fetch_source_bundle(
     http_fetch: HttpFetcher = (
         fetcher
         if fetcher is not None
-        else lambda u, h, m: _default_http_fetcher(u, h, m, dns_resolver)
+        else lambda u, h, m, body=None: _default_http_fetcher(
+            u, h, m, dns_resolver, body=body
+        )
     )
 
     files: list[FetchedFileRecord] = []

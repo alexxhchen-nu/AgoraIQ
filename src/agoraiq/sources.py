@@ -594,6 +594,23 @@ def _fetch_openalex(
     return records
 
 
+_GOVINFO_SCAN_SIZE = 100
+
+
+def _title_matches(title: str, query: str) -> bool:
+    """True if at least half of the query's words (4+ letters) are in title.
+
+    Case-insensitive. "artificial intelligence governance" matches
+    "Artificial Intelligence in Government" (2 of 3 words).
+    """
+    words = [w for w in re.findall(r"[a-z]+", query.lower()) if len(w) >= 4]
+    if not words:
+        return True
+    title_words = set(re.findall(r"[a-z]+", title.lower()))
+    hits = sum(1 for w in words if w in title_words)
+    return hits * 2 >= len(words)
+
+
 def _fetch_govinfo(
     item: SourceItem,
     study_dir: Path,
@@ -604,16 +621,29 @@ def _fetch_govinfo(
 ) -> list[FetchedFileRecord]:
     query = (item.query or item.label).strip()
     key = api_key or "DEMO_KEY"
+    # GovInfo rejects collection calls without offsetMark ("*" = first page)
+    # and ignores `query` here, so fetch a wider page and filter by title.
     params = urllib.parse.urlencode(
-        {"pageSize": str(limit), "query": query}
+        {"pageSize": str(_GOVINFO_SCAN_SIZE), "offsetMark": "*"}
     )
     public_url = f"https://api.govinfo.gov/collections/CHRG/2020-01-01T00:00:00Z?{params}"
     headers = {"X-Api-Key": key}
     validate_public_url(public_url, dns_resolver=dns_resolver)
     resp = fetcher(public_url, headers, MAX_FILE_BYTES)
     data = json.loads(resp.content.decode("utf-8"))
+    packages = data.get("packages", [])
+    matching = [
+        pkg
+        for pkg in packages
+        if _title_matches(str(pkg.get("title") or ""), query)
+    ]
+    if not matching:
+        raise ValueError(
+            f"No hearing titles matched '{query}' among the "
+            f"{len(packages)} most recently updated GovInfo hearings."
+        )
     records: list[FetchedFileRecord] = []
-    for idx, pkg in enumerate(data.get("packages", [])[:limit], start=1):
+    for idx, pkg in enumerate(matching[:limit], start=1):
         pkg_id = str(pkg.get("packageId") or f"pkg_{idx}")
         title = str(pkg.get("title") or pkg_id)
         issued = str(pkg.get("dateIssued") or "")

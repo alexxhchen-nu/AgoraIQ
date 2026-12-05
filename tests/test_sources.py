@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
@@ -269,7 +270,7 @@ def test_fetch_openalex_govinfo_and_custom_json_without_secret_leak(
                 "packages": [
                     {
                         "packageId": "CHRG-118shrg123",
-                        "title": "Hearing on Municipal AI Transparency",
+                        "title": "Artificial Intelligence Oversight Hearing",
                         "dateIssued": "2025-04-10",
                     }
                 ]
@@ -312,3 +313,111 @@ def test_fetch_openalex_govinfo_and_custom_json_without_secret_leak(
 
     for entry in result.files:
         os.chmod(study_dir / entry.filename, stat.S_IWRITE | stat.S_IREAD)
+
+
+# --- GovInfo hearings adapter -------------------------------------------
+
+
+def _govinfo_bundle(query: str, max_items: int = 1) -> SourceBundle:
+    return SourceBundle(
+        id="govinfo-only",
+        name="GovInfo Only",
+        sources=[
+            SourceItem(
+                type=SourceType.GOVINFO,
+                label="Hearings",
+                query=query,
+                max_items=max_items,
+            )
+        ],
+    )
+
+
+def _govinfo_fetcher(
+    titles: list[str], seen_urls: list[str]
+) -> Any:
+    """Fake GovInfo that, like the real API, rejects calls without paging."""
+
+    def fetch(url: str, headers: dict[str, str], max_bytes: int) -> Any:
+        del headers, max_bytes
+        seen_urls.append(url)
+        params = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        if "offsetMark" not in params:
+            raise RuntimeError("HTTP Error 400: Bad Request")
+        packages = [
+            {"packageId": f"CHRG-{i}", "title": t, "dateIssued": "2025-01-01"}
+            for i, t in enumerate(titles)
+        ]
+        return FetchResponse(
+            url=url,
+            content=json.dumps({"packages": packages}).encode("utf-8"),
+            content_type="application/json",
+        )
+
+    return fetch
+
+
+def test_govinfo_request_includes_the_required_paging_mark(
+    tmp_path: Path,
+) -> None:
+    seen: list[str] = []
+    result = fetch_source_bundle(
+        _govinfo_bundle("artificial intelligence"),
+        workspace=tmp_path,
+        config_root=tmp_path / "cfg",
+        fetcher=_govinfo_fetcher(["Artificial Intelligence Hearing"], seen),
+        dns_resolver=_public_resolver,
+    )
+    assert result.errors == []
+    assert seen
+    params = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[0]).query)
+    assert params["offsetMark"] == ["*"]
+
+
+def test_govinfo_keeps_only_hearings_whose_titles_match_the_query(
+    tmp_path: Path,
+) -> None:
+    # The collections endpoint ignores `query` and returns hearings on any
+    # topic (seen live 2026-12-04), so the adapter must filter itself.
+    titles = [
+        "Examining the State of Child Care",
+        "Artificial Intelligence in Government",
+        "Interior Appropriations for 2026",
+        "Artificial Intelligence and Human Rights",
+        "Artificial Intelligence Cyber Capabilities",
+    ]
+    result = fetch_source_bundle(
+        _govinfo_bundle("artificial intelligence governance", max_items=2),
+        workspace=tmp_path,
+        config_root=tmp_path / "cfg",
+        fetcher=_govinfo_fetcher(titles, []),
+        dns_resolver=_public_resolver,
+    )
+    assert result.errors == []
+    written = [
+        (Path(result.target_directory) / f.filename).read_text(
+            encoding="utf-8"
+        )
+        for f in result.files
+    ]
+    assert len(written) == 2
+    assert "# Artificial Intelligence in Government" in written[0]
+    assert "# Artificial Intelligence and Human Rights" in written[1]
+
+
+def test_govinfo_with_no_matching_titles_reports_why_instead_of_silence(
+    tmp_path: Path,
+) -> None:
+    result = fetch_source_bundle(
+        _govinfo_bundle("artificial intelligence governance"),
+        workspace=tmp_path,
+        config_root=tmp_path / "cfg",
+        fetcher=_govinfo_fetcher(
+            ["Examining the State of Child Care", "Interior Appropriations"],
+            [],
+        ),
+        dns_resolver=_public_resolver,
+    )
+    assert result.files == []
+    assert len(result.errors) == 1
+    assert "artificial intelligence governance" in result.errors[0]

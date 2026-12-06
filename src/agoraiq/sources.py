@@ -72,7 +72,9 @@ class SourceItem(BaseModel):
     max_items: int = Field(default=3, ge=1, le=MAX_FILES_PER_FETCH)
     # "local" keeps everything on this machine; a provider sends the URL
     # (and receives the page) through that third-party service.
-    reader: Literal["local", "firecrawl", "jina"] = "local"
+    reader: Literal["local", "firecrawl", "jina", "tinyfish", "keenable"] = (
+        "local"
+    )
 
     @model_validator(mode="after")
     def _reader_needs_direct_url(self) -> SourceItem:
@@ -642,7 +644,7 @@ def _fetch_via_reader(
     fetcher: HttpFetcher,
     dns_resolver: DnsResolver,
 ) -> list[FetchedFileRecord]:
-    """Fetch a Direct URL through an opt-in provider (Firecrawl, Jina).
+    """Fetch a Direct URL through an opt-in third-party reader.
 
     The target is validated as public first, so no internal hostname is ever
     handed to a third party. The provider endpoint is fixed in code; only a

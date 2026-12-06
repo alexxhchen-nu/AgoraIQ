@@ -1,4 +1,4 @@
-"""Opt-in web reader providers (Firecrawl, Jina Reader) for Direct URLs.
+"""Opt-in web reader providers for Direct URLs.
 
 Design: docs/designs/2026-12-05-reader-providers.md. No test touches the
 network or the user's real config.
@@ -30,7 +30,13 @@ TARGET = "https://city.example.org/minutes/2024-03-14"
 @pytest.fixture(autouse=True)
 def _no_reader_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keys or a base URL set on the developer's machine must not leak in."""
-    for name in ("FIRECRAWL_API_KEY", "JINA_API_KEY", "FIRECRAWL_BASE_URL"):
+    for name in (
+        "FIRECRAWL_API_KEY",
+        "JINA_API_KEY",
+        "TINYFISH_API_KEY",
+        "KEENABLE_API_KEY",
+        "FIRECRAWL_BASE_URL",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -135,7 +141,7 @@ def test_reader_is_only_allowed_on_direct_url_sources() -> None:
 def test_unknown_reader_is_rejected() -> None:
     with pytest.raises(ValidationError):
         SourceItem(type=SourceType.DIRECT_URL, label="x", url=TARGET,
-                   reader="tinyfish")
+                   reader="bogus")
 
 
 # --- Seam 2: Firecrawl ---------------------------------------------------
@@ -223,10 +229,117 @@ def test_a_reply_without_content_is_an_error_not_an_empty_file(
     assert "no page content" in result.errors[0]
 
 
+# --- Seam 3b: TinyFish ---------------------------------------------------
+
+TINYFISH_REPLY = {
+    "results": [{"url": TARGET, "final_url": TARGET, "text": "# Minutes"}],
+    "errors": [],
+}
+
+
+def _saved_text(result: Any) -> str:
+    (record,) = result.files
+    return (Path(result.target_directory) / record.filename).read_text(
+        encoding="utf-8"
+    )
+
+
+def test_tinyfish_needs_a_key_and_says_which_one(tmp_path: Path) -> None:
+    web = FakeWeb(TINYFISH_REPLY)
+    result = _fetch(tmp_path, _bundle("tinyfish"), web)
+    assert web.calls == []  # nothing leaves the machine without a key
+    assert result.files == []
+    assert "TINYFISH_API_KEY" in result.errors[0]
+
+
+def test_tinyfish_sends_the_key_in_x_api_key(tmp_path: Path) -> None:
+    save_local_secret(
+        "TINYFISH_API_KEY", "tf-1", config_root=tmp_path / "cfg"
+    )
+    web = FakeWeb(TINYFISH_REPLY)
+    result = _fetch(tmp_path, _bundle("tinyfish"), web)
+    assert result.errors == []
+    (call,) = web.calls
+    assert call["url"] == "https://api.fetch.tinyfish.ai"
+    assert call["body"] == {"urls": [TARGET], "format": "markdown"}
+    assert call["headers"]["X-API-Key"] == "tf-1"
+    assert "Authorization" not in call["headers"]
+    assert _saved_text(result) == "# Minutes"
+    assert result.files[0].reader_host == "api.fetch.tinyfish.ai"
+
+
+def test_tinyfish_per_url_error_is_reported(tmp_path: Path) -> None:
+    save_local_secret(
+        "TINYFISH_API_KEY", "tf-1", config_root=tmp_path / "cfg"
+    )
+    web = FakeWeb(
+        {"results": [], "errors": [{"url": TARGET, "error": "anti-bot"}]}
+    )
+    result = _fetch(tmp_path, _bundle("tinyfish"), web)
+    assert result.files == []
+    assert "anti-bot" in result.errors[0]
+
+
+# --- Seam 3c: Keenable ---------------------------------------------------
+
+KEENABLE_REPLY = {"results": [{"url": TARGET, "content": "Minutes text."}]}
+
+
+def test_keenable_without_a_key_uses_the_public_endpoint(
+    tmp_path: Path,
+) -> None:
+    web = FakeWeb(KEENABLE_REPLY)
+    result = _fetch(tmp_path, _bundle("keenable"), web)
+    assert result.errors == []
+    (call,) = web.calls
+    assert call["url"] == "https://api.keenable.ai/v1/fetch/public"
+    assert call["body"] == {"urls": [TARGET]}
+    assert call["headers"]["X-Keenable-Title"] == "AgoraIQ"
+    assert "X-API-Key" not in call["headers"]
+    assert _saved_text(result) == "Minutes text."
+    assert result.files[0].reader_host == "api.keenable.ai"
+
+
+def test_keenable_with_a_key_uses_the_keyed_endpoint(tmp_path: Path) -> None:
+    save_local_secret(
+        "KEENABLE_API_KEY", "kn-2", config_root=tmp_path / "cfg"
+    )
+    web = FakeWeb(KEENABLE_REPLY)
+    _fetch(tmp_path, _bundle("keenable"), web)
+    (call,) = web.calls
+    assert call["url"] == "https://api.keenable.ai/v1/fetch"
+    assert call["headers"]["X-API-Key"] == "kn-2"
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (
+            {
+                "url": TARGET,
+                "error": {"code": "page_not_found", "message": "Not there."},
+            },
+            "Not there.",
+        ),
+        # A cut-off transcript must not pass as the whole page.
+        ({"url": TARGET, "content": "Part...", "truncated": True}, "cut off"),
+    ],
+)
+def test_keenable_page_errors_and_truncation_are_reported(
+    tmp_path: Path, entry: dict[str, Any], message: str
+) -> None:
+    web = FakeWeb({"results": [entry]})
+    result = _fetch(tmp_path, _bundle("keenable"), web)
+    assert result.files == []
+    assert message in result.errors[0]
+
+
 # --- Seam 4: nothing internal reaches a provider -------------------------
 
 
-@pytest.mark.parametrize("reader", ["firecrawl", "jina"])
+@pytest.mark.parametrize(
+    "reader", ["firecrawl", "jina", "tinyfish", "keenable"]
+)
 def test_an_internal_target_is_never_sent_to_a_provider(
     tmp_path: Path, reader: str
 ) -> None:

@@ -1145,7 +1145,10 @@ def fetch_url_cmd(
         str,
         typer.Option(
             "--reader",
-            help="local (default, stays on this machine), firecrawl, jina.",
+            help=(
+                "local (default, stays on this machine), firecrawl, "
+                "jina, tinyfish, keenable."
+            ),
         ),
     ] = "local",
     workspace: Annotated[

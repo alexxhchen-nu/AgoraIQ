@@ -18,7 +18,7 @@ from agoraiq.sources import (
     DnsResolver,
     HttpFetcher,
     _default_dns_resolver,
-    _default_http_fetcher,
+    default_fetcher,
     validate_public_url,
 )
 
@@ -31,7 +31,8 @@ _TURN_MARKER = re.compile(
     r" [A-Z][A-Za-z'\-]+)\. ",
     re.MULTILINE,
 )
-_ADJOURNED = "[Whereupon"
+# Only adjournment ends the live session; "[Whereupon ... recessed.]" does not.
+_ADJOURNED = re.compile(r"\[Whereupon[^\]]*adjourn", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -67,11 +68,7 @@ def fetch_hearing_text(
         raise ValueError(f"Not a GovInfo hearing package id: {package_id!r}")
     url = GOVINFO_PACKAGE_URL.format(package_id=package_id)
     validate_public_url(url, dns_resolver=dns_resolver)
-    fetch = fetcher or (
-        lambda u, h, m, body=None: _default_http_fetcher(
-            u, h, m, dns_resolver, body=body
-        )
-    )
+    fetch = fetcher or default_fetcher(dns_resolver)
     # The key travels only in a header, never in the URL.
     resp = fetch(url, {"X-Api-Key": api_key}, MAX_FILE_BYTES)
     page = resp.content.decode("utf-8", "replace")
@@ -199,8 +196,8 @@ def substantive_turns(
 
 def split_turns(transcript: str) -> list[HearingTurn]:
     """Split a hearing transcript into speaker turns, in order."""
-    end = transcript.find(_ADJOURNED)
-    body = transcript if end < 0 else transcript[:end]
+    adjourned = _ADJOURNED.search(transcript)
+    body = transcript[: adjourned.start()] if adjourned else transcript
     marks = list(_TURN_MARKER.finditer(body))
     turns: list[HearingTurn] = []
     for i, mark in enumerate(marks):

@@ -275,6 +275,49 @@ def test_demo_site_builds_from_a_hearing_corpus(
     assert COPY["en"]["ui.study_title_public"] in html
 
 
+def test_a_recess_note_does_not_end_the_hearing() -> None:
+    # Constructed: hearings can pause with "[Whereupon, ... recessed.]" and
+    # resume; only adjournment ends the live session.
+    words = " ".join(["word"] * 45)
+    text = (
+        f"    Mr. Alpha. {words}\n"
+        "    [Whereupon, at 11:02 a.m., the Committee recessed.]\n"
+        f"    Ms. Beta. {words}\n"
+        "    [Whereupon, at 1:15 p.m., the Committee was adjourned.]\n"
+        f"    Mr. Gamma. {words}\n"
+    )
+    assert [t.speaker for t in split_turns(text)] == ["Mr. Alpha", "Ms. Beta"]
+
+
+def test_cli_hearings_skips_a_hearing_that_fails_to_download(
+    transcript: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "resolve_api_key", lambda name: "TEST-KEY")
+    monkeypatch.setattr(
+        cli,
+        "search_hearings",
+        lambda query, limit, api_key: [
+            {"packageId": "CHRG-broken", "title": "Broken"},
+            {"packageId": "CHRG-118hhrg53782", "title": "AI risk hearing"},
+        ],
+    )
+
+    def fetch(package_id: str, api_key: str) -> str:
+        if package_id == "CHRG-broken":
+            raise RuntimeError("HTTP Error 503: Service Unavailable")
+        return transcript
+
+    monkeypatch.setattr(cli, "fetch_hearing_text", fetch)
+    out_dir = tmp_path / "corpus"
+    res = CliRunner().invoke(
+        cli.app, ["hearings", "--count", "2", "--out", str(out_dir)]
+    )
+    assert res.exit_code == 0, res.stdout
+    assert "Skipped CHRG-broken" in res.stdout
+    rows = (out_dir / "hearings.jsonl").read_text(encoding="utf-8")
+    assert len(rows.splitlines()) == 4
+
+
 def test_nothing_after_adjournment_is_a_turn(transcript: str) -> None:
     turns = split_turns(transcript)
     assert "Whereupon" not in turns[-1].text

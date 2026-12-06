@@ -92,17 +92,17 @@
     sec.appendChild(el("h1", null, t("ui.hero_title")));
     sec.appendChild(el("p", "lead", t("ui.hero_body")));
     // Public hearing data and the curated example are labelled differently.
-    var sfx = payload.dataset.kind === "public_hearing" ? "_public" : "";
+    var suffix = payload.dataset.kind === "public_hearing" ? "_public" : "";
     var card = el("div", "card");
-    card.appendChild(el("h2", null, t("ui.study_title" + sfx)));
-    card.appendChild(el("p", "meta", t("ui.study_meta" + sfx, {
+    card.appendChild(el("h2", null, t("ui.study_title" + suffix)));
+    card.appendChild(el("p", "meta", t("ui.study_meta" + suffix, {
       count: payload.dataset.document_count
     })));
     var go = el("a", "cta", t("ui.explore"));
     go.href = "#said";
     card.appendChild(go);
     sec.appendChild(card);
-    sec.appendChild(el("p", "note", t("ui.trust_note" + sfx)));
+    sec.appendChild(el("p", "note", t("ui.trust_note" + suffix)));
     return sec;
   }
 

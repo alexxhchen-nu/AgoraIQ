@@ -620,6 +620,15 @@ def _fetch_openalex(
 GOVINFO_SEARCH_URL = "https://api.govinfo.gov/search"
 
 
+def default_fetcher(
+    dns_resolver: DnsResolver = _default_dns_resolver,
+) -> HttpFetcher:
+    """The guarded network fetcher (public-IP checks, size cap, POST rule)."""
+    return lambda u, h, m, body=None: _default_http_fetcher(
+        u, h, m, dns_resolver, body=body
+    )
+
+
 def search_hearings(
     query: str,
     *,
@@ -645,11 +654,7 @@ def search_hearings(
         "sorts": [{"field": "relevancy", "sortOrder": "DESC"}],
     }
     validate_public_url(GOVINFO_SEARCH_URL, dns_resolver=dns_resolver)
-    fetch = fetcher or (
-        lambda u, h, m, body=None: _default_http_fetcher(
-            u, h, m, dns_resolver, body=body
-        )
-    )
+    fetch = fetcher or default_fetcher(dns_resolver)
     resp = fetch(
         GOVINFO_SEARCH_URL,
         headers,
@@ -750,13 +755,7 @@ def fetch_source_bundle(
         suffix += 1
     study_dir.mkdir(parents=True, exist_ok=False)
 
-    http_fetch: HttpFetcher = (
-        fetcher
-        if fetcher is not None
-        else lambda u, h, m, body=None: _default_http_fetcher(
-            u, h, m, dns_resolver, body=body
-        )
-    )
+    http_fetch: HttpFetcher = fetcher or default_fetcher(dns_resolver)
 
     files: list[FetchedFileRecord] = []
     errors: list[str] = []

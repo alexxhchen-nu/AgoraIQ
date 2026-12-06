@@ -1105,7 +1105,11 @@ def hearings_cmd(
     rows: list[dict[str, Any]] = []
     for hit in hits:
         package_id = str(hit.get("packageId") or "")
-        transcript = fetch_hearing_text(package_id, api_key=key)
+        try:
+            transcript = fetch_hearing_text(package_id, api_key=key)
+        except Exception as exc:  # noqa: BLE001 - one bad hearing, not all
+            typer.echo(f"Skipped {package_id}: {exc}")
+            continue
         rows.extend(
             hearing_records(
                 transcript,
@@ -1113,6 +1117,9 @@ def hearings_cmd(
                 title=str(hit.get("title") or package_id),
             )
         )
+    if not rows:
+        typer.echo("No hearing text could be downloaded.")
+        raise typer.Exit(code=1)
     out_dir = out.expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "hearings.jsonl"

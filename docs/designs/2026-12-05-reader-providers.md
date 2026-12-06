@@ -1,7 +1,7 @@
 # Design: opt-in web reader providers with bring-your-own keys
 
 - **Date**: 2026-12-05 (America/Chicago)
-- **Status**: Proposed (owner agreed on scope in conversation; seams pending)
+- **Status**: Implemented (`a458673` + review fixes), backend and CLI
 - **Goal**: Let a Direct URL source optionally fetch a page through a web
   reader service (JavaScript rendering, clean Markdown) while AgoraIQ stays
   local-first by default.
@@ -59,6 +59,22 @@ the "LOCAL AIR-GAPPED" promise.
    keeps the SSRF guard.
 5. **Provenance**: each snapshot record gains `reader` (and the provider
    host), so the manifest shows which service produced the text.
+
+## As built
+
+- `SourceItem.reader` (`local` | `firecrawl` | `jina`), rejected on
+  non-`direct_url` sources; `FetchedFileRecord.reader` / `reader_host`.
+- CLI: `agora fetch-url <url> --reader local|firecrawl|jina --workspace <dir>`
+  prints a third-party notice before fetching when the reader is not local.
+- **Loopback exception scope (fixed in review)**: the trusted
+  `FIRECRAWL_BASE_URL` origin is given only to the reader call's fetcher, and
+  only for its first hop. Ordinary fetches, other source types and every
+  redirect hop keep the full public-IP check. A non-loopback base URL gets no
+  exception (normal checks apply); a LAN self-host is therefore blocked.
+- `FIRECRAWL_BASE_URL` is read with the same lookup as keys (environment,
+  then `~/.agoraiq/secrets.local.json`); it is configuration, not a secret.
+- If `FIRECRAWL_BASE_URL` points at a public host, the Firecrawl key is sent
+  there by design (local config is trusted).
 
 ## Out of scope
 

@@ -107,6 +107,27 @@ AgoraIQ `v0.6.1` 以零外部 CDN、零 Node 构建的方式，通过共享的�
 （§2 定位剧本）。设计备忘：
 [docs/designs/2026-12-01-fieldwork-source-locators.md](./docs/designs/2026-12-01-fieldwork-source-locators.md)。
 
+#### 可选网页读取器（自带 Key）
+
+公开直链语料默认在本机抓取（`local`）。遇到需要 JavaScript 才能显示、或抓回来很杂乱的页面，可以给单个语料源选择第三方读取器：在工作台里用 **网页读取方式**，或在命令行：
+
+```bash
+agora fetch-url https://example.org/hearing --reader jina --workspace .
+```
+
+| 读取器 | Key 名称 | 没有 Key 时 |
+| :--- | :--- | :--- |
+| `local`（默认） | 无 | 留在本机 |
+| `firecrawl` | `FIRECRAWL_API_KEY` | 云端 API 需要；自托管不需要 |
+| `jina` | `JINA_API_KEY` | 可用，限速更低 |
+| `tinyfish` | `TINYFISH_API_KEY` | 在任何网络请求之前直接拒绝 |
+| `keenable` | `KEENABLE_API_KEY` | 使用 Keenable 公共端点 |
+
+- 非本地读取器会收到页面网址，并由你承担遵守其使用条款的责任。只会发送公开页面：内网或私有地址在联系任何服务商之前就会被拒绝。
+- Key 保存在 `~/.agoraiq/secrets.local.json`（工作台：**保存本地 Key**）或环境变量中，只通过请求头发送。
+- 想用 Firecrawl 又不让数据离开本机，可自行部署，并在本地配置里设置 `FIRECRAWL_BASE_URL`（例如 `http://localhost:3002`）。别人分享的模板包无法改变读取器的请求地址。
+- `source_manifest.json` 会记录每个文件由哪个读取器、哪个服务商主机生成。设计文档：[docs/designs/2026-12-05-reader-providers.md](./docs/designs/2026-12-05-reader-providers.md)。
+
 ### 核心方法论：解决第一代 AI 工具无法克服的 CSS 瓶颈
 
 第一代大语言模型封装工具与虚拟角色扮演框架普遍存在“凭一句话捏造人设”、“无从核验的标签漂移”以及“无法复现的黑箱运行”。**AgoraIQ `v0.6.1`** 以数学与严密质性方法为基石，打通田野实证语料与多智能体社会仿真的鸿沟：

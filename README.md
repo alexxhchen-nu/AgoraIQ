@@ -108,6 +108,35 @@ Full guide (locator order → download → `--dir` → IRB notes):
 (§2 locator playbook). Design memo:
 [docs/designs/2026-12-01-fieldwork-source-locators.md](./docs/designs/2026-12-01-fieldwork-source-locators.md).
 
+#### Optional web readers (bring your own key)
+
+A Direct URL source is fetched on your machine by default (`local`). For
+pages that need JavaScript or come back as clutter, you can pick a
+third-party reader per source, in the Workbench (**Page Reader**) or the CLI:
+
+```bash
+agora fetch-url https://example.org/hearing --reader jina --workspace .
+```
+
+| Reader | Key name | Without a key |
+| :--- | :--- | :--- |
+| `local` (default) | none | Stays on this machine |
+| `firecrawl` | `FIRECRAWL_API_KEY` | Needed for the cloud API; not for self-hosted |
+| `jina` | `JINA_API_KEY` | Works, with lower rate limits |
+| `tinyfish` | `TINYFISH_API_KEY` | Refused before any network call |
+| `keenable` | `KEENABLE_API_KEY` | Uses Keenable's public endpoint |
+
+- A non-local reader receives the page URL, and its terms of use apply to
+  you. Only public pages are sent: internal or private addresses are
+  refused before any provider is contacted.
+- Keys live in `~/.agoraiq/secrets.local.json` (Workbench: **Save Local API
+  Key**) or environment variables, and go out in request headers only.
+- To keep data local with Firecrawl, run it yourself and set
+  `FIRECRAWL_BASE_URL` (for example `http://localhost:3002`) in local
+  config. A shared bundle can never change where a reader sends requests.
+- `source_manifest.json` records which reader and provider host produced
+  each file. Design: [docs/designs/2026-12-05-reader-providers.md](./docs/designs/2026-12-05-reader-providers.md).
+
 ### Technical Bottlenecks Solved Beyond First-Gen AI Tools
 
 First-generation LLM wrappers and role-play frameworks invent agent personas from one-line prompts, assign unverifiable qualitative labels, and produce non-reproducible runs. **AgoraIQ `v0.6.1`** bridges empirical fieldwork and formal multi-agent simulation with mathematical grounding:

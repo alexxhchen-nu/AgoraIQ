@@ -27,6 +27,13 @@ from agoraiq.sources import (
 TARGET = "https://city.example.org/minutes/2024-03-14"
 
 
+@pytest.fixture(autouse=True)
+def _no_reader_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keys or a base URL set on the developer's machine must not leak in."""
+    for name in ("FIRECRAWL_API_KEY", "JINA_API_KEY", "FIRECRAWL_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+
+
 def _public(hostname: str) -> list[str]:
     """Fake DNS: like a real resolver, an IP literal resolves to itself."""
     try:
@@ -326,3 +333,123 @@ def test_only_the_configured_local_base_is_trusted(
     with pytest.raises(sources.UnsafeUrlError):
         fetch(url, {}, 1024, body=b"{}")
     assert opener.urls == []
+
+
+class _RedirectingOpener(_Opener):
+    """A public page that redirects to the self-hosted reader's port."""
+
+    def open(self, req: Any, timeout: float) -> Any:
+        self.urls.append(req.full_url)
+        if len(self.urls) == 1:
+            raise sources.urllib.error.HTTPError(
+                req.full_url,
+                302,
+                "Found",
+                {"Location": "http://localhost:3002/admin"},  # type: ignore[arg-type]
+                None,
+            )
+        return _Reply(b"secret local admin page")
+
+
+def test_a_redirect_never_reaches_the_trusted_local_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Review finding: the loopback exception must cover only the reader
+    # call itself, not ordinary fetches or redirect hops.
+    fake = _RedirectingOpener()
+    monkeypatch.setattr(
+        sources.urllib.request, "build_opener", lambda *a: fake
+    )
+    save_local_secret(
+        "FIRECRAWL_BASE_URL",
+        "http://localhost:3002",
+        config_root=tmp_path / "cfg",
+    )
+    result = fetch_source_bundle(
+        _bundle("local"),
+        workspace=tmp_path / "ws",
+        config_root=tmp_path / "cfg",
+        dns_resolver=_public,
+    )
+    assert fake.urls == [TARGET]
+    assert result.files == []
+    assert result.errors
+
+
+def test_even_the_reader_fetcher_trusts_only_its_first_hop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = _RedirectingOpener()
+    monkeypatch.setattr(
+        sources.urllib.request, "build_opener", lambda *a: fake
+    )
+    fetch = sources.default_fetcher(
+        _public, trusted_local_base="http://localhost:3002"
+    )
+    with pytest.raises(sources.UnsafeUrlError):
+        fetch(TARGET, {}, 1024)
+    assert fake.urls == [TARGET]
+
+
+# --- CLI: agora fetch-url ------------------------------------------------
+
+
+def test_cli_fetch_url_uses_the_chosen_reader_and_warns_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from typer.testing import CliRunner
+
+    from agoraiq import cli
+
+    seen: dict[str, Any] = {}
+
+    def fake_fetch(bundle: SourceBundle, workspace: Path) -> Any:
+        seen["item"] = bundle.sources[0]
+        seen["workspace"] = workspace
+        return sources.BundleFetchResult(
+            bundle_id=bundle.id,
+            bundle_name=bundle.name,
+            target_directory=str(workspace / "studies" / "x"),
+            manifest_path=str(workspace / "studies" / "x" / "m.json"),
+            files=[],
+            errors=[],
+        )
+
+    monkeypatch.setattr(cli, "fetch_source_bundle", fake_fetch)
+    res = CliRunner().invoke(
+        cli.app,
+        ["fetch-url", TARGET, "--reader", "jina",
+         "--workspace", str(tmp_path)],
+    )
+    assert res.exit_code == 0, res.stdout
+    assert seen["item"].reader == "jina"
+    assert seen["item"].url == TARGET
+    assert "third-party" in res.stdout.lower()
+    out = res.stdout.lower()
+    assert out.index("third-party") < out.index("study folder")
+
+
+def test_cli_fetch_url_local_reader_sends_no_privacy_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from typer.testing import CliRunner
+
+    from agoraiq import cli
+
+    monkeypatch.setattr(
+        cli,
+        "fetch_source_bundle",
+        lambda bundle, workspace: sources.BundleFetchResult(
+            bundle_id=bundle.id,
+            bundle_name=bundle.name,
+            target_directory=str(workspace),
+            manifest_path=str(workspace / "m.json"),
+            files=[],
+            errors=[],
+        ),
+    )
+    res = CliRunner().invoke(
+        cli.app, ["fetch-url", TARGET, "--workspace", str(tmp_path)]
+    )
+    assert res.exit_code == 0, res.stdout
+    assert "third-party" not in res.stdout.lower()

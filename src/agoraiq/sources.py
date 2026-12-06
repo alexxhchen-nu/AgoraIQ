@@ -458,10 +458,10 @@ def _default_http_fetcher(
     opener = urllib.request.build_opener(_NoRedirectHandler())
     trusted = _trusted_local_origin(trusted_local_base)
     current = url
-    for _ in range(MAX_REDIRECTS + 1):
-        # Only the exact locally configured loopback origin skips the
-        # public-IP check (a self-hosted reader); everything else is guarded.
-        if trusted is None or _origin(current) != trusted:
+    for hop in range(MAX_REDIRECTS + 1):
+        # Only the first request may use the exact locally configured
+        # loopback origin (a self-hosted reader); a redirect hop never does.
+        if hop > 0 or trusted is None or _origin(current) != trusted:
             validate_public_url(current, dns_resolver=dns_resolver)
         req = urllib.request.Request(
             current,
@@ -583,12 +583,14 @@ def _fetch_item(
     fetcher: HttpFetcher,
     dns_resolver: DnsResolver,
     remaining_slots: int,
+    *,
+    reader_fetch: HttpFetcher | None = None,
 ) -> list[FetchedFileRecord]:
     api_key = resolve_api_key(item.api_key_env, config_root=config_root)
     limit = min(item.max_items, remaining_slots)
     if item.type == SourceType.DIRECT_URL and item.reader != "local":
         return _fetch_via_reader(
-            item, study_dir, config_root, fetcher, dns_resolver
+            item, study_dir, config_root, reader_fetch or fetcher, dns_resolver
         )
     if item.type == SourceType.DIRECT_URL:
         return _fetch_direct_url(item, study_dir, fetcher, dns_resolver)
@@ -869,9 +871,12 @@ def fetch_source_bundle(
         suffix += 1
     study_dir.mkdir(parents=True, exist_ok=False)
 
-    http_fetch: HttpFetcher = fetcher or default_fetcher(
+    # Ordinary fetches never get the loopback exception. Only the reader
+    # call may reach a self-hosted Firecrawl set in local config (never in a
+    # bundle), and only on its first hop.
+    http_fetch: HttpFetcher = fetcher or default_fetcher(dns_resolver)
+    reader_fetch: HttpFetcher = fetcher or default_fetcher(
         dns_resolver,
-        # A self-hosted Firecrawl is read from local config, never a bundle.
         trusted_local_base=resolve_api_key(
             readers.FIRECRAWL_BASE_URL_NAME, config_root=config_root
         ),
@@ -892,6 +897,7 @@ def fetch_source_bundle(
                     http_fetch,
                     dns_resolver,
                     remaining,
+                    reader_fetch=reader_fetch,
                 )
             )
         except Exception as exc:  # noqa: BLE001

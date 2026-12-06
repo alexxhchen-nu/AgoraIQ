@@ -48,7 +48,14 @@ from agoraiq.pii import (
     write_irb_name_candidates_jsonl,
 )
 from agoraiq.planner import WorkflowPlanner
-from agoraiq.sources import resolve_api_key, search_hearings
+from agoraiq.sources import (
+    SourceBundle,
+    SourceItem,
+    SourceType,
+    fetch_source_bundle,
+    resolve_api_key,
+    search_hearings,
+)
 from agoraiq.storage import ProvenanceStorage
 from agoraiq.tools import (
     ParameterizedWorkflowPlanner,
@@ -1129,6 +1136,48 @@ def hearings_cmd(
     )
     # Plain ASCII output: some Windows consoles cannot print emoji.
     typer.echo(f"{len(rows)} turns from {len(hits)} hearings -> {path}")
+
+
+@app.command("fetch-url")
+def fetch_url_cmd(
+    url: Annotated[str, typer.Argument(help="Public page or file URL.")],
+    reader: Annotated[
+        str,
+        typer.Option(
+            "--reader",
+            help="local (default, stays on this machine), firecrawl, jina.",
+        ),
+    ] = "local",
+    workspace: Annotated[
+        Path,
+        typer.Option("--workspace", "-w", help="Workspace for studies/."),
+    ] = Path("."),
+) -> None:
+    """Snapshot one public URL into a read-only study folder."""
+    try:
+        item = SourceItem(
+            type=SourceType.DIRECT_URL, label="Fetched URL", url=url,
+            reader=reader,
+        )
+    except ValueError as exc:
+        typer.echo(f"Invalid options: {exc}")
+        raise typer.Exit(code=1) from exc
+    if reader != "local":
+        # Plain ASCII: some Windows consoles cannot print emoji.
+        typer.echo(
+            f"Note: '{reader}' is a third-party service. It receives this URL "
+            "and the page content. You are responsible for the site's terms "
+            "of use. Use --reader local to keep everything on this machine."
+        )
+    bundle = SourceBundle(id="fetch-url", name="Fetch URL", sources=[item])
+    result = fetch_source_bundle(bundle, workspace.expanduser().resolve())
+    for error in result.errors:
+        typer.echo(f"Error: {error}")
+    for record in result.files:
+        typer.echo(f"Snapshot: {record.filename} (reader: {record.reader})")
+    typer.echo(f"Study folder: {result.target_directory}")
+    if result.errors and not result.files:
+        raise typer.Exit(code=1)
 
 
 @app.command("history")

@@ -62,9 +62,10 @@ the "LOCAL AIR-GAPPED" promise.
 
 ## As built
 
-- `SourceItem.reader` (`local` | `firecrawl` | `jina`), rejected on
+- `SourceItem.reader` (`local` | `firecrawl` | `jina` | `tinyfish` |
+  `keenable`), rejected on
   non-`direct_url` sources; `FetchedFileRecord.reader` / `reader_host`.
-- CLI: `agora fetch-url <url> --reader local|firecrawl|jina --workspace <dir>`
+- CLI: `agora fetch-url <url> --reader <name> --workspace <dir>`
   prints a third-party notice before fetching when the reader is not local.
 - **Loopback exception scope (fixed in review)**: the trusted
   `FIRECRAWL_BASE_URL` origin is given only to the reader call's fetcher, and
@@ -75,11 +76,41 @@ the "LOCAL AIR-GAPPED" promise.
   then `~/.agoraiq/secrets.local.json`); it is configuration, not a secret.
 - If `FIRECRAWL_BASE_URL` points at a public host, the Firecrawl key is sent
   there by design (local config is trusted).
+- **TinyFish** (2026-12-06): `POST https://api.fetch.tinyfish.ai`
+  `{"urls": [url], "format": "markdown"}`, `X-API-Key`. A key is required,
+  so a missing `TINYFISH_API_KEY` fails before any network call. Per-URL
+  failures arrive in `errors[]` with a 200 and are surfaced.
+- **Keenable** (2026-12-06): `POST https://api.keenable.ai/v1/fetch` with
+  `X-API-Key`, or keyless `POST /v1/fetch/public` with
+  `X-Keenable-Title: AgoraIQ`; body `{"urls": [url]}`. A per-page `error`
+  is surfaced. A page marked `truncated` (default cap 50,000 characters) is
+  rejected, so a cut-off transcript is never stored as the whole page.
+- **Workbench**: a Page Reader select on the custom bundle form (Direct URL
+  only, `local` by default), a third-party notice shown while a non-local
+  reader is selected, and every reader key name suggested in the local key
+  form. EN/ZH strings; no `innerHTML`.
+
+## JS rendering check (ticket 03, 2026-12-06)
+
+Live run of `agora fetch-url` on one JavaScript-rendered public page,
+`https://www.regulations.gov/document/EPA-HQ-OAR-2021-0317-0001` (an Angular
+app), with the keys saved on the owner's machine (TinyFish only; Firecrawl,
+Jina and Keenable ran keyless):
+
+| Reader | Result |
+| :--- | :--- |
+| `local` | HTTP 403 from the site; nothing saved |
+| `firecrawl` (cloud, no key) | 1.1M characters: rendered page plus the full rule text |
+| `jina` (no key) | 3.7K characters: title, agency, comment period, download links |
+| `tinyfish` | Provider error `empty_content`; nothing saved |
+| `keenable` (public) | Rejected as truncated at the 50,000-character cap |
+
+So a reader does recover pages the local fetcher cannot, and the error
+paths behave as designed. One page is not a benchmark: results depend on
+the site, and providers change.
 
 ## Out of scope
 
-- Workbench UI toggle and privacy notice (next step).
-- TinyFish Fetch, Keenable fetch (next step).
 - Splitting generic transcripts into speaker turns ("COUNCILMEMBER SMITH:"):
   readers return text, not speakers. Separate ticket.
 

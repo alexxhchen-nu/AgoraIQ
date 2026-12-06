@@ -118,7 +118,7 @@ agora fetch-url https://example.org/hearing --reader jina --workspace .
 | 读取器 | Key 名称 | 没有 Key 时 |
 | :--- | :--- | :--- |
 | `local`（默认） | 无 | 留在本机 |
-| `firecrawl` | `FIRECRAWL_API_KEY` | 云端 API 需要；自托管不需要 |
+| `firecrawl` | `FIRECRAWL_API_KEY` | 可用，限额更紧；自托管不需要 |
 | `jina` | `JINA_API_KEY` | 可用，限速更低 |
 | `tinyfish` | `TINYFISH_API_KEY` | 在任何网络请求之前直接拒绝 |
 | `keenable` | `KEENABLE_API_KEY` | 使用 Keenable 公共端点 |

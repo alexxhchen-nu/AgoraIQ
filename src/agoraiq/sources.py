@@ -15,9 +15,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Callable, Protocol
+from typing import Any, Callable, Literal, Protocol
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from agoraiq import readers  # leaf module: builds provider requests only
 
 MAX_FILE_BYTES = 25 * 1024 * 1024  # 25 MB per fetched file
 MAX_FILES_PER_FETCH = 20
@@ -68,6 +70,15 @@ class SourceItem(BaseModel):
     query: str | None = None
     api_key_env: str | None = None
     max_items: int = Field(default=3, ge=1, le=MAX_FILES_PER_FETCH)
+    # "local" keeps everything on this machine; a provider sends the URL
+    # (and receives the page) through that third-party service.
+    reader: Literal["local", "firecrawl", "jina"] = "local"
+
+    @model_validator(mode="after")
+    def _reader_needs_direct_url(self) -> SourceItem:
+        if self.reader != "local" and self.type != SourceType.DIRECT_URL:
+            raise ValueError("reader is only supported for direct_url sources.")
+        return self
 
     @field_validator("api_key_env", mode="before")
     @classmethod
@@ -114,6 +125,9 @@ class FetchedFileRecord(BaseModel):
     bytes: int = Field(ge=0)
     sha256: str
     fetched_at: str
+    # Which reader produced the text, and the provider host if not local.
+    reader: str = "local"
+    reader_host: str | None = None
 
 
 class BundleFetchResult(BaseModel):
@@ -332,7 +346,12 @@ def list_configured_secret_names(
 ) -> list[str]:
     """Return sorted names of configured local or env API keys (no values)."""
     names = set(_read_local_secrets(config_root).keys())
-    for known in ("GOVINFO_API_KEY", "OPENALEX_API_KEY", "REGULATIONS_API_KEY"):
+    for known in (
+        "GOVINFO_API_KEY",
+        "OPENALEX_API_KEY",
+        "REGULATIONS_API_KEY",
+        *readers.KEY_NAMES.values(),
+    ):
         if os.environ.get(known, "").strip():
             names.add(known)
     return sorted(names)
@@ -393,6 +412,34 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
+_LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _origin(url: str) -> tuple[str, str, int] | None:
+    """(scheme, host, port) of an http(s) URL, else None.
+
+    A malformed port ("localhost:3002.evil.com") is not an origin, so it can
+    never match the trusted one and falls through to the normal checks.
+    """
+    parts = urllib.parse.urlsplit(url.strip())
+    try:
+        port = parts.port
+    except ValueError:
+        return None
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        return None
+    port = port or (443 if parts.scheme == "https" else 80)
+    return (parts.scheme, parts.hostname.lower(), port)
+
+
+def _trusted_local_origin(base: str | None) -> tuple[str, str, int] | None:
+    """The one loopback origin a self-hosted service may use, if any."""
+    origin = _origin(base) if base else None
+    if origin is None or origin[1] not in _LOOPBACK_HOSTS:
+        return None
+    return origin
+
+
 def _default_http_fetcher(
     url: str,
     headers: dict[str, str],
@@ -400,6 +447,7 @@ def _default_http_fetcher(
     dns_resolver: DnsResolver = _default_dns_resolver,
     *,
     body: bytes | None = None,
+    trusted_local_base: str | None = None,
 ) -> FetchResponse:
     """GET ``url`` (or POST ``body``) with public-IP checks and a size cap.
 
@@ -408,9 +456,13 @@ def _default_http_fetcher(
     header to a host the caller did not choose.
     """
     opener = urllib.request.build_opener(_NoRedirectHandler())
+    trusted = _trusted_local_origin(trusted_local_base)
     current = url
     for _ in range(MAX_REDIRECTS + 1):
-        validate_public_url(current, dns_resolver=dns_resolver)
+        # Only the exact locally configured loopback origin skips the
+        # public-IP check (a self-hosted reader); everything else is guarded.
+        if trusted is None or _origin(current) != trusted:
+            validate_public_url(current, dns_resolver=dns_resolver)
         req = urllib.request.Request(
             current,
             data=body,
@@ -534,6 +586,10 @@ def _fetch_item(
 ) -> list[FetchedFileRecord]:
     api_key = resolve_api_key(item.api_key_env, config_root=config_root)
     limit = min(item.max_items, remaining_slots)
+    if item.type == SourceType.DIRECT_URL and item.reader != "local":
+        return _fetch_via_reader(
+            item, study_dir, config_root, fetcher, dns_resolver
+        )
     if item.type == SourceType.DIRECT_URL:
         return _fetch_direct_url(item, study_dir, fetcher, dns_resolver)
     if item.type == SourceType.OPENALEX:
@@ -545,6 +601,53 @@ def _fetch_item(
             item, study_dir, api_key, fetcher, dns_resolver, limit
         )
     return _fetch_custom_json(item, study_dir, api_key, fetcher, dns_resolver)
+
+
+def _fetch_via_reader(
+    item: SourceItem,
+    study_dir: Path,
+    config_root: Path | None,
+    fetcher: HttpFetcher,
+    dns_resolver: DnsResolver,
+) -> list[FetchedFileRecord]:
+    """Fetch a Direct URL through an opt-in provider (Firecrawl, Jina).
+
+    The target is validated as public first, so no internal hostname is ever
+    handed to a third party. The provider endpoint is fixed in code; only a
+    self-hosted Firecrawl base URL may come from local config, never from a
+    bundle.
+    """
+    if not item.url:
+        raise ValueError(f"Direct URL source '{item.label}' requires a url.")
+    target = validate_public_url(item.url, dns_resolver=dns_resolver)
+    api_key = resolve_api_key(
+        readers.KEY_NAMES[item.reader], config_root=config_root
+    )
+    base_url = (
+        resolve_api_key(
+            readers.FIRECRAWL_BASE_URL_NAME, config_root=config_root
+        )
+        if item.reader == "firecrawl"
+        else None
+    )
+    request = readers.provider_request(item.reader, target, api_key, base_url)
+    resp = fetcher(
+        request.url, request.headers, MAX_FILE_BYTES, body=request.body
+    )
+    markdown = request.parse(resp.content)
+    record = _write_readonly_file(
+        study_dir,
+        item.label,
+        ".md",
+        markdown.encode("utf-8"),
+        item.type,
+        item.label,
+        target,
+        "text/markdown; charset=utf-8",
+    )
+    record.reader = item.reader
+    record.reader_host = urllib.parse.urlsplit(request.url).hostname
+    return [record]
 
 
 def _fetch_direct_url(
@@ -622,10 +725,21 @@ GOVINFO_SEARCH_URL = "https://api.govinfo.gov/search"
 
 def default_fetcher(
     dns_resolver: DnsResolver = _default_dns_resolver,
+    *,
+    trusted_local_base: str | None = None,
 ) -> HttpFetcher:
-    """The guarded network fetcher (public-IP checks, size cap, POST rule)."""
+    """The guarded network fetcher (public-IP checks, size cap, POST rule).
+
+    ``trusted_local_base`` lets exactly one loopback origin (a self-hosted
+    reader set in local config) through; it must never come from a bundle.
+    """
     return lambda u, h, m, body=None: _default_http_fetcher(
-        u, h, m, dns_resolver, body=body
+        u,
+        h,
+        m,
+        dns_resolver,
+        body=body,
+        trusted_local_base=trusted_local_base,
     )
 
 
@@ -755,7 +869,13 @@ def fetch_source_bundle(
         suffix += 1
     study_dir.mkdir(parents=True, exist_ok=False)
 
-    http_fetch: HttpFetcher = fetcher or default_fetcher(dns_resolver)
+    http_fetch: HttpFetcher = fetcher or default_fetcher(
+        dns_resolver,
+        # A self-hosted Firecrawl is read from local config, never a bundle.
+        trusted_local_base=resolve_api_key(
+            readers.FIRECRAWL_BASE_URL_NAME, config_root=config_root
+        ),
+    )
 
     files: list[FetchedFileRecord] = []
     errors: list[str] = []

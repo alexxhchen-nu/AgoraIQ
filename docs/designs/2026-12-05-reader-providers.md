@@ -105,6 +105,8 @@ Jina and Keenable ran keyless):
 | `tinyfish` | Provider error `empty_content`; nothing saved |
 | `keenable` (public) | Rejected as truncated at the 50,000-character cap |
 
+A Colab re-run (2026-12-06 UTC) got a Keenable reply byte-identical to Jina's, including Jina's `Image 1:` alt-text style, while the manifest shows the call went to `api.keenable.ai`. Keenable's public endpoint likely uses Jina Reader upstream, so the URL may reach Jina as well. This is an observation, not a documented fact.
+
 So a reader does recover pages the local fetcher cannot, and the error
 paths behave as designed. One page is not a benchmark: results depend on
 the site, and providers change.

@@ -280,6 +280,26 @@ def test_tinyfish_per_url_error_is_reported(tmp_path: Path) -> None:
     assert "anti-bot" in result.errors[0]
 
 
+
+def test_tinyfish_result_without_text_is_a_clear_error(
+    tmp_path: Path,
+) -> None:
+    save_local_secret(
+        "TINYFISH_API_KEY", "tf-1", config_root=tmp_path / "cfg"
+    )
+    web = FakeWeb({"results": [{"url": TARGET}], "errors": []})
+    result = _fetch(tmp_path, _bundle("tinyfish"), web)
+    assert result.files == []
+    assert "no page content" in result.errors[0]
+
+
+def test_provider_error_text_is_bounded(tmp_path: Path) -> None:
+    long_error = {"url": TARGET, "error": {"message": "x" * 5000}}
+    web = FakeWeb({"results": [long_error]})
+    result = _fetch(tmp_path, _bundle("keenable"), web)
+    assert len(result.errors[0]) < 400
+
+
 # --- Seam 3c: Keenable ---------------------------------------------------
 
 KEENABLE_REPLY = {"results": [{"url": TARGET, "content": "Minutes text."}]}

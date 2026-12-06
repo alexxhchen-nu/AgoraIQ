@@ -102,6 +102,11 @@ def jina_request(target_url: str, api_key: str | None) -> ReaderRequest:
     )
 
 
+def _reason(value: Any) -> str:
+    """Provider error text, made printable and bounded for the UI."""
+    return str(value or "unknown error")[:200]
+
+
 def _first_result(reply: bytes, provider: str) -> dict[str, Any]:
     """The single page entry of a batch reply (TinyFish, Keenable)."""
     data: Any = json.loads(reply.decode("utf-8"))
@@ -113,7 +118,9 @@ def _first_result(reply: bytes, provider: str) -> dict[str, Any]:
     errors = data.get("errors") if isinstance(data, dict) else None
     if isinstance(errors, list) and errors and isinstance(errors[0], dict):
         reason = errors[0].get("error") or errors[0].get("message")
-        raise ValueError(f"{provider} could not read the page: {reason}")
+        raise ValueError(
+            f"{provider} could not read the page: {_reason(reason)}"
+        )
     raise ValueError(f"{provider} returned no page content.")
 
 
@@ -124,7 +131,8 @@ def _page_text(text: Any, provider: str) -> str:
 
 
 def _parse_tinyfish(reply: bytes) -> str:
-    return _page_text(_first_result(reply, "TinyFish")["text"], "TinyFish")
+    page = _first_result(reply, "TinyFish")
+    return _page_text(page.get("text"), "TinyFish")
 
 
 def _parse_keenable(reply: bytes) -> str:
@@ -132,7 +140,9 @@ def _parse_keenable(reply: bytes) -> str:
     error = page.get("error")
     if error:
         reason = error.get("message") if isinstance(error, dict) else error
-        raise ValueError(f"Keenable could not read the page: {reason}")
+        raise ValueError(
+            f"Keenable could not read the page: {_reason(reason)}"
+        )
     if page.get("truncated"):
         # A partial transcript must not be stored as if it were whole.
         raise ValueError(

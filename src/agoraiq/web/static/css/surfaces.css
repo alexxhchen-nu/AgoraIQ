@@ -542,6 +542,13 @@ label.field.is-overridden {
     align-items: stretch;
   }
 
+  /* Icons made these buttons wider than a phone; let them wrap. */
+  .sandbox-head-actions {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
   .lab-grow-field,
   .lab-compact-field {
     flex: 1 1 auto;

@@ -276,7 +276,9 @@ agora history --limit 10
 
 ## 测试与质量验证
 
-`v0.6.1` 已通过完整验证：**487 项测试通过、20 项按需跳过**（覆盖单元测试、集成测试与端到端 Tiers 1–5 及 Tier 5 对抗加固，`src/agoraiq` 语句覆盖率 **93.17%**），`ruff check src tests` 0 警告（严格 80 列），`node --check` 零语法错误，且无头 Chromium 多视口（`1440×900` 与 `390×844`）审计确认 0 控制台错误、0 未捕获异常、0 横向溢出、0 外部网络请求。
+`main`（2026-12-05）已通过完整验证：**595 项测试通过、7 项按需跳过**，覆盖单元测试、集成测试与端到端 Tiers 1–5，其中包括无头 Chromium 多视口（`1440×900` 与 `390×844`）审计：0 控制台错误、0 未捕获异常、0 横向溢出、0 外部网络请求；`src/agoraiq` 语句覆盖率 `93.70%`；`ruff check src tests` 0 警告（严格 80 列）；`node --check` 零语法错误。GitHub CI 在每次推送时运行同一套门禁（`390×844` 溢出检查在 2026-12-02 至 2026-12-05 修复前一直未通过）。
+
+想跑完整测试、刷新 GovInfo 语料或实测网页读取器，又不占用自己的电脑，可打开 [重任务 Colab 笔记本](https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_heavy_jobs_colab.ipynb)；Key 放在 Colab Secrets 里。
 
 ```bash
 # 运行完整单元、集成与端到端测试套件及覆盖率门禁（>=90%）

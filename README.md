@@ -287,7 +287,9 @@ Every run writes self-contained, collision-safe scientific artifacts ready for p
 
 ## Verification & Quality Gate
 
-Verified on `v0.6.1`: **487 passed, 20 skipped** across unit, integration, and E2E Tiers 1–5 including Tier 5 adversarial hardening (`93.17%` total statement coverage across `src/agoraiq`), `ruff check src tests` clean (0 warnings, 80-col), `node --check` clean on `charts.js` and `app.js`, and headless Chromium multi-viewport (`1440×900` & `390×844`) audits passing with 0 console errors, 0 uncaught exceptions, 0 horizontal overflow, and 0 external network requests.
+Verified on `main` (2026-12-05): **595 passed, 7 skipped** across unit, integration, and E2E Tiers 1–5, including headless Chromium multi-viewport (`1440×900` & `390×844`) audits with 0 console errors, 0 uncaught exceptions, 0 horizontal overflow, and 0 external network requests; `93.70%` statement coverage across `src/agoraiq`; `ruff check src tests` clean (80-col); `node --check` clean. GitHub CI runs the same gate on every push (the `390×844` overflow check failed there from 2026-12-02 until the 2026-12-05 fix).
+
+To run the full suite, a GovInfo corpus refresh or a live reader comparison without using your own machine, open the [heavy-jobs Colab notebook](https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_heavy_jobs_colab.ipynb); keys go in Colab Secrets.
 
 ```bash
 # Run full unit, integration, and E2E test suite with coverage gate (>=90%)

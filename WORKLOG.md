@@ -780,3 +780,7 @@
 - **GBK**: `cli._tolerate_narrow_console_encoding` sets `errors=replace` on non-UTF-8 stdout/stderr (`70e265a`); regression test runs the CLI with `PYTHONIOENCODING=gbk`.
 - **Pages**: `demo/corpus/ai-hearings.jsonl` (3 GovInfo AI hearings, 233 role-only turns) plus `NOTICE.md` (17 U.S.C. 105; no copyright or permission notices found in included turns); `.github/workflows/pages.yml` builds `agora demo-site` on GitHub without secrets (`dc80b3e`). Page subtitle now says "official public record".
 - **Verification**: `595 passed, 7 skipped`, `93.70%` coverage (Playwright tests included); `ruff` clean; browser check of the built page.
+## 2026-12-05 — Heavy work moves to Colab
+- **Status**: `COMPLETED` (notebook not yet run on Colab)
+- **Decision (owner)**: heavy jobs run on Colab, the full suite on GitHub CI, and only lint plus targeted tests locally (`AGENTS.md` §5).
+- **Deliverables**: `notebooks/agoraiq_heavy_jobs_colab.ipynb` (setup at any ref, keys from Colab Secrets, throwaway ledger, jobs A–C, zip download) with `tests/test_heavy_jobs_notebook.py`; README EN/ZH verification section corrected (v0.6.1 had not passed the 390x844 overflow check) and linked to the notebook.

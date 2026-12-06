@@ -24,7 +24,7 @@ Before finishing any meaningful work session or cutting a release, **always**:
 - **Python & Toolchain**: Python `>=3.12`, managed via `mise` + `uv` (`uv pip install -e ".[dev,web]"`).
 - **Quality Gates (required before completion)**:
   - `ruff check src tests` — 0 warnings (`line-length = 80`).
-  - `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` — all tests passing, `>=90%` statement coverage.
+  - `CI=true pytest --cov=src/agoraiq --cov-fail-under=90` — all tests passing, `>=90%` statement coverage. Run it on GitHub CI or Colab, not on the owner's machine (see §5).
   - `node --check src/agoraiq/web/static/charts.js` and `app.js` when editing frontend assets.
 - **Safety & IRB Invariants**:
   - Never mutate or overwrite raw primary fieldwork files in place.
@@ -60,6 +60,25 @@ Quick map:
 Project proof skills stay first-class for verification:
 `.cursor/skills/verify-agoraiq/` and
 `.cursor/skills/verify-twin-world-invariants/`.
+
+## 5. Where work runs (owner decision, 2026-12-05)
+
+Heavy work does not run on the owner's machine.
+
+- **Local**: edits, `ruff`, `node --check`, and only the tests that cover
+  the change (`pytest tests/test_<area>.py`).
+- **Full suite**: GitHub CI on push. After pushing, wait with
+  `gh run watch` (or `gh run list`) and report the result; a change is not
+  done until CI is green. A red CI run is a blocker, never a footnote.
+- **Heavy jobs** (full suite before a release, GovInfo corpus refresh,
+  live reader comparisons, live LLM experiments): Colab.
+  `notebooks/agoraiq_heavy_jobs_colab.ipynb` (jobs A–C) and
+  `notebooks/agoraiq_quickstart_colab_kaggle.ipynb` (live LLM, Step 4).
+  Agents prepare parameters and tell the owner which cells to run; keys
+  live in Colab Secrets, never in the repo.
+- **Ledger**: any `agora` command an agent runs locally sets
+  `AGORAIQ_DB_PATH` to a temp file so `~/.agoraiq/provenance.db` stays
+  untouched.
 
 ## Agent skills
 

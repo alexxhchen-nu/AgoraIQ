@@ -28,6 +28,8 @@ JINA_READER_URL = "https://r.jina.ai/"
 # Local secret / environment names, resolved by agoraiq.sources.
 KEY_NAMES = {"firecrawl": "FIRECRAWL_API_KEY", "jina": "JINA_API_KEY"}
 FIRECRAWL_BASE_URL_NAME = "FIRECRAWL_BASE_URL"
+# Readers that accept a self-hosted base URL from local config.
+BASE_URL_NAMES = {"firecrawl": FIRECRAWL_BASE_URL_NAME}
 
 
 @dataclass(frozen=True)
@@ -82,15 +84,22 @@ def jina_request(target_url: str, api_key: str | None) -> ReaderRequest:
     )
 
 
+_BUILDERS: dict[
+    str, Callable[[str, str | None, str | None], ReaderRequest]
+] = {
+    "firecrawl": firecrawl_request,
+    "jina": lambda target, key, _base: jina_request(target, key),
+}
+
+
 def provider_request(
     reader: str,
     target_url: str,
     api_key: str | None,
-    firecrawl_base_url: str | None = None,
+    base_url: str | None = None,
 ) -> ReaderRequest:
-    """Build the request for ``reader`` ("firecrawl" or "jina")."""
-    if reader == "firecrawl":
-        return firecrawl_request(target_url, api_key, firecrawl_base_url)
-    if reader == "jina":
-        return jina_request(target_url, api_key)
-    raise ValueError(f"Unknown reader: {reader!r}")
+    """Build the request for ``reader`` (a key of ``KEY_NAMES``)."""
+    builder = _BUILDERS.get(reader)
+    if builder is None:
+        raise ValueError(f"Unknown reader: {reader!r}")
+    return builder(target_url, api_key, base_url)

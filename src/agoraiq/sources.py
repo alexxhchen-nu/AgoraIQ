@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Callable, Literal, Protocol
+from typing import Any, Callable, Literal, NamedTuple, Protocol
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -381,6 +381,18 @@ def _is_unsafe_ip(ip_str: str) -> bool:
     return any(ip_obj in net for net in _UNSAFE_NETWORKS)
 
 
+def resolve_local_setting(
+    name: str, config_root: Path | None = None
+) -> str | None:
+    """A local configuration value (not a secret), same lookup as keys.
+
+    Environment first, then ``~/.agoraiq/secrets.local.json``. Used for
+    machine-local settings such as ``FIRECRAWL_BASE_URL``, which must
+    never come from a bundle.
+    """
+    return resolve_api_key(name, config_root=config_root)
+
+
 def validate_public_url(
     url: str, dns_resolver: DnsResolver = _default_dns_resolver
 ) -> str:
@@ -415,7 +427,13 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
-def _origin(url: str) -> tuple[str, str, int] | None:
+class _Origin(NamedTuple):
+    scheme: str
+    host: str
+    port: int
+
+
+def _origin(url: str) -> _Origin | None:
     """(scheme, host, port) of an http(s) URL, else None.
 
     A malformed port ("localhost:3002.evil.com") is not an origin, so it can
@@ -429,13 +447,13 @@ def _origin(url: str) -> tuple[str, str, int] | None:
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         return None
     port = port or (443 if parts.scheme == "https" else 80)
-    return (parts.scheme, parts.hostname.lower(), port)
+    return _Origin(parts.scheme, parts.hostname.lower(), port)
 
 
-def _trusted_local_origin(base: str | None) -> tuple[str, str, int] | None:
+def _trusted_local_origin(base: str | None) -> _Origin | None:
     """The one loopback origin a self-hosted service may use, if any."""
     origin = _origin(base) if base else None
-    if origin is None or origin[1] not in _LOOPBACK_HOSTS:
+    if origin is None or origin.host not in _LOOPBACK_HOSTS:
         return None
     return origin
 
@@ -557,6 +575,9 @@ def _write_readonly_file(
     label: str,
     url: str,
     content_type: str,
+    *,
+    reader: str = "local",
+    reader_host: str | None = None,
 ) -> FetchedFileRecord:
     target = _safe_filename(base_name, ext, study_dir)
     target.write_bytes(content)
@@ -573,6 +594,8 @@ def _write_readonly_file(
         bytes=len(content),
         sha256=hashlib.sha256(content).hexdigest(),
         fetched_at=datetime.now(timezone.utc).isoformat(),
+        reader=reader,
+        reader_host=reader_host,
     )
 
 
@@ -605,6 +628,13 @@ def _fetch_item(
     return _fetch_custom_json(item, study_dir, api_key, fetcher, dns_resolver)
 
 
+def _validated_direct_url(item: SourceItem, dns_resolver: DnsResolver) -> str:
+    """The item's URL, required and checked as public."""
+    if not item.url:
+        raise ValueError(f"Direct URL source '{item.label}' requires a url.")
+    return validate_public_url(item.url, dns_resolver=dns_resolver)
+
+
 def _fetch_via_reader(
     item: SourceItem,
     study_dir: Path,
@@ -619,17 +649,14 @@ def _fetch_via_reader(
     self-hosted Firecrawl base URL may come from local config, never from a
     bundle.
     """
-    if not item.url:
-        raise ValueError(f"Direct URL source '{item.label}' requires a url.")
-    target = validate_public_url(item.url, dns_resolver=dns_resolver)
+    target = _validated_direct_url(item, dns_resolver)
     api_key = resolve_api_key(
         readers.KEY_NAMES[item.reader], config_root=config_root
     )
+    base_name = readers.BASE_URL_NAMES.get(item.reader)
     base_url = (
-        resolve_api_key(
-            readers.FIRECRAWL_BASE_URL_NAME, config_root=config_root
-        )
-        if item.reader == "firecrawl"
+        resolve_local_setting(base_name, config_root=config_root)
+        if base_name
         else None
     )
     request = readers.provider_request(item.reader, target, api_key, base_url)
@@ -646,9 +673,9 @@ def _fetch_via_reader(
         item.label,
         target,
         "text/markdown; charset=utf-8",
+        reader=item.reader,
+        reader_host=urllib.parse.urlsplit(request.url).hostname,
     )
-    record.reader = item.reader
-    record.reader_host = urllib.parse.urlsplit(request.url).hostname
     return [record]
 
 
@@ -658,9 +685,7 @@ def _fetch_direct_url(
     fetcher: HttpFetcher,
     dns_resolver: DnsResolver,
 ) -> list[FetchedFileRecord]:
-    if not item.url:
-        raise ValueError(f"Direct URL source '{item.label}' requires a url.")
-    safe_url = validate_public_url(item.url, dns_resolver=dns_resolver)
+    safe_url = _validated_direct_url(item, dns_resolver)
     resp = fetcher(safe_url, {}, MAX_FILE_BYTES)
     ext = _guess_extension(resp.url, resp.content_type)
     rec = _write_readonly_file(
@@ -877,7 +902,7 @@ def fetch_source_bundle(
     http_fetch: HttpFetcher = fetcher or default_fetcher(dns_resolver)
     reader_fetch: HttpFetcher = fetcher or default_fetcher(
         dns_resolver,
-        trusted_local_base=resolve_api_key(
+        trusted_local_base=resolve_local_setting(
             readers.FIRECRAWL_BASE_URL_NAME, config_root=config_root
         ),
     )

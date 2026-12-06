@@ -48,4 +48,6 @@ def test_runs_use_a_throwaway_ledger() -> None:
 def test_test_job_matches_the_ci_gate() -> None:
     code = _code()
     assert '"--cov-fail-under=90"' in code
-    assert '"CI": "true"' in code
+    assert 'env["CI"] = "true"' in code
+    # Real keys from Colab Secrets must not reach the test run.
+    assert "if k not in KEY_NAMES" in code

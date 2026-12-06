@@ -6,11 +6,31 @@ call ``monkeypatch.setenv("AGORAIQ_DB_PATH", ...)``, which overrides this.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
 import agoraiq.storage
+
+
+def _is_credential(name: str) -> bool:
+    upper = name.upper()
+    return upper.endswith(("_API_KEY", "_TOKEN")) or upper in {
+        "FIRECRAWL_BASE_URL",
+    }
+
+
+@pytest.fixture(autouse=True)
+def isolate_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hide real keys from tests (Colab Secrets, a developer's shell).
+
+    A test that read a real GOVINFO_API_KEY failed and pytest printed part
+    of the key in its assertion diff. Tests set any key they need.
+    """
+    for name in list(os.environ):
+        if _is_credential(name):
+            monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture(autouse=True)

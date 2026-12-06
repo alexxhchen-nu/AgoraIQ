@@ -2,7 +2,7 @@
 
 - **Last Updated**: `2026-12-05T22:45:00-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main`, 7 local commits ahead of `origin/main` (`f51e0c6`), not pushed yet; `v0.6.1` tagged
+- **Branch / HEAD**: `main` (synced with `origin/main` at `95676c5`; `v0.6.1` tagged)
 - **Latest Release**: [`v0.6.1`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.1)
 - **CI**: `ruff` 0 warnings, `node --check` 0 errors, full suite `577 passed, 20 skipped` with **93.74%** statement coverage (`>=90%` gate), Archify Code Analysis `0` errors & `0` warnings across `src/agoraiq/`.
 
@@ -25,7 +25,7 @@
   3. ~~`styles.css` split~~ (done, `3a9eee3`).
   4. **Zero-install demo (in progress)**: v1 page works on the curated example and on real congressional hearings. `agora hearings --query "artificial intelligence" --count 3 --out <dir>` writes a role-only `hearings.jsonl` (GovInfo; key in `~/.agoraiq/secrets.local.json`, outside the repo); `agora demo-site --corpus <dir>/hearings.jsonl --out <site>` builds the page with public-record wording. Live: 3 AI hearings -> 233 turns. Next: licence check per hearing, then GitHub Pages deploy (owner approval). Open tickets in `.scratch/zero-install-demo/` (05, 07, 09, 10).
   5. **Matt Pocock skills** installed and configured: local `.scratch/` tracker (gitignored), see `AGENTS.md` ## Agent skills. Open tickets: `.scratch/windows-console-utf8/` (`agora demo` crashes on GBK consoles unless `PYTHONUTF8=1`), `zero-install-demo/07` (all strategies share one description).
-  6. **Opt-in web readers (done, not pushed)**: `SourceItem.reader` = local (default) | firecrawl | jina | tinyfish | keenable; `agora fetch-url <url> --reader <name>`; Workbench Page Reader select with third-party notice and key-name suggestions; README EN/ZH section. TinyFish needs `TINYFISH_API_KEY`; Keenable falls back to its public endpoint; a truncated Keenable page is rejected. Live JS check on a regulations.gov page: local 403, Firecrawl and Jina recover the page, TinyFish `empty_content`, Keenable truncated. Design and findings: `docs/designs/2026-12-05-reader-providers.md`. Reader tickets 01-04 done. Next: push (owner approval).
+  6. **Opt-in web readers (done, pushed `95676c5`)**: `SourceItem.reader` = local (default) | firecrawl | jina | tinyfish | keenable; `agora fetch-url <url> --reader <name>`; Workbench Page Reader select with third-party notice and key-name suggestions; README EN/ZH section. TinyFish needs `TINYFISH_API_KEY`; Keenable falls back to its public endpoint; a truncated Keenable page is rejected. Live JS check on a regulations.gov page: local 403, Firecrawl and Jina recover the page, TinyFish `empty_content`, Keenable truncated. Design and findings: `docs/designs/2026-12-05-reader-providers.md`. Reader tickets 01-04 done.
 - **Key Guardrails & Local Workflow**:
   - Live local server command: `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766` (serves `/static/*` with `Cache-Control: no-store`).
   - Live browser screenshots on Windows: pipe a `.mjs` script using `taskSpace(...)` into `ego-browser nodejs` (do not use Chrome DevTools remote debugging).

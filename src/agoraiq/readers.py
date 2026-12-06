@@ -14,7 +14,7 @@ Design: docs/designs/2026-12-05-reader-providers.md. API contracts verified
   X-Return-Format: markdown, DNT: 1 (do not cache or track); content at
   data.content.
 
-Verified 2026-12-06:
+Verified 2026-12-05:
 
 - TinyFish Fetch: POST https://api.fetch.tinyfish.ai
   {"urls": [url], "format": "markdown"}; X-API-Key is required;

@@ -76,11 +76,11 @@ the "LOCAL AIR-GAPPED" promise.
   then `~/.agoraiq/secrets.local.json`); it is configuration, not a secret.
 - If `FIRECRAWL_BASE_URL` points at a public host, the Firecrawl key is sent
   there by design (local config is trusted).
-- **TinyFish** (2026-12-06): `POST https://api.fetch.tinyfish.ai`
+- **TinyFish** (2026-12-05): `POST https://api.fetch.tinyfish.ai`
   `{"urls": [url], "format": "markdown"}`, `X-API-Key`. A key is required,
   so a missing `TINYFISH_API_KEY` fails before any network call. Per-URL
   failures arrive in `errors[]` with a 200 and are surfaced.
-- **Keenable** (2026-12-06): `POST https://api.keenable.ai/v1/fetch` with
+- **Keenable** (2026-12-05): `POST https://api.keenable.ai/v1/fetch` with
   `X-API-Key`, or keyless `POST /v1/fetch/public` with
   `X-Keenable-Title: AgoraIQ`; body `{"urls": [url]}`. A per-page `error`
   is surfaced. A page marked `truncated` (default cap 50,000 characters) is
@@ -90,7 +90,7 @@ the "LOCAL AIR-GAPPED" promise.
   reader is selected, and every reader key name suggested in the local key
   form. EN/ZH strings; no `innerHTML`.
 
-## JS rendering check (ticket 03, 2026-12-06)
+## JS rendering check (ticket 03, 2026-12-05)
 
 Live run of `agora fetch-url` on one JavaScript-rendered public page,
 `https://www.regulations.gov/document/EPA-HQ-OAR-2021-0317-0001` (an Angular

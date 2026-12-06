@@ -620,6 +620,49 @@ def _fetch_openalex(
 GOVINFO_SEARCH_URL = "https://api.govinfo.gov/search"
 
 
+def search_hearings(
+    query: str,
+    *,
+    limit: int,
+    api_key: str | None = None,
+    fetcher: HttpFetcher | None = None,
+    dns_resolver: DnsResolver = _default_dns_resolver,
+) -> list[dict[str, Any]]:
+    """Search congressional hearings (CHRG) by topic, most relevant first.
+
+    Returns GovInfo search results (``packageId``, ``title``, ...).
+    Raises ValueError when nothing matches.
+    """
+    # The key travels only in a header; the request body names no secret.
+    headers = {
+        "X-Api-Key": api_key or "DEMO_KEY",
+        "Content-Type": "application/json",
+    }
+    request = {
+        "query": f"collection:(CHRG) AND ({query})",
+        "pageSize": limit,
+        "offsetMark": "*",
+        "sorts": [{"field": "relevancy", "sortOrder": "DESC"}],
+    }
+    validate_public_url(GOVINFO_SEARCH_URL, dns_resolver=dns_resolver)
+    fetch = fetcher or (
+        lambda u, h, m, body=None: _default_http_fetcher(
+            u, h, m, dns_resolver, body=body
+        )
+    )
+    resp = fetch(
+        GOVINFO_SEARCH_URL,
+        headers,
+        MAX_FILE_BYTES,
+        body=json.dumps(request).encode("utf-8"),
+    )
+    data = json.loads(resp.content.decode("utf-8"))
+    results = list(data.get("results", []))[:limit]
+    if not results:
+        raise ValueError(f"GovInfo found no hearings for '{query}'.")
+    return results
+
+
 def _fetch_govinfo(
     item: SourceItem,
     study_dir: Path,
@@ -628,28 +671,15 @@ def _fetch_govinfo(
     dns_resolver: DnsResolver,
     limit: int,
 ) -> list[FetchedFileRecord]:
-    """Search congressional hearings (CHRG) by topic, most relevant first."""
+    """Write the top GovInfo hearing search results as markdown stubs."""
     query = (item.query or item.label).strip()
-    key = api_key or "DEMO_KEY"
-    # The key travels only in a header; the request body names no secret.
-    headers = {"X-Api-Key": key, "Content-Type": "application/json"}
-    request = {
-        "query": f"collection:(CHRG) AND ({query})",
-        "pageSize": limit,
-        "offsetMark": "*",
-        "sorts": [{"field": "relevancy", "sortOrder": "DESC"}],
-    }
-    validate_public_url(GOVINFO_SEARCH_URL, dns_resolver=dns_resolver)
-    resp = fetcher(
-        GOVINFO_SEARCH_URL,
-        headers,
-        MAX_FILE_BYTES,
-        body=json.dumps(request).encode("utf-8"),
+    results = search_hearings(
+        query,
+        limit=limit,
+        api_key=api_key,
+        fetcher=fetcher,
+        dns_resolver=dns_resolver,
     )
-    data = json.loads(resp.content.decode("utf-8"))
-    results = data.get("results", [])[:limit]
-    if not results:
-        raise ValueError(f"GovInfo found no hearings for '{query}'.")
     records: list[FetchedFileRecord] = []
     for idx, pkg in enumerate(results, start=1):
         pkg_id = str(pkg.get("packageId") or f"pkg_{idx}")

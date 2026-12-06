@@ -1,0 +1,93 @@
+[House Hearing, 118 Congress]
+
+                               Witnesses:
+
+Ms. Elham Tabassi, Associate Director for Emerging Technologies, 
+  Information Technology Laboratory, National Institute of 
+  Standards and Technology
+    Oral Statement...............................................    20
+    Written Statement............................................    22
+
+Mr. Michael Kratsios, Managing Director, Scale AI 4th Chief 
+  Technology Officer of the United States
+    Oral Statement...............................................    33
+    Written Statement............................................    36
+
+Dr. Emily M. Bender, Professor of Linguistics, University of 
+  Washington
+    Oral Statement...............................................    42
+    Written Statement............................................    44
+
+Mr. Caleb Watney, Co-CEO, Institute for Progress
+    Oral Statement...............................................    50
+    Written Statement............................................    52
+
+
+    Chairman Obernolte. The joint hearing will come to order. 
+Without objection, the Chair is authorized to declare a recess 
+of the hearing at any time.
+    Ms. Stevens. Thank you, Mr. Chair.
+    The Science Committee meets. The work continues. It is a 
+real delight to be with you, Chairman Obernolte and obviously 
+Ranking Member Foushee, our colleagues from the Oversight and 
+Investigations Committee and, of course, the Chairman of the 
+Research and Technology Subcommittee, Mr. Collins. And we 
+welcome our very distinguished panel of witnesses. You have 
+very informative testimony, and we're quite grateful.
+    So in the grand tradition of this Committee, we have worked 
+together to promote trustworthy AI. And I have helped pass 
+legislation on this very Committee targeting deepfakes and have 
+worked to include trustworthy AI provisions in the CHIPS and 
+Science Act that passed Congress last year, and we're thrilled 
+to see that working its way through NIST. Mr. Kean and I have a 
+bipartisan bill, the Privacy Enhancing Technology Research Act, 
+which just passed through this Committee a few months ago, and 
+as soon as the Congress is back open, we hope to see it hit the 
+floor, and will support--you know, this bill supports privacy-
+enhanced data sets and tools for AI training systems. And 
+anyone in this AI conversation knows we need to do PETs 
+(privacy-enhancing technologies).
+    Chairman Obernolte. Thank you, Ms. Stevens.
+    Ms. Tabassi. Thank you for that question, and that's a 
+really important one. And what we learn in development of the 
+AI RMF is the importance of reaching out and having many 
+diverse views around the table. There are discussions around 
+participatory engagements and how to bring the voices of the 
+impacted community but also the voices of the group that study 
+the impact of the AI systems or technology on the community and 
+other people. Some of these frameworks talk about the impacted 
+community ought to be consulted, but beyond that, they need--
+also need to be--have an opportunity to contribute and 
+collaborate. But ultimately, we need to have them as part of 
+the co-design and involved in the earliest stages of the 
+conversations.
+    Mr. Kratsios. Yes, and for--on--from the perspective of 
+Scale, when we worked on our DEF CON platform for testing and 
+evaluation, one of the things that we were excited to do with 
+our partners was to actually deploy the testing platform to a 
+number of HBCUs (historically Black colleges and universities) 
+and other communities around the United States. So it wasn't 
+just the hackers in Las Vegas, but we also took it to 
+universities where you had a diverse set of individuals who 
+maybe have not interacted with these models to try to test 
+them, evaluate them, red team them, probe them in the areas 
+that, you know, they know better than anyone else. And I think, 
+you know, using platforms like this to be able to do these 
+testing and evaluation experiments and opportunities across a 
+diverse set of folks can make a really big difference.
+    Dr. Bender. I'd like to point to the school of thought 
+called value sensitive design developed by Friedman and Hendry 
+at the University of Washington and their colleagues, which has 
+a whole host of methodologies for, first of all, doing things 
+like stakeholder analysis, figuring out who was going to be 
+impacted by this. It's not necessarily the people who are using 
+the technology. It's often the people who are having the 
+technology used on them or on their communities. And then 
+there's things including something called the diverse voices 
+methodology for empaneling panels of what they call 
+experiential experts, people who have the lived experience that 
+gives them the expertise to understand how they're going to be 
+affected and bring that into the discussion. So I would point 
+to value sensitive design.
+[Whereupon, at 4:25 p.m., the Subcommittees were 
+adjourned.]

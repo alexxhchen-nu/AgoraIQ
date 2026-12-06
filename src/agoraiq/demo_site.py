@@ -43,6 +43,17 @@ COPY: dict[str, dict[str, str]] = {
         "ui.study_meta": (
             "{count} short curated statements \u00b7 example corpus (CC0)"
         ),
+        "ui.study_title_public": "Public record: U.S. congressional hearings",
+        "ui.study_meta_public": (
+            "{count} speaker turns from GovInfo hearing transcripts \u00b7 "
+            "U.S. government works"
+        ),
+        "ui.trust_note_public": (
+            "This demo uses public congressional hearing transcripts. "
+            "Speakers are shown by role; quotes are verbatim, so any names "
+            "people mention stay as spoken. Your own interviews never leave "
+            "your computer when you run AgoraIQ yourself."
+        ),
         "ui.explore": "Explore this study",
         "ui.trust_note": (
             "This demo runs on a small curated example corpus to show how "
@@ -89,10 +100,10 @@ COPY: dict[str, dict[str, str]] = {
         ),
         "ui.how_checked": "How we checked",
         "note.coders": (
-            "In this offline demo both coders follow the same written "
-            "rules, so full agreement is expected; it shows the rules ran "
-            "consistently, not that people would agree. Agreement beyond "
-            "chance (Cohen's kappa): {kappa}."
+            "In this offline demo both coders follow written rules, so "
+            "agreement shows how consistently those rules read the text, "
+            "not whether people would agree. Agreement beyond chance "
+            "(Cohen's kappa): {kappa}."
         ),
         "code.INST_TRUST": "Trust in public institutions",
         "code.ECON_PRECARITY": "Worried about jobs and income",
@@ -120,6 +131,9 @@ COPY: dict[str, dict[str, str]] = {
         "group.labor_union": "Union representative",
         "group.resident": "Resident",
         "group.tech_industry": "Technology industry",
+        "group.chair": "Committee chair",
+        "group.committee_member": "Committee member",
+        "group.witness": "Invited witness",
     },
     "zh": {
         "ui.lang_switch": "EN",
@@ -130,6 +144,16 @@ COPY: dict[str, dict[str, str]] = {
         ),
         "ui.study_title": "示例：城市人工智能治理听证会",
         "ui.study_meta": "{count} 条整理过的简短发言 \u00b7 示例语料（CC0）",
+        "ui.study_title_public": "公开记录：美国国会听证会",
+        "ui.study_meta_public": (
+            "来自 GovInfo 听证会文字记录的 {count} 段发言"
+            " \u00b7 美国联邦政府作品"
+        ),
+        "ui.trust_note_public": (
+            "本演示使用公开的国会听证会文字记录。发言人只显示角色；"
+            "引用为逐字原文，所以发言中提到的人名会照原样保留。"
+            "你自己运行 AgoraIQ 时，你的访谈资料不会离开你的电脑。"
+        ),
         "ui.explore": "查看这项研究",
         "ui.trust_note": (
             "本演示使用一份整理过的小型示例语料，用来展示 AgoraIQ 的工作方式。"
@@ -167,8 +191,8 @@ COPY: dict[str, dict[str, str]] = {
         ),
         "ui.how_checked": "我们如何核对",
         "note.coders": (
-            "在这个离线演示里，两个编码器遵循同一套书面规则，"
-            "所以完全一致是预料之中的：这说明规则执行得一致，"
+            "在这个离线演示里，两个编码器都遵循书面规则，"
+            "所以一致率反映的是这些规则读取文本时有多稳定，"
             "不代表人们会达成一致。排除偶然因素后的一致性"
             "（Cohen's kappa）：{kappa}。"
         ),
@@ -196,6 +220,9 @@ COPY: dict[str, dict[str, str]] = {
         "group.labor_union": "工会代表",
         "group.resident": "居民",
         "group.tech_industry": "科技行业人士",
+        "group.chair": "委员会主席",
+        "group.committee_member": "委员会成员",
+        "group.witness": "受邀证人",
     },
 }
 
@@ -337,8 +364,23 @@ def build_demo_payload(
     seeds: Sequence[int],
     strategies: Sequence[str],
 ) -> dict[str, Any]:
-    """Build the JSON payload the demo page renders."""
-    records = get_builtin_dataset(dataset_id)
+    """Build the demo payload for a built-in (curated example) dataset."""
+    return build_demo_payload_from_records(
+        get_builtin_dataset(dataset_id),
+        dataset={"id": dataset_id, "kind": "curated_example"},
+        seeds=seeds,
+        strategies=strategies,
+    )
+
+
+def build_demo_payload_from_records(
+    records: list[dict[str, Any]],
+    *,
+    dataset: dict[str, str],
+    seeds: Sequence[int],
+    strategies: Sequence[str],
+) -> dict[str, Any]:
+    """Build the JSON payload the demo page renders from corpus records."""
     by_doc = {r["doc_id"]: r for r in records}
     annotations, irr = run_dual_pass_coding(records, force_offline=True)
 
@@ -357,7 +399,7 @@ def build_demo_payload(
         )
     agents = compile_grounded_agents(records, annotations, seed=seeds[0])
     return {
-        "dataset": {"id": dataset_id, "document_count": len(records)},
+        "dataset": {**dataset, "document_count": len(records)},
         "seeds": list(seeds),
         "agreement": {
             # Offline coders are deterministic rules; the page says so.

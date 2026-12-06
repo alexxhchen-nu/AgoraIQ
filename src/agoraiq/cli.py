@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Annotated, Any
@@ -23,9 +24,11 @@ from agoraiq.demo_site import (
     DEFAULT_SEEDS,
     DEFAULT_STRATEGIES,
     build_demo_payload,
+    build_demo_payload_from_records,
     render_demo_html,
 )
 from agoraiq.evaluation import evaluate_coding, write_evaluation_report
+from agoraiq.hearings import fetch_hearing_text, hearing_records
 from agoraiq.models import (
     AblationExperimentSpec,
     ActionType,
@@ -45,6 +48,7 @@ from agoraiq.pii import (
     write_irb_name_candidates_jsonl,
 )
 from agoraiq.planner import WorkflowPlanner
+from agoraiq.sources import resolve_api_key, search_hearings
 from agoraiq.storage import ProvenanceStorage
 from agoraiq.tools import (
     ParameterizedWorkflowPlanner,
@@ -1046,17 +1050,78 @@ def demo_site_cmd(
         Path,
         typer.Option("--out", "-o", help="Folder to write index.html into."),
     ] = Path("agoraiq_demo_site"),
+    corpus: Annotated[
+        Path | None,
+        typer.Option(
+            "--corpus", help="hearings.jsonl from `agora hearings`."
+        ),
+    ] = None,
 ) -> None:
-    """Build the zero-install what-if demo page on public CC0 data."""
-    payload = build_demo_payload(
-        DEFAULT_DATASET, seeds=DEFAULT_SEEDS, strategies=DEFAULT_STRATEGIES
-    )
+    """Build the zero-install what-if demo page (example or hearing data)."""
+    if corpus is None:
+        payload = build_demo_payload(
+            DEFAULT_DATASET,
+            seeds=DEFAULT_SEEDS,
+            strategies=DEFAULT_STRATEGIES,
+        )
+    else:
+        lines = corpus.read_text(encoding="utf-8").splitlines()
+        records = [json.loads(line) for line in lines if line.strip()]
+        payload = build_demo_payload_from_records(
+            records,
+            dataset={"id": corpus.stem, "kind": "public_hearing"},
+            seeds=DEFAULT_SEEDS,
+            strategies=DEFAULT_STRATEGIES,
+        )
     out_dir = out.expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     index = out_dir / "index.html"
     index.write_text(render_demo_html(payload), encoding="utf-8")
     # Plain ASCII output: some Windows consoles cannot print emoji.
     typer.echo(f"Demo written to {index}")
+
+
+@app.command("hearings")
+def hearings_cmd(
+    query: Annotated[
+        str, typer.Option("--query", "-q", help="GovInfo hearing topic.")
+    ] = "artificial intelligence",
+    count: Annotated[
+        int,
+        typer.Option("--count", "-n", min=1, max=20, help="Hearings."),
+    ] = 5,
+    out: Annotated[
+        Path,
+        typer.Option("--out", "-o", help="Folder for hearings.jsonl."),
+    ] = Path("agoraiq_hearings"),
+) -> None:
+    """Download congressional hearings (GovInfo) as a role-only corpus."""
+    key = resolve_api_key("GOVINFO_API_KEY") or "DEMO_KEY"
+    try:
+        hits = search_hearings(query, limit=count, api_key=key)
+    except ValueError as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(code=1) from exc
+    rows: list[dict[str, Any]] = []
+    for hit in hits:
+        package_id = str(hit.get("packageId") or "")
+        transcript = fetch_hearing_text(package_id, api_key=key)
+        rows.extend(
+            hearing_records(
+                transcript,
+                package_id=package_id,
+                title=str(hit.get("title") or package_id),
+            )
+        )
+    out_dir = out.expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / "hearings.jsonl"
+    path.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+        encoding="utf-8",
+    )
+    # Plain ASCII output: some Windows consoles cannot print emoji.
+    typer.echo(f"{len(rows)} turns from {len(hits)} hearings -> {path}")
 
 
 @app.command("history")

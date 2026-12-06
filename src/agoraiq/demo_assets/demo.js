@@ -53,7 +53,10 @@
 
   function quoteBlock(quote) {
     var fig = el("figure", "quote");
-    fig.appendChild(el("blockquote", null, "\u201c" + quote.text + "\u201d"));
+    // Excerpts can stop mid-sentence; an ellipsis says the source goes on.
+    var cut = /[A-Za-z0-9,]$/.test(quote.text) ? "\u2026" : "";
+    fig.appendChild(el("blockquote", null,
+      "\u201c" + quote.text + cut + "\u201d"));
     var cap = el("figcaption");
     cap.appendChild(el("span", "who", roleText(quote.role)));
     cap.appendChild(el("span", "src", t("ui.source", {
@@ -88,16 +91,18 @@
     var sec = el("section", "hero");
     sec.appendChild(el("h1", null, t("ui.hero_title")));
     sec.appendChild(el("p", "lead", t("ui.hero_body")));
+    // Public hearing data and the curated example are labelled differently.
+    var sfx = payload.dataset.kind === "public_hearing" ? "_public" : "";
     var card = el("div", "card");
-    card.appendChild(el("h2", null, t("ui.study_title")));
-    card.appendChild(el("p", "meta", t("ui.study_meta", {
+    card.appendChild(el("h2", null, t("ui.study_title" + sfx)));
+    card.appendChild(el("p", "meta", t("ui.study_meta" + sfx, {
       count: payload.dataset.document_count
     })));
     var go = el("a", "cta", t("ui.explore"));
     go.href = "#said";
     card.appendChild(go);
     sec.appendChild(card);
-    sec.appendChild(el("p", "note", t("ui.trust_note")));
+    sec.appendChild(el("p", "note", t("ui.trust_note" + sfx)));
     return sec;
   }
 

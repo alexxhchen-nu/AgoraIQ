@@ -46,7 +46,7 @@ COPY: dict[str, dict[str, str]] = {
         "ui.study_title_public": "Public record: U.S. congressional hearings",
         "ui.study_meta_public": (
             "{count} speaker turns from GovInfo hearing transcripts \u00b7 "
-            "U.S. government works"
+            "official public record"
         ),
         "ui.trust_note_public": (
             "This demo uses public congressional hearing transcripts. "
@@ -147,7 +147,7 @@ COPY: dict[str, dict[str, str]] = {
         "ui.study_title_public": "公开记录：美国国会听证会",
         "ui.study_meta_public": (
             "来自 GovInfo 听证会文字记录的 {count} 段发言"
-            " \u00b7 美国联邦政府作品"
+            " \u00b7 官方公开记录"
         ),
         "ui.trust_note_public": (
             "本演示使用公开的国会听证会文字记录。发言人只显示角色；"

@@ -784,3 +784,8 @@
 - **Status**: `COMPLETED` (notebook not yet run on Colab)
 - **Decision (owner)**: heavy jobs run on Colab, the full suite on GitHub CI, and only lint plus targeted tests locally (`AGENTS.md` §5).
 - **Deliverables**: `notebooks/agoraiq_heavy_jobs_colab.ipynb` (setup at any ref, keys from Colab Secrets, throwaway ledger, jobs A–C, zip download) with `tests/test_heavy_jobs_notebook.py`; README EN/ZH verification section corrected (v0.6.1 had not passed the 390x844 overflow check) and linked to the notebook.
+## 2026-12-05 — First Colab heavy-jobs run
+- **Status**: `COMPLETED`
+- **Run 1** (`0d46126`): Job A stopped at collection: `tests` resolved to `/usr/local/lib/python3.13/dist-packages/tests/` on Colab, beating our namespace package. Fix `16b7b3e`: `tests/__init__.py` plus `tests/test_tests_package.py`; Setup now checks out `origin/<REF>`; Job C prints the error line.
+- **Run 2** (`16b7b3e`): Job A `601 passed, 7 skipped` in 2m44s, exit 0 (coverage gate met); Job B skipped (no key); Job C: local 403, Firecrawl 1.1M chars, Jina 3.7K, TinyFish needs a key, Keenable byte-identical to Jina (likely Jina upstream; noted in the design doc).
+- **Note**: `files.download` did not land in the agent-driven browser's Downloads; results stay under `/content/agoraiq_out` for the session.

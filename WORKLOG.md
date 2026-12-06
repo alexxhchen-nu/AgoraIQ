@@ -760,3 +760,10 @@
 - **Live**: 3 AI hearings -> 233 substantive turns (135 witness, 84 member, 14 chair); coders agree 83.9% (kappa 0.52), so the agreement note no longer claims 100%.
 - **Review fixes**: a recess note no longer ends the transcript; one failed download is skipped, not fatal; shared fetcher helper.
 - **Verification**: browser EN/ZH x desktop/mobile (0 errors, 0 network requests, no overflow); `ruff` clean, `node --check` 0 errors, `541 passed, 20 skipped`, `93.64%` coverage; real ledger untouched.
+
+## 2026-12-05 — Opt-in web readers (Firecrawl, Jina Reader) with bring-your-own keys
+- **Status**: `COMPLETED` (backend + CLI; Workbench UI next)
+- **Choice**: Firecrawl first because it self-hosts ("Firecrawl Local"), keeping data on the machine; Jina Reader as the simplest fallback (sends `DNT: 1`). TinyFish and Keenable deferred.
+- **Deliverables**: `agoraiq.readers` (request builders and parsers only), `SourceItem.reader`, `FetchedFileRecord.reader/reader_host`, `agora fetch-url --reader`, design doc.
+- **Security**: target URL validated before any provider call; provider endpoint fixed in code; keys header-only and optional (no `Authorization` without a key); self-hosted Firecrawl base URL from local config only. **Review found a real SSRF gap**: the loopback exception applied to every fetch and redirect hop in the bundle; fixed so only the reader call's first hop may use it, with a regression test.
+- **Verification**: mutation check (3 broken behaviours, all caught); live Jina fetch of a GovInfo page via `agora fetch-url` on a GBK console; `ruff` clean, `560 passed, 20 skipped`, `93.69%` coverage; real ledger untouched.

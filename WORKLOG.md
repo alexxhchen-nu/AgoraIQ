@@ -773,3 +773,10 @@
 - **Contracts**: TinyFish `POST api.fetch.tinyfish.ai` with `X-API-Key` (required); Keenable `/v1/fetch` with `X-API-Key` or keyless `/v1/fetch/public` with `X-Keenable-Title: AgoraIQ`. Per-URL errors returned with a 200 are surfaced; truncated Keenable pages are rejected.
 - **Live check** (regulations.gov Angular page): local HTTP 403; Firecrawl cloud keyless 1.1M chars; Jina keyless 3.7K chars of rendered page; TinyFish `empty_content`; Keenable truncated at 50,000 chars. README corrected: Firecrawl cloud works without a key.
 - **Verification**: browser EN/ZH check of the reader select and note; semantic review APPROVED with two low findings, both fixed test-first; `ruff` clean, `node --check` 0 errors, `577 passed, 20 skipped`, `93.74%` coverage.
+## 2026-12-05 — CI repaired, ledger cleaned, GBK fix, demo on GitHub Pages
+- **Status**: `COMPLETED`
+- **CI**: had failed on every push since `7c5c344`. Root cause: `.sandbox-head-actions` had `flex-shrink: 0` and no wrap, and the icon sprite made it 520px wide, overflowing a 390px phone (`test_playwright_workbench_mobile_no_overflow_long_tokens`). The test is skipped without Playwright, so local runs missed it. Fix `6920498`; Playwright installed locally.
+- **Ledger**: deleted 19 runs whose output was a pytest temp dir (95 steps) after a SQLite backup; 3 Workbench runs and 5 experiments remain.
+- **GBK**: `cli._tolerate_narrow_console_encoding` sets `errors=replace` on non-UTF-8 stdout/stderr (`70e265a`); regression test runs the CLI with `PYTHONIOENCODING=gbk`.
+- **Pages**: `demo/corpus/ai-hearings.jsonl` (3 GovInfo AI hearings, 233 role-only turns) plus `NOTICE.md` (17 U.S.C. 105; no copyright or permission notices found in included turns); `.github/workflows/pages.yml` builds `agora demo-site` on GitHub without secrets (`dc80b3e`). Page subtitle now says "official public record".
+- **Verification**: `595 passed, 7 skipped`, `93.70%` coverage (Playwright tests included); `ruff` clean; browser check of the built page.

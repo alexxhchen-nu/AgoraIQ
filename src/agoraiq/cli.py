@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -282,6 +283,27 @@ def _parse_csv_tokens(raw: str) -> list[str]:
     return [tok.strip() for tok in raw.split(",") if tok.strip()]
 
 
+def _tolerate_narrow_console_encoding() -> None:
+    """Never crash on output a non-UTF-8 stream cannot encode.
+
+    On Chinese-locale Windows, piped or redirected output is GBK, which has
+    no emoji; Rich then raised UnicodeEncodeError. Keep the stream's
+    encoding (so Chinese still reads correctly) and replace only the
+    characters it cannot represent.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", None) or "").lower()
+        if encoding.replace("-", "").startswith("utf"):
+            continue
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="replace")
+        except (OSError, ValueError):  # pragma: no cover - exotic streams
+            continue
+
+
 def _version_callback(value: bool) -> None:
     """Print the installed AgoraIQ version and exit."""
     if value:
@@ -305,6 +327,7 @@ def main_callback(
 ) -> None:
     """Show welcome banner when `agora` is invoked with no subcommand."""
     _ = version
+    _tolerate_narrow_console_encoding()
     if ctx.invoked_subcommand is None:
         ui = TerminalUI()
         ui.show_welcome()

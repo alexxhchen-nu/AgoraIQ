@@ -752,3 +752,11 @@
 - **Probe**: `CHRG-118hhrg53782` full text = 152,489 characters, 176 speaker turns, 12+ speakers.
 - **Also**: demo home page describes the built-in corpus as a curated example (`9160930`).
 - **Verification**: `ruff` clean, `525 passed, 20 skipped`, `93.63%` coverage, real ledger untouched.
+
+## 2026-12-05 — Real congressional hearings as a demo corpus
+- **Status**: `COMPLETED`
+- **Method**: `/tdd` at 6 owner-agreed seams on a verbatim excerpt of CHRG-118hhrg53782 (`tests/fixtures/`), then `/code-review` (Standards + Spec) and fixes.
+- **Deliverables**: `agoraiq.hearings` (split speaker turns until adjournment, drop procedural turns < 40 words, roles chair / committee member / witness from three real witness-list formats with one-letter typo tolerance), `sources.search_hearings` and `sources.default_fetcher`, `agora hearings`, `agora demo-site --corpus`, public-record copy; names inside quotes stay verbatim (owner option A; option B in ticket 09).
+- **Live**: 3 AI hearings -> 233 substantive turns (135 witness, 84 member, 14 chair); coders agree 83.9% (kappa 0.52), so the agreement note no longer claims 100%.
+- **Review fixes**: a recess note no longer ends the transcript; one failed download is skipped, not fatal; shared fetcher helper.
+- **Verification**: browser EN/ZH x desktop/mobile (0 errors, 0 network requests, no overflow); `ruff` clean, `node --check` 0 errors, `541 passed, 20 skipped`, `93.64%` coverage; real ledger untouched.

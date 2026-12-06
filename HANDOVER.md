@@ -1,6 +1,6 @@
 # AgoraIQ — Project Handoff Document (`v0.6.1`)
 
-- **Last Updated**: `2026-12-05T15:07:24-06:00`
+- **Last Updated**: `2026-12-05T18:31:43-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
 - **Branch / HEAD**: `main` (synced with `origin/main`; `v0.6.1` tagged)
 - **Latest Release**: [`v0.6.1`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.1)
@@ -23,7 +23,7 @@
   1. ~~Tag & publish `v0.6.1`~~ (done).
   2. **Test hygiene**: ~~fixed~~ (root `tests/conftest.py` isolates the ledger). Earlier test-created runs (e.g. `58bea6e77b0c`, `08e42ab90bde`, `53123e3c787c`) remain in `~/.agoraiq/provenance.db`; owner decides whether to remove them.
   3. ~~`styles.css` split~~ (done, `3a9eee3`).
-  4. **Zero-install demo (in progress)**: v1 page built and tested locally (`agora demo-site --out <dir>`); home page now calls the built-in corpus a curated example (`9160930`). GovInfo bundle fixed: topic search via `POST /search`, POST never follows redirects (`f98b616`, `41ae2f6`). Hearing text probe: one AI hearing gives ~152k characters and 176 speaker turns, so a real public corpus is feasible. Next: download 3-5 AI hearings, split turns, map speakers to roles (chair / member / witness), feed the demo. Personal GovInfo key lives in `~/.agoraiq/secrets.local.json` (outside the repo). Tickets in `.scratch/zero-install-demo/` (06, 08). Design: `docs/designs/2026-12-03-zero-install-what-if-demo.md`.
+  4. **Zero-install demo (in progress)**: v1 page works on the curated example and on real congressional hearings. `agora hearings --query "artificial intelligence" --count 3 --out <dir>` writes a role-only `hearings.jsonl` (GovInfo; key in `~/.agoraiq/secrets.local.json`, outside the repo); `agora demo-site --corpus <dir>/hearings.jsonl --out <site>` builds the page with public-record wording. Live: 3 AI hearings -> 233 turns. Next: licence check per hearing, then GitHub Pages deploy (owner approval). Open tickets in `.scratch/zero-install-demo/` (05, 07, 09, 10).
   5. **Matt Pocock skills** installed and configured: local `.scratch/` tracker (gitignored), see `AGENTS.md` ## Agent skills. Open tickets: `.scratch/windows-console-utf8/` (`agora demo` crashes on GBK consoles unless `PYTHONUTF8=1`), `zero-install-demo/07` (all strategies share one description).
 - **Key Guardrails & Local Workflow**:
   - Live local server command: `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766` (serves `/static/*` with `Cache-Control: no-store`).

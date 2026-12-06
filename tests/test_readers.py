@@ -34,7 +34,6 @@ def _no_reader_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "FIRECRAWL_API_KEY",
         "JINA_API_KEY",
         "TINYFISH_API_KEY",
-        "KEENABLE_API_KEY",
         "FIRECRAWL_BASE_URL",
     ):
         monkeypatch.delenv(name, raising=False)
@@ -294,71 +293,31 @@ def test_tinyfish_result_without_text_is_a_clear_error(
 
 
 def test_provider_error_text_is_bounded(tmp_path: Path) -> None:
-    long_error = {"url": TARGET, "error": {"message": "x" * 5000}}
-    web = FakeWeb({"results": [long_error]})
-    result = _fetch(tmp_path, _bundle("keenable"), web)
+    save_local_secret(
+        "TINYFISH_API_KEY", "tf-1", config_root=tmp_path / "cfg"
+    )
+    long_error = {"url": TARGET, "error": "x" * 5000}
+    web = FakeWeb({"results": [], "errors": [long_error]})
+    result = _fetch(tmp_path, _bundle("tinyfish"), web)
     assert len(result.errors[0]) < 400
 
 
-# --- Seam 3c: Keenable ---------------------------------------------------
-
-KEENABLE_REPLY = {"results": [{"url": TARGET, "content": "Minutes text."}]}
+# --- Keenable was removed (2026-12-05) -----------------------------------
 
 
-def test_keenable_without_a_key_uses_the_public_endpoint(
-    tmp_path: Path,
-) -> None:
-    web = FakeWeb(KEENABLE_REPLY)
-    result = _fetch(tmp_path, _bundle("keenable"), web)
-    assert result.errors == []
-    (call,) = web.calls
-    assert call["url"] == "https://api.keenable.ai/v1/fetch/public"
-    assert call["body"] == {"urls": [TARGET]}
-    assert call["headers"]["X-Keenable-Title"] == "AgoraIQ"
-    assert "X-API-Key" not in call["headers"]
-    assert _saved_text(result) == "Minutes text."
-    assert result.files[0].reader_host == "api.keenable.ai"
-
-
-def test_keenable_with_a_key_uses_the_keyed_endpoint(tmp_path: Path) -> None:
-    save_local_secret(
-        "KEENABLE_API_KEY", "kn-2", config_root=tmp_path / "cfg"
-    )
-    web = FakeWeb(KEENABLE_REPLY)
-    _fetch(tmp_path, _bundle("keenable"), web)
-    (call,) = web.calls
-    assert call["url"] == "https://api.keenable.ai/v1/fetch"
-    assert call["headers"]["X-API-Key"] == "kn-2"
-
-
-@pytest.mark.parametrize(
-    ("entry", "message"),
-    [
-        (
-            {
-                "url": TARGET,
-                "error": {"code": "page_not_found", "message": "Not there."},
-            },
-            "Not there.",
-        ),
-        # A cut-off transcript must not pass as the whole page.
-        ({"url": TARGET, "content": "Part...", "truncated": True}, "cut off"),
-    ],
-)
-def test_keenable_page_errors_and_truncation_are_reported(
-    tmp_path: Path, entry: dict[str, Any], message: str
-) -> None:
-    web = FakeWeb({"results": [entry]})
-    result = _fetch(tmp_path, _bundle("keenable"), web)
-    assert result.files == []
-    assert message in result.errors[0]
+def test_keenable_is_no_longer_a_reader() -> None:
+    # Its public reply matched Jina's byte for byte: a second third party
+    # for no extra capability.
+    with pytest.raises(ValidationError):
+        SourceItem(type=SourceType.DIRECT_URL, label="x", url=TARGET,
+                   reader="keenable")
 
 
 # --- Seam 4: nothing internal reaches a provider -------------------------
 
 
 @pytest.mark.parametrize(
-    "reader", ["firecrawl", "jina", "tinyfish", "keenable"]
+    "reader", ["firecrawl", "jina", "tinyfish"]
 )
 def test_an_internal_target_is_never_sent_to_a_provider(
     tmp_path: Path, reader: str

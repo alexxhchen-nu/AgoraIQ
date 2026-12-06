@@ -1170,7 +1170,7 @@ def fetch_url_cmd(
             "--reader",
             help=(
                 "local (default, stays on this machine), firecrawl, "
-                "jina, tinyfish, keenable."
+                "jina, tinyfish."
             ),
         ),
     ] = "local",

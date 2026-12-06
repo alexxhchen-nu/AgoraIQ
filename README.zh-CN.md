@@ -121,7 +121,6 @@ agora fetch-url https://example.org/hearing --reader jina --workspace .
 | `firecrawl` | `FIRECRAWL_API_KEY` | 可用，限额更紧；自托管不需要 |
 | `jina` | `JINA_API_KEY` | 可用，限速更低 |
 | `tinyfish` | `TINYFISH_API_KEY` | 在任何网络请求之前直接拒绝 |
-| `keenable` | `KEENABLE_API_KEY` | 使用 Keenable 公共端点 |
 
 - 非本地读取器会收到页面网址，并由你承担遵守其使用条款的责任。只会发送公开页面：内网或私有地址在联系任何服务商之前就会被拒绝。
 - Key 保存在 `~/.agoraiq/secrets.local.json`（工作台：**保存本地 Key**）或环境变量中，只通过请求头发送。

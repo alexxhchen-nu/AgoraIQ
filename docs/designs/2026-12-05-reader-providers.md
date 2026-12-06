@@ -62,8 +62,8 @@ the "LOCAL AIR-GAPPED" promise.
 
 ## As built
 
-- `SourceItem.reader` (`local` | `firecrawl` | `jina` | `tinyfish` |
-  `keenable`), rejected on
+- `SourceItem.reader` (`local` | `firecrawl` | `jina` | `tinyfish`),
+  rejected on
   non-`direct_url` sources; `FetchedFileRecord.reader` / `reader_host`.
 - CLI: `agora fetch-url <url> --reader <name> --workspace <dir>`
   prints a third-party notice before fetching when the reader is not local.
@@ -80,7 +80,8 @@ the "LOCAL AIR-GAPPED" promise.
   `{"urls": [url], "format": "markdown"}`, `X-API-Key`. A key is required,
   so a missing `TINYFISH_API_KEY` fails before any network call. Per-URL
   failures arrive in `errors[]` with a 200 and are surfaced.
-- **Keenable** (2026-12-05): `POST https://api.keenable.ai/v1/fetch` with
+- **Keenable (removed 2026-12-05 by owner decision**, after the Colab
+  run below showed its public reply matched Jina's byte for byte): `POST https://api.keenable.ai/v1/fetch` with
   `X-API-Key`, or keyless `POST /v1/fetch/public` with
   `X-Keenable-Title: AgoraIQ`; body `{"urls": [url]}`. A per-page `error`
   is surfaced. A page marked `truncated` (default cap 50,000 characters) is

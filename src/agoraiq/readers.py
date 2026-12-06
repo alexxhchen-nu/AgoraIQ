@@ -19,10 +19,9 @@ Verified 2026-12-05:
 - TinyFish Fetch: POST https://api.fetch.tinyfish.ai
   {"urls": [url], "format": "markdown"}; X-API-Key is required;
   content at results[0].text, per-URL failures in errors[] with a 200.
-- Keenable: POST https://api.keenable.ai/v1/fetch with X-API-Key, or
-  keyless POST /v1/fetch/public with X-Keenable-Title; body
-  {"urls": [url]}; results[0] holds content, or error.message with a
-  200. Content is capped (default 50,000 chars) and flagged truncated.
+
+Keenable was removed on 2026-12-05: its public reply matched Jina's
+byte for byte.
 """
 
 from __future__ import annotations
@@ -35,15 +34,12 @@ from typing import Any
 FIRECRAWL_CLOUD_BASE = "https://api.firecrawl.dev"
 JINA_READER_URL = "https://r.jina.ai/"
 TINYFISH_FETCH_URL = "https://api.fetch.tinyfish.ai"
-KEENABLE_FETCH_URL = "https://api.keenable.ai/v1/fetch"
-KEENABLE_APP_TITLE = "AgoraIQ"
 
 # Local secret / environment names, resolved by agoraiq.sources.
 KEY_NAMES = {
     "firecrawl": "FIRECRAWL_API_KEY",
     "jina": "JINA_API_KEY",
     "tinyfish": "TINYFISH_API_KEY",
-    "keenable": "KEENABLE_API_KEY",
 }
 FIRECRAWL_BASE_URL_NAME = "FIRECRAWL_BASE_URL"
 # Readers that accept a self-hosted base URL from local config.
@@ -108,7 +104,7 @@ def _reason(value: Any) -> str:
 
 
 def _first_result(reply: bytes, provider: str) -> dict[str, Any]:
-    """The single page entry of a batch reply (TinyFish, Keenable)."""
+    """The single page entry of a batch reply (TinyFish)."""
     data: Any = json.loads(reply.decode("utf-8"))
     results = data.get("results") if isinstance(data, dict) else None
     if isinstance(results, list) and results:
@@ -135,23 +131,6 @@ def _parse_tinyfish(reply: bytes) -> str:
     return _page_text(page.get("text"), "TinyFish")
 
 
-def _parse_keenable(reply: bytes) -> str:
-    page = _first_result(reply, "Keenable")
-    error = page.get("error")
-    if error:
-        reason = error.get("message") if isinstance(error, dict) else error
-        raise ValueError(
-            f"Keenable could not read the page: {_reason(reason)}"
-        )
-    if page.get("truncated"):
-        # A partial transcript must not be stored as if it were whole.
-        raise ValueError(
-            "Keenable cut off the page at its size limit; use another "
-            "reader for this page."
-        )
-    return _page_text(page.get("content"), "Keenable")
-
-
 def tinyfish_request(target_url: str, api_key: str | None) -> ReaderRequest:
     if not api_key:
         raise ValueError(
@@ -168,27 +147,12 @@ def tinyfish_request(target_url: str, api_key: str | None) -> ReaderRequest:
     )
 
 
-def keenable_request(target_url: str, api_key: str | None) -> ReaderRequest:
-    if api_key:
-        url, auth = KEENABLE_FETCH_URL, {"X-API-Key": api_key}
-    else:
-        url = f"{KEENABLE_FETCH_URL}/public"
-        auth = {"X-Keenable-Title": KEENABLE_APP_TITLE}
-    return ReaderRequest(
-        url=url,
-        headers={"Content-Type": "application/json", **auth},
-        body=json.dumps({"urls": [target_url]}).encode("utf-8"),
-        parse=_parse_keenable,
-    )
-
-
 _BUILDERS: dict[
     str, Callable[[str, str | None, str | None], ReaderRequest]
 ] = {
     "firecrawl": firecrawl_request,
     "jina": lambda target, key, _base: jina_request(target, key),
     "tinyfish": lambda target, key, _base: tinyfish_request(target, key),
-    "keenable": lambda target, key, _base: keenable_request(target, key),
 }
 
 

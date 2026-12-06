@@ -124,7 +124,6 @@ agora fetch-url https://example.org/hearing --reader jina --workspace .
 | `firecrawl` | `FIRECRAWL_API_KEY` | Works with tighter limits; not needed self-hosted |
 | `jina` | `JINA_API_KEY` | Works, with lower rate limits |
 | `tinyfish` | `TINYFISH_API_KEY` | Refused before any network call |
-| `keenable` | `KEENABLE_API_KEY` | Uses Keenable's public endpoint |
 
 - A non-local reader receives the page URL, and its terms of use apply to
   you. Only public pages are sent: internal or private addresses are

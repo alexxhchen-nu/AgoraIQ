@@ -72,9 +72,7 @@ class SourceItem(BaseModel):
     max_items: int = Field(default=3, ge=1, le=MAX_FILES_PER_FETCH)
     # "local" keeps everything on this machine; a provider sends the URL
     # (and receives the page) through that third-party service.
-    reader: Literal["local", "firecrawl", "jina", "tinyfish", "keenable"] = (
-        "local"
-    )
+    reader: Literal["local", "firecrawl", "jina", "tinyfish"] = "local"
 
     @model_validator(mode="after")
     def _reader_needs_direct_url(self) -> SourceItem:

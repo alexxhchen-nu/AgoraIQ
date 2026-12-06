@@ -17,7 +17,7 @@ from agoraiq import readers
 from agoraiq.web.sources_routes import register_source_routes
 
 STATIC = Path(__file__).resolve().parents[1] / "src/agoraiq/web/static"
-READERS = ["local", "firecrawl", "jina", "tinyfish", "keenable"]
+READERS = ["local", "firecrawl", "jina", "tinyfish"]
 
 
 def _html() -> str:
@@ -65,6 +65,7 @@ def test_every_reader_key_name_is_suggested_in_the_key_form() -> None:
     names = set(re.findall(r'<option value="([A-Z_]+)"', datalist.group(1)))
     expected = {*readers.KEY_NAMES.values(), *readers.BASE_URL_NAMES.values()}
     assert expected <= names
+    assert "KEENABLE_API_KEY" not in names
 
 
 def test_reader_strings_exist_in_both_languages() -> None:

@@ -2562,6 +2562,9 @@
     opt_custom_json: "Custom JSON endpoint",
     lbl_api_key_env: "API Key Env (optional)",
     lbl_source_target: "Public URL or Search Query",
+    lbl_reader: "Page Reader",
+    opt_reader_local: "Local (stays on this machine)",
+    reader_note_third_party: "This reader is a third-party service. It receives the page URL and its terms of use apply. Choose Local to keep everything on this machine.",
     btn_save_bundle: "Save Custom Bundle",
     lbl_secret_env: "Local API Key Name",
     lbl_secret_val: "API Key Value (local only)",
@@ -2834,6 +2837,9 @@
     opt_custom_json: "\u81ea\u5b9a\u4e49 JSON \u63a5\u53e3",
     lbl_api_key_env: "API Key \u73af\u5883\u53d8\u91cf\u540d\uff08\u53ef\u9009\uff09",
     lbl_source_target: "\u516c\u5f00\u7f51\u5740\u6216\u68c0\u7d22\u5173\u952e\u8bcd",
+    lbl_reader: "\u7f51\u9875\u8bfb\u53d6\u65b9\u5f0f",
+    opt_reader_local: "\u672c\u5730\uff08\u4e0d\u79bb\u5f00\u672c\u673a\uff09",
+    reader_note_third_party: "\u8be5\u8bfb\u53d6\u65b9\u5f0f\u662f\u7b2c\u4e09\u65b9\u670d\u52a1\uff0c\u4f1a\u6536\u5230\u9875\u9762\u7f51\u5740\uff0c\u5e76\u9002\u7528\u5176\u4f7f\u7528\u6761\u6b3e\u3002\u9009\u62e9\u201c\u672c\u5730\u201d\u53ef\u8ba9\u4e00\u5207\u7559\u5728\u672c\u673a\u3002",
     btn_save_bundle: "\u4fdd\u5b58\u81ea\u5b9a\u4e49\u6a21\u677f",
     lbl_secret_env: "\u672c\u5730 API Key \u540d\u79f0",
     lbl_secret_val: "API Key \u503c\uff08\u4ec5\u5b58\u672c\u673a\uff09",
@@ -3160,12 +3166,16 @@
         var typeVal = document.getElementById("bundle-source-type").value;
         var targetVal = (targetEl.value || "").trim();
         var envVal = (document.getElementById("bundle-api-env").value || "").trim();
+        var readerVal = document.getElementById("bundle-reader").value;
         var src = {
           type: typeVal,
           label: nameVal || idVal || "Custom Source",
           api_key_env: envVal || null
         };
-        if (typeVal === "direct_url" || typeVal === "custom_json") {
+        if (typeVal === "direct_url") {
+          src.url = targetVal;
+          src.reader = readerVal;
+        } else if (typeVal === "custom_json") {
           src.url = targetVal;
         } else {
           src.query = targetVal;
@@ -3194,6 +3204,24 @@
           if (inlineSt) inlineSt.textContent = errMsg;
         }
       });
+    }
+
+    // Readers apply to Direct URLs only; the note shows before a
+    // third-party reader is saved.
+    var readerSel = document.getElementById("bundle-reader");
+    var typeSel = document.getElementById("bundle-source-type");
+    var syncReader = function () {
+      if (!readerSel || !typeSel) return;
+      var isUrl = typeSel.value === "direct_url";
+      readerSel.disabled = !isUrl;
+      if (!isUrl) readerSel.value = "local";
+      var note = document.getElementById("bundle-reader-note");
+      if (note) note.hidden = readerSel.value === "local";
+    };
+    if (readerSel && typeSel) {
+      readerSel.addEventListener("change", syncReader);
+      typeSel.addEventListener("change", syncReader);
+      syncReader();
     }
 
     var saveSecretBtn = document.getElementById("save-secret-btn");

@@ -122,11 +122,22 @@
                   <span data-i18n="lbl_api_key_env">API Key Env (optional)</span>
                   <input id="bundle-api-env" type="text" placeholder="GOVINFO_API_KEY" />
                 </label>
+                <label class="field">
+                  <span data-i18n="lbl_reader">Page Reader</span>
+                  <select id="bundle-reader">
+                    <option value="local" data-i18n="opt_reader_local">Local (stays on this machine)</option>
+                    <option value="firecrawl">Firecrawl</option>
+                    <option value="jina">Jina Reader</option>
+                    <option value="tinyfish">TinyFish</option>
+                    <option value="keenable">Keenable</option>
+                  </select>
+                </label>
                 <label class="field field-wide">
                   <span data-i18n="lbl_source_target">Public URL or Search Query</span>
                   <input id="bundle-source-target" type="text" placeholder="example.org/hearing.pdf or search query" />
                 </label>
               </div>
+              <p class="status-line" id="bundle-reader-note" hidden aria-live="polite" data-i18n="reader_note_third_party">This reader is a third-party service. It receives the page URL and its terms of use apply. Choose Local to keep everything on this machine.</p>
               <div class="actions-row">
                 <button type="button" class="primary-btn" id="save-bundle-btn"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg><span data-i18n="btn_save_bundle">Save Custom Bundle</span></button>
                 <span class="status-line" id="custom-bundle-status"></span>
@@ -137,7 +148,15 @@
               <div class="form-grid">
                 <label class="field">
                   <span data-i18n="lbl_secret_env">Local API Key Name</span>
-                  <input id="secret-env-name" type="text" value="GOVINFO_API_KEY" />
+                  <input id="secret-env-name" type="text" value="GOVINFO_API_KEY" list="secret-env-names" autocomplete="off" />
+                  <datalist id="secret-env-names">
+                    <option value="GOVINFO_API_KEY"></option>
+                    <option value="FIRECRAWL_API_KEY"></option>
+                    <option value="FIRECRAWL_BASE_URL"></option>
+                    <option value="JINA_API_KEY"></option>
+                    <option value="TINYFISH_API_KEY"></option>
+                    <option value="KEENABLE_API_KEY"></option>
+                  </datalist>
                 </label>
                 <label class="field">
                   <span data-i18n="lbl_secret_val">API Key Value (local only)</span>

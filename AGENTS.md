@@ -30,7 +30,7 @@ Before finishing any meaningful work session or cutting a release, **always**:
   - Never mutate or overwrite raw primary fieldwork files in place.
   - Never introduce external CDN URLs or `innerHTML` into `report_html.py` or `src/agoraiq/web/static/`.
   - Never commit API keys, OAuth tokens, credentials, or personal data.
-  - Show diffs or commands before pushing to `origin`, tagging, or publishing GitHub Releases.
+  - Standing approval (owner, 2026-12-05): push to `origin/main`, deploy GitHub Pages, run Colab jobs and update CI without asking first; report what was done afterwards. Still ask before force-pushes, history rewrites, deleting data, tags/releases, or anything that spends money.
 
 ## 4. Skill stack order (under poteto)
 

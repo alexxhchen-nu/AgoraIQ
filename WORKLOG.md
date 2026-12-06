@@ -789,3 +789,8 @@
 - **Run 1** (`0d46126`): Job A stopped at collection: `tests` resolved to `/usr/local/lib/python3.13/dist-packages/tests/` on Colab, beating our namespace package. Fix `16b7b3e`: `tests/__init__.py` plus `tests/test_tests_package.py`; Setup now checks out `origin/<REF>`; Job C prints the error line.
 - **Run 2** (`16b7b3e`): Job A `601 passed, 7 skipped` in 2m44s, exit 0 (coverage gate met); Job B skipped (no key); Job C: local 403, Firecrawl 1.1M chars, Jina 3.7K, TinyFish needs a key, Keenable byte-identical to Jina (likely Jina upstream; noted in the design doc).
 - **Note**: `files.download` did not land in the agent-driven browser's Downloads; results stay under `/content/agoraiq_out` for the session.
+## 2026-12-06 — Keenable removed, CI actions upgraded, standing approval
+- **Status**: `COMPLETED`
+- **Keenable**: removed from readers, `SourceItem.reader`, CLI, Workbench select and key list, README EN/ZH and the Colab notebook (owner decision after its reply matched Jina's byte for byte). A test now rejects `reader="keenable"`.
+- **CI**: `actions/checkout@v7`, `actions/setup-python@v7` (Node 20 deprecation).
+- **Process**: owner gave standing approval for pushes to `main`, Pages deploys, Colab runs and CI changes (`AGENTS.md` §3); force-pushes, history rewrites, data deletion, releases and paid actions still need a yes. `/studies/` is gitignored (local bundle snapshots).

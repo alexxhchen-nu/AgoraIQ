@@ -34,3 +34,6 @@ graphify-out/
 
 # Local issue tracker (Matt Pocock skills); private, never pushed
 .scratch/
+
+# Workbench source-bundle snapshots (local research data)
+/studies/

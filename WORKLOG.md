@@ -794,3 +794,8 @@
 - **Keenable**: removed from readers, `SourceItem.reader`, CLI, Workbench select and key list, README EN/ZH and the Colab notebook (owner decision after its reply matched Jina's byte for byte). A test now rejects `reader="keenable"`.
 - **CI**: `actions/checkout@v7`, `actions/setup-python@v7` (Node 20 deprecation).
 - **Process**: owner gave standing approval for pushes to `main`, Pages deploys, Colab runs and CI changes (`AGENTS.md` §3); force-pushes, history rewrites, data deletion, releases and paid actions still need a yes. `/studies/` is gitignored (local bundle snapshots).
+## 2026-12-06 — Credential leak in a test diff, fixed; Colab Job B works
+- **Status**: `COMPLETED`
+- **Incident**: with `GOVINFO_API_KEY` in Colab Secrets, Job A exported it and two GovInfo tests read the real key, failed, and pytest printed its first 12 and last 13 characters in Colab output. Not pushed anywhere; the local copy of that output was deleted. Owner advised to rotate the key.
+- **Fix** (`514f956`): `tests/conftest.py` autouse `isolate_credentials` removes `*_API_KEY`, `*_TOKEN` and `FIRECRAWL_BASE_URL` for every test; `tests/test_credential_isolation.py` runs the GovInfo tests under a shell key; notebook Job A strips Colab keys from the pytest environment.
+- **Colab re-run** (`514f956`): A `599 passed, 7 skipped`, exit 0; B hearings fetched and demo built; C local 403, Firecrawl ok, Jina ok, TinyFish needs a key.

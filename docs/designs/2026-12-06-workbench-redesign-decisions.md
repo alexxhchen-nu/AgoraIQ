@@ -106,3 +106,11 @@ The owner chose S2 and asked for more contrast, easier reading and adjusted type
 - **Type**: body 16 px at weight 500, card text 15 px, smallest text 13 px (was 12 to 13.5 at lower weight), looser heading tracking (-0.02em instead of -0.035em), strict Chinese line breaking, hearing IDs and "read-only" kept on one line.
 - **Copy review (`/oil-tone`)**: removed an invented time estimate ("About 10 minutes"); the hero now says "37 passages left", a real number. The chip says "Up next" instead of repeating "37 to decide". Hero text says which two readers disagree ("The two coders ...") instead of an unexplained "They". The source line says what the IDs are (three congressional hearings from GovInfo). Twin World is explained in plain words. Chinese: "步已完成" became "已完成", the awkward "仅按角色署名" became "发言人只显示角色", and the Twin World line was rewritten to read naturally. Step names stay consistent with the glossary (资料来源, 编码, 裁定, 平行世界, 报告).
 - **Open**: the status line "Fetching hearings 62%" and "37 passages left" are mock values; real values must come from the job and the data.
+
+## Text-on-fill rule (2026-12-07, supersedes the blue note above)
+
+The owner found dark text hard to read on darker colours. A 7:1 ratio on a mid-tone saturated blue passed the maths but read poorly, so the earlier lightened blue (#7899ff with near-black text) is withdrawn.
+
+- **Rule**: a fill darker than mid-tone carries light text; dark text goes only on light fills. Fills in the mid-tone band (roughly HCT tone 45 to 65) do not carry text at all. This is Material's own pairing (strong fills with on-colour text, containers with dark text) and is what the role generator should enforce.
+- **Applied in S2**: the "up next" card is a deep blue #024bce with white text (7.2:1); the primary button on the hero is the light pink #FFE5EC with deep-violet text (14.4:1); the light-blue progress ring #adbfff carries no text (9.9:1 against the hero, graphic only). Done cards stay light pink with dark text; the hero stays deep violet with white text.
+- **Check to add to the build**: for every role pair, fail the build when dark text sits on a fill with tone below 50, or light text on a fill above 60, in addition to the contrast ratio.

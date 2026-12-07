@@ -58,7 +58,7 @@ def test_pages_workflow_builds_from_the_committed_corpus() -> None:
     wf = WORKFLOW.read_text(encoding="utf-8")
     assert "demo/corpus/ai-hearings.jsonl" in wf
     assert "actions/deploy-pages" in wf
-    # The optional React build is previewed next to the default page.
-    assert "--ui react" in wf and "_site/react" in wf
+    # The React spike is not published until the redesign is approved.
+    assert "--ui react" not in wf
     # No secrets are needed: the build never calls GovInfo.
     assert "secrets." not in wf

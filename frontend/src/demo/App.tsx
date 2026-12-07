@@ -1,6 +1,8 @@
 // React port of src/agoraiq/demo_assets/demo.js: same data, same copy, same
 // text on the page. Rendering goes through React (no HTML strings).
+import { Button, Glass, SegmentedControl } from "glisse";
 import { useEffect, useMemo, useState } from "react";
+import { Field } from "./Field";
 import type { DemoData, Lang, Quote, Role, Run } from "./types";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
@@ -137,33 +139,45 @@ export function App({ data }: { data: DemoData }) {
 
   return (
     <>
-      <header className="bar">
-        <span className="brand">AgoraIQ</span>
-        <button
-          type="button"
-          className="lang"
-          onClick={() => setLang(lang === "zh" ? "en" : "zh")}
-        >
-          {t("ui.lang_switch")}
-        </button>
-      </header>
-
       <section className="hero">
-        <h1>{t("ui.hero_title")}</h1>
-        <p className="lead">{t("ui.hero_body")}</p>
-        <div className="card">
-          <h2>{t(`ui.study_title${suffix}`)}</h2>
-          <p className="meta">
-            {t(`ui.study_meta${suffix}`, {
-              count: payload.dataset.document_count,
-            })}
-          </p>
-          <a className="cta" href="#said">
-            {t("ui.explore")}
-          </a>
-        </div>
-        <p className="note">{t(`ui.trust_note${suffix}`)}</p>
+        <Field count={payload.dataset.document_count} />
+        <Glass variant="regular" className="topbar">
+          <span className="brand">AgoraIQ</span>
+          <SegmentedControl
+            size="sm"
+            aria-label="Language / 语言"
+            items={[
+              { value: "en", label: "EN" },
+              { value: "zh", label: "中文" },
+            ]}
+            value={lang}
+            onValueChange={(v) => setLang(v === "zh" ? "zh" : "en")}
+          />
+        </Glass>
+        <Glass variant="regular" className="hero-card">
+          <h1>{t("ui.hero_title")}</h1>
+          <p className="lead">{t("ui.hero_body")}</p>
+          <div className="study">
+            <h2>{t(`ui.study_title${suffix}`)}</h2>
+            <p className="meta">
+              {t(`ui.study_meta${suffix}`, {
+                count: payload.dataset.document_count,
+              })}
+            </p>
+            <Button
+              variant="filled"
+              onClick={() =>
+                document
+                  .getElementById("said")
+                  ?.scrollIntoView({ behavior: "smooth" })
+              }
+            >
+              {t("ui.explore")}
+            </Button>
+          </div>
+        </Glass>
       </section>
+      <p className="note trust">{t(`ui.trust_note${suffix}`)}</p>
 
       <section className="said" id="said">
         <h2>{t("ui.said_title")}</h2>

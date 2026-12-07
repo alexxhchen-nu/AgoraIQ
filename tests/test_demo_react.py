@@ -69,7 +69,10 @@ def test_cli_demo_site_can_build_the_react_page(tmp_path: Path) -> None:
 
 
 def _page_text(page: Any) -> str:
-    return page.locator("#app").inner_text()
+    # The content both UIs must agree on; header and buttons are free to
+    # differ (the React UI uses Glisse controls there).
+    parts = ["h1", ".hero .lead", "#said", ".whatif"]
+    return "\n".join(page.locator(s).first.inner_text() for s in parts)
 
 
 @pytest.mark.parametrize("locale", ["en-US", "zh-CN"])
@@ -100,7 +103,8 @@ def test_react_page_shows_the_same_text_as_the_vanilla_page(
                 page.locator(".said .choice").nth(1).click()
                 page.locator(".whatif .choice").last.click()
                 texts.append(_page_text(page))
-                page.locator(".lang").click()
+                switch = "中文" if locale.startswith("en") else "EN"
+                page.get_by_text(switch, exact=True).first.click()
                 texts.append(_page_text(page))
                 seen[ui] = texts
                 assert errors == [], (ui, errors)

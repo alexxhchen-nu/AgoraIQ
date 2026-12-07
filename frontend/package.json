@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "glisse": "1.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

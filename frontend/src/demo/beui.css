@@ -1,0 +1,33 @@
+/* Tailwind for the vendored beUI components, without preflight so the
+   demo's own styles stay as they are. beUI's shadcn-style colour names map
+   onto AgoraIQ's tokens (tokens.css, inlined by Python). */
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+/* Explicit sources only: auto-detection follows .gitignore and the working
+   tree, which would make the committed bundle depend on local state. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../vendor/beui";
+@source "./";
+
+@theme inline {
+  --color-card: var(--surface-elev);
+  --color-primary: var(--cf-solid);
+  --color-primary-foreground: var(--bg);
+  --color-foreground: var(--ink);
+  --color-muted-foreground: var(--ink-muted);
+  --color-border: var(--rule);
+  --color-ring: var(--ink);
+  --font-sans: var(--sans);
+}
+
+/* beUI expects Tailwind's preflight, which the demo does not load. Reset
+   only the tab buttons, in the base layer so utilities still win. */
+@layer base {
+  .picker button {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+}

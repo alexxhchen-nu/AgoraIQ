@@ -29,6 +29,10 @@ jobs:
         run: python -m pip install --upgrade pip && python -m pip install -e .
       - name: Build demo page
         run: agora demo-site --corpus demo/corpus/ai-hearings.jsonl --out _site
+      - name: Build React preview (/react/)
+        run: >
+          agora demo-site --ui react
+          --corpus demo/corpus/ai-hearings.jsonl --out _site/react
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

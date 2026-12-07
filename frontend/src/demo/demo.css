@@ -1,0 +1,130 @@
+/* AgoraIQ zero-install demo layout. Colours come from tokens.css. */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 var(--sans);
+}
+#app { max-width: 880px; margin: 0 auto; padding: 0 20px 64px; }
+.bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 0; border-bottom: 1px solid var(--rule);
+}
+.brand { font-family: var(--serif); font-size: 22px; }
+.lang, .choice {
+  font: inherit; color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: var(--radius-sm);
+  padding: 6px 12px; cursor: pointer;
+}
+.lang:focus-visible, .choice:focus-visible, .cta:focus-visible {
+  outline: 2px solid var(--ink); outline-offset: 2px;
+}
+section { padding: 40px 0 8px; border-bottom: 1px solid var(--rule); }
+h1, h2 { font-family: var(--serif); font-weight: 400; line-height: 1.15; }
+h1 { font-size: clamp(32px, 6vw, 48px); margin: 8px 0 12px; }
+h2 { font-size: clamp(24px, 4vw, 32px); margin: 0 0 8px; }
+.lead { color: var(--ink-muted); max-width: 62ch; text-wrap: pretty; }
+.card {
+  margin: 20px 0; padding: 20px; background: var(--surface);
+  border-radius: var(--radius);
+}
+.card h2 { font-size: 24px; }
+.meta { color: var(--ink-muted); margin: 0 0 14px; }
+.cta {
+  display: inline-block; padding: 8px 16px; border-radius: var(--radius-sm);
+  background: var(--cf-solid); color: var(--bg); text-decoration: none;
+}
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.choice[aria-pressed="true"] { background: var(--cf-solid); color: var(--bg); }
+.quotes, .why { display: grid; gap: 12px; margin: 12px 0; }
+.quote {
+  margin: 0; padding: 12px 14px; border-left: 3px solid var(--ink);
+  background: var(--surface); border-radius: 0 var(--radius-sm)
+    var(--radius-sm) 0;
+}
+.quote blockquote { margin: 0 0 6px; font-family: var(--serif); font-size: 19px; }
+.quote figcaption {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px;
+  color: var(--ink-muted);
+}
+.quote .who { color: var(--ink); }
+.detail { max-width: 62ch; }
+.meter {
+  display: grid; grid-template-columns: 10em 1fr; align-items: center;
+  gap: 12px; margin: 8px 0;
+}
+.meter-label { font-size: 14px; color: var(--ink-muted); }
+.track { height: 12px; background: var(--surface); border-radius: 6px; }
+.fill {
+  display: block; height: 100%; background: var(--ink); border-radius: 6px;
+}
+.result { font-size: 19px; font-weight: 600; margin: 18px 0 8px; }
+.note { font-size: 13px; color: var(--ink-muted); max-width: 66ch; }
+@media (max-width: 520px) {
+  #app { padding: 0 14px 48px; }
+  .meter { grid-template-columns: 1fr; gap: 4px; }
+}
+.how { margin: 4px 0 16px; }
+.how summary { cursor: pointer; font-size: 14px; }
+
+/* React demo: Glisse glass over the deliberation field. */
+:root {
+  --lg-foreground: var(--ink);
+  --lg-fill: var(--cf-solid);
+}
+.hero {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: 56px;
+  min-height: 540px;
+  margin-top: 16px;
+  padding: 16px;
+  border-bottom: none;
+}
+.field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 28px;
+}
+.topbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 6px 18px;
+  border-radius: var(--radius-pill);
+}
+.hero-card {
+  position: relative;
+  max-width: 600px;
+  padding: 28px;
+  border-radius: 24px;
+}
+.hero-card h1 { margin-top: 0; text-wrap: pretty; }
+/* Chinese titles break at punctuation, not inside a word. */
+:lang(zh) .hero-card h1 { word-break: keep-all; }
+.hero-card .lead { color: var(--ink); }
+.study {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.trust { margin: 14px 4px 0; }
+@media (max-width: 520px) {
+  /* Leave a strip of the field visible below the card. */
+  .hero { min-height: 0; gap: 28px; padding: 10px 10px 96px; }
+  .hero-card { padding: 20px; }
+}
+
+/* beUI tabs and ticker. */
+.picker { margin: 16px 0 12px; }
+.figure {
+  font-family: var(--serif);
+  font-size: clamp(44px, 8vw, 64px);
+  line-height: 1;
+  margin: 20px 0 0;
+}

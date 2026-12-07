@@ -106,6 +106,12 @@ __all__ = ["_safe_csv_cell", "create_app"]
 _NO_STORE_HEADERS = {"Cache-Control": "no-store"}
 
 
+# Built files of the Study-centred interface (frontend/, `npm run build`).
+_NEXT_ASSETS = {
+    "app.js": "application/javascript; charset=utf-8",
+    "app.css": "text/css; charset=utf-8",
+}
+
 _ALLOWED_FONTS = {
     "instrument-serif-400.woff2",
     "instrument-serif-400-italic.woff2",
@@ -216,6 +222,24 @@ def create_app(
             content=_read_static_asset("index.html"),
             headers=_NO_STORE_HEADERS,
         )
+
+    @app.get("/next", response_class=HTMLResponse)
+    def next_spa() -> HTMLResponse:
+        """The Study-centred interface, served beside the old Workbench."""
+        return HTMLResponse(
+            content=_read_static_asset("next/index.html"),
+            headers=_NO_STORE_HEADERS,
+        )
+
+    @app.get("/static/next/{filename}")
+    def static_next_asset(filename: str) -> Response:
+        media_type = _NEXT_ASSETS.get(filename)
+        if media_type is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Static asset not found: {filename}",
+            )
+        return _static_asset_response(f"next/{filename}", media_type)
 
     @app.get("/static/tokens.css")
     def static_tokens() -> Response:

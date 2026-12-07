@@ -1,0 +1,118 @@
+import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
+import { Icon } from "./Icon";
+import type { Contrast, Key, Lang, Theme } from "./prefs";
+
+export type Section = "studies" | "lab" | "settings";
+
+export const SECTIONS: { id: Section; label: Key; icon: string }[] = [
+  { id: "studies", label: "nav.studies", icon: "folder-open" },
+  { id: "lab", label: "nav.lab", icon: "flask" },
+  { id: "settings", label: "nav.settings", icon: "key-round" },
+];
+
+interface Props {
+  t: (key: Key) => string;
+  section: Section;
+  onSection: (s: Section) => void;
+  offline: boolean;
+  lang: Lang;
+  onLang: (l: Lang) => void;
+  theme: Theme;
+  onTheme: (t: Theme) => void;
+  contrast: Contrast;
+  onContrast: (c: Contrast) => void;
+}
+
+function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; text: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="pref">
+      <span className="pref-label" id={`pref-${label}`}>
+        {label}
+      </span>
+      <div className="seg" role="group" aria-labelledby={`pref-${label}`}>
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+          >
+            {o.text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function TopBar(p: Props) {
+  const { t } = p;
+  return (
+    <header className="top">
+      <span className="brand">{t("app.name")}</span>
+      <Tabs<Section> value={p.section} onValueChange={p.onSection} variant="pill">
+        <TabsList aria-label={t("nav.label")}>
+          {SECTIONS.map((s) => (
+            <TabsTrigger key={s.id} value={s.id} icon={<Icon name={s.icon} size={18} />}>
+              {t(s.label)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      <div className="right">
+        {/* Reserved for background jobs (ticket 05). Empty when idle. */}
+        <div className="jobs" role="status" aria-label={t("jobs.label")} />
+        <span className="it">
+          <Icon name="shield-check" size={18} />
+          {p.offline ? t("model.offline") : t("model.online")}
+        </span>
+        <details className="appearance">
+          <summary aria-label={t("appearance.label")}>
+            <Icon name="languages" size={18} />
+            <span>{p.lang === "zh" ? "中文" : "EN"}</span>
+          </summary>
+          <div className="menu">
+            <Choice<Lang>
+              label={t("lang.label")}
+              value={p.lang}
+              onChange={p.onLang}
+              options={[
+                { value: "en", text: t("lang.en") },
+                { value: "zh", text: t("lang.zh") },
+              ]}
+            />
+            <Choice<Theme>
+              label={t("appearance.theme")}
+              value={p.theme}
+              onChange={p.onTheme}
+              options={[
+                { value: "light", text: t("theme.light") },
+                { value: "dark", text: t("theme.dark") },
+              ]}
+            />
+            <Choice<Contrast>
+              label={t("appearance.contrast")}
+              value={p.contrast}
+              onChange={p.onContrast}
+              options={[
+                { value: "standard", text: t("contrast.standard") },
+                { value: "medium", text: t("contrast.medium") },
+                { value: "high", text: t("contrast.high") },
+              ]}
+            />
+          </div>
+        </details>
+      </div>
+    </header>
+  );
+}

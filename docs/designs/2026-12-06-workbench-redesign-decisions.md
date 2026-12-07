@@ -79,3 +79,11 @@ Round 3 (2026-12-07): the owner prefers D2 (lime). A font comparison (bold sans,
 - **Role mapping**: hero = inverse surface with inverse-primary button; done stages = primary and secondary containers; needs attention = rust container; upcoming = tertiary and neutral containers.
 - **Verified**: all 18 combinations (3 sources x light/dark x standard/medium/high) pass 4.5:1 for text pairs (7:1 at high contrast) and 3:1 for edges; checked in a browser.
 - **Gotcha**: the Python port `materialyoucolor` 3.1.0 defaults to the 2025 spec, which gave wrong dark-mode values (tertiary container unchanged) and did not reproduce Material's published baseline. Pin `spec_version=\"2021\"`. The build must pin it too.
+
+## Round 4: less hue, more shading (2026-12-07)
+
+The owner asked for fewer colours and more shading, referencing a 3-colour poster palette (冰粉色 #FFE5EC, 电光蓝 #4D7CFE, 深美色 #4B2E83), plus Kubai and a dot engine for icons where they fit. Three candidates keep one layout and make hierarchy from tone and elevation, not hue: S1 Tonal Lime, S2 Ice-Electric-Deep (the poster palette), S3 Graphite Shade. State is carried by shade: done = pale tonal fill, now = raised and darkest or most saturated, not started = flat with an outline.
+
+- **Icons**: Kubai Line (`semibold-600`) for steps and actions; mapping: Sources folder-open, Coding list-checks, Adjudication scale, Twin World git-compare, Report file-text, Upload upload, Congress hearings database, Web page search, Built-in dataset flask, Settings sliders, Offline model shield-check, Language languages.
+- **Dot engine**: read as the dot-matrix family (Doticon, dot-matrix-animations). Neither repo declares a licence, so their code is not used; a small 5x5 dot-grid loader was drawn from scratch and is used only for working states (background jobs), with a reduced-motion fallback.
+- **Lint**: the screenshot tool caught text contrast lowered by `opacity` on the blue card; opacity is not used on text over saturated fills. Remaining `boxedGroups` note is the dashed add-material drop targets, which are intentional.

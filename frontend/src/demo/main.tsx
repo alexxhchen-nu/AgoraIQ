@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import "./beui.css";
 import "./demo.css";
 import type { DemoData } from "./types";
 

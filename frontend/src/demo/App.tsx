@@ -1,6 +1,14 @@
 // React port of src/agoraiq/demo_assets/demo.js: same data, same copy, same
 // text on the page. Rendering goes through React (no HTML strings).
+import { NumberTicker } from "@/components/motion/number-ticker";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/motion/tabs";
 import { Button, Glass, SegmentedControl } from "glisse";
+import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { Field } from "./Field";
 import type { DemoData, Lang, Quote, Role, Run } from "./types";
@@ -58,32 +66,6 @@ function QuoteBlock({ quote, t }: { quote: Quote; t: T }) {
   );
 }
 
-function Choices({
-  labels,
-  picked,
-  onPick,
-}: {
-  labels: string[];
-  picked: number;
-  onPick: (i: number) => void;
-}) {
-  return (
-    <div className="choices">
-      {labels.map((label, i) => (
-        <button
-          key={label}
-          type="button"
-          className="choice"
-          aria-pressed={i === picked}
-          onClick={() => onPick(i)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 const mean = (values: number[]) =>
   values.reduce((a, b) => a + b, 0) / values.length;
 
@@ -115,10 +97,24 @@ function Meter({ label, value }: { label: string; value: number }) {
     <div className="meter">
       <span className="meter-label">{label}</span>
       <span className="track">
-        <span className="fill" style={{ width }} />
+        <motion.span
+          className="fill"
+          initial={{ width: 0 }}
+          animate={{ width }}
+          transition={{ type: "spring", stiffness: 140, damping: 22 }}
+        />
       </span>
     </div>
   );
+}
+
+/** Mean change across runs, only when every run points the same way. */
+function headline(runs: Run[]): number | null {
+  const rel = runs.map((r) => ((r.baseline - r.treatment) / r.baseline) * 100);
+  const same = rel.every((v) => v > 0) || rel.every((v) => v < 0);
+  const size = Math.abs(mean(rel));
+  // Under 1% would roll to a misleading "0%"; the sentence says it.
+  return same && size >= 1 ? size : null;
 }
 
 export function App({ data }: { data: DemoData }) {
@@ -182,21 +178,33 @@ export function App({ data }: { data: DemoData }) {
       <section className="said" id="said">
         <h2>{t("ui.said_title")}</h2>
         <p className="lead">{t("ui.said_body")}</p>
-        <Choices
-          labels={payload.groups.map(
-            (g) =>
-              `${t(`code.${g.code_id}`)} (${t("ui.speakers", {
-                count: g.quotes.length,
-              })})`,
-          )}
-          picked={group}
-          onPick={setGroup}
-        />
-        <div className="quotes">
-          {payload.groups[group].quotes.map((q) => (
-            <QuoteBlock key={`${q.doc_id}:${q.start}`} quote={q} t={t} />
+        <Tabs
+          value={String(group)}
+          onValueChange={(v) => setGroup(Number(v))}
+          variant="pill"
+          className="picker"
+        >
+          <TabsList aria-label={t("ui.said_title")}>
+            {payload.groups.map((g, i) => (
+              <TabsTrigger key={g.code_id} value={String(i)}>
+                {`${t(`code.${g.code_id}`)} (${t("ui.speakers", {
+                  count: g.quotes.length,
+                })})`}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {payload.groups.map((g, i) => (
+            <TabsContent key={g.code_id} value={String(i)}>
+              {/* Class on an inner box: a display rule on the panel itself
+                  would override the hidden attribute of inactive panels. */}
+              <div className="quotes">
+                {g.quotes.map((q) => (
+                  <QuoteBlock key={`${q.doc_id}:${q.start}`} quote={q} t={t} />
+                ))}
+              </div>
+            </TabsContent>
           ))}
-        </div>
+        </Tabs>
         <p className="note">
           {t("ui.agreement", { pct: payload.agreement.percent_agreement })}
         </p>
@@ -211,20 +219,42 @@ export function App({ data }: { data: DemoData }) {
       <section className="whatif">
         <h2>{t("ui.whatif_title")}</h2>
         <p className="lead">{t("ui.whatif_body")}</p>
-        <Choices
-          labels={payload.scenarios.map((s) => t(`strategy.${s.strategy}`))}
-          picked={scenario}
-          onPick={setScenario}
-        />
+        <Tabs
+          value={String(scenario)}
+          onValueChange={(v) => setScenario(Number(v))}
+          variant="segment"
+          className="picker"
+        >
+          <TabsList aria-label={t("ui.whatif_title")}>
+            {payload.scenarios.map((s, i) => (
+              <TabsTrigger key={s.strategy} value={String(i)}>
+                {t(`strategy.${s.strategy}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <p className="detail">{t(`strategy_detail.${sc.strategy}`)}</p>
         <Meter
+          key={`today-${sc.strategy}`}
           label={t("ui.today")}
           value={mean(sc.runs.map((r) => r.baseline))}
         />
         <Meter
+          key={`change-${sc.strategy}`}
           label={t("ui.with_change")}
           value={mean(sc.runs.map((r) => r.treatment))}
         />
+        {headline(sc.runs) !== null && (
+          // Decorative: the sentence below carries the same result.
+          <div className="figure" aria-hidden="true" data-ui-extra="">
+            <NumberTicker
+              key={sc.strategy}
+              value={Math.round(headline(sc.runs) ?? 0)}
+              suffix="%"
+              locale={false}
+            />
+          </div>
+        )}
         <p className="result">{resultSentence(sc.runs, t)}</p>
         <div className="why">
           <p>{t("ui.why")}</p>

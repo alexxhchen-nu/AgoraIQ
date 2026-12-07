@@ -444,7 +444,12 @@ def render_demo_html(payload: dict[str, Any], ui: str = "vanilla") -> str:
         raise ValueError(f"Unknown demo UI {ui!r}; use one of {DEMO_UIS}.")
     css_file, js_file = _UI_ASSETS[ui]
     embedded = _safe_json_embed({"payload": payload, "copy": COPY})
-    styles = _read_shared_asset("tokens.css") + _read_demo_asset(css_file)
+    tokens = _read_shared_asset("tokens.css")
+    if ui == "react":
+        # tokens.css resets padding on `*`; unlayered, that would beat
+        # every Tailwind utility the React build uses. Lowest layer.
+        tokens = f"@layer agoraiq-tokens {{\n{tokens}\n}}\n"
+    styles = tokens + _read_demo_asset(css_file)
     script = _inline_script(_read_demo_asset(js_file))
     return (
         "<!DOCTYPE html>\n"

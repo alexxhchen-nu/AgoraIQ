@@ -119,3 +119,12 @@ h2 { font-size: clamp(24px, 4vw, 32px); margin: 0 0 8px; }
   .hero { min-height: 0; gap: 28px; padding: 10px 10px 96px; }
   .hero-card { padding: 20px; }
 }
+
+/* beUI tabs and ticker. */
+.picker { margin: 16px 0 12px; }
+.figure {
+  font-family: var(--serif);
+  font-size: clamp(44px, 8vw, 64px);
+  line-height: 1;
+  margin: 20px 0 0;
+}

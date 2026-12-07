@@ -72,7 +72,9 @@ def _page_text(page: Any) -> str:
     # The content both UIs must agree on; header and buttons are free to
     # differ (the React UI uses Glisse controls there).
     parts = ["h1", ".hero .lead", "#said", ".whatif"]
-    return "\n".join(page.locator(s).first.inner_text() for s in parts)
+    text = " ".join(page.locator(s).first.inner_text() for s in parts)
+    # Inline buttons vs. flex tabs break lines differently; words must match.
+    return " ".join(text.split())
 
 
 @pytest.mark.parametrize("locale", ["en-US", "zh-CN"])
@@ -98,10 +100,18 @@ def test_react_page_shows_the_same_text_as_the_vanilla_page(
                 page.on("request", lambda r: requests.append(r.url))
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.goto(url)
+                # Compare what assistive tech reads: aria-hidden copies (beUI
+                # tab label overlays, the decorative rolling figure) drop out.
+                page.add_style_tag(
+                    content='#app [aria-hidden="true"],[data-ui-extra]'
+                    "{display:none!important}"
+                )
                 texts = [_page_text(page)]
                 # Same interaction on both: second group, last strategy.
-                page.locator(".said .choice").nth(1).click()
-                page.locator(".whatif .choice").last.click()
+                # Vanilla uses .choice buttons; React uses beUI tabs.
+                pick = ".choice, [role=tab]"
+                page.locator(f".said :is({pick})").nth(1).click()
+                page.locator(f".whatif :is({pick})").last.click()
                 texts.append(_page_text(page))
                 switch = "中文" if locale.startswith("en") else "EN"
                 page.get_by_text(switch, exact=True).first.click()

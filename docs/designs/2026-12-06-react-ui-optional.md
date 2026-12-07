@@ -57,6 +57,27 @@ losing the single offline file and the no-build install.
 - `charts.js` (plain SVG) can be wrapped in a React component instead of
   rewritten.
 
+## Design passes (2026-12-06)
+
+- **Glisse**: hero is Liquid Glass over a canvas that draws one dot per
+  speaker turn in three role-coloured clusters (local pixels, so the glass
+  can bend them). Glass top bar with an EN/中文 `SegmentedControl`, glass
+  hero card, filled primary `Button`.
+- **beUI** (vendored under `frontend/src/vendor/beui/`, MIT, see its
+  `LICENSE.md`): pill `Tabs` for concerns, segment `Tabs` for strategies,
+  spring-grown meters (Motion), and a `NumberTicker` headline shown only when
+  every run moves the same way and the mean change is at least 1%.
+- **Bencho**: reviewed, not used. Its blocks are showcase pieces whose props
+  tune feel (bounce, pull) and whose options are hard-coded, so each would
+  need rewriting to take data.
+- **CSS layers**: Tailwind (utilities only, no preflight) lives in layers;
+  Python wraps `tokens.css` in `@layer agoraiq-tokens` for the React page,
+  because its unlayered `* { padding: 0 }` reset otherwise beats every
+  utility. A small button reset sits in `@layer base` for beUI.
+- **Size**: 634 KB JS (200 KB gzip) and 15 KB CSS after both passes.
+- **Parity test** compares what assistive tech reads (aria-hidden overlays
+  and the decorative figure excluded), with whitespace normalised.
+
 ## Order
 
 1. Demo page (done in the spike: parity with vanilla).

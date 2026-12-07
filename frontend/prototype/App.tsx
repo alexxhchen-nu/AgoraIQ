@@ -7,6 +7,7 @@ import { SlideConfirm } from "../src/vendor/bencho/SlideConfirm";
 import "../src/vendor/bencho/SlideConfirm.css";
 import { COPY, QUOTES, type Copy, type Lang } from "./copy";
 import { ICONS } from "./icons";
+import { LabPage, SettingsPage } from "./pages";
 
 type Variant = "A" | "B" | "C";
 type Theme = "light" | "dark";
@@ -101,16 +102,32 @@ function Sentence({ text }: { text: string }) {
   );
 }
 
-function Header({ t, lang }: { t: Copy; lang: Lang }) {
+type Section = "studies" | "lab" | "settings";
+
+function Header({
+  t,
+  lang,
+  section,
+  setSection,
+}: {
+  t: Copy;
+  lang: Lang;
+  section: Section;
+  setSection: (s: Section) => void;
+}) {
   return (
     <div className="top">
       <span className="brand">AgoraIQ</span>
-      <Tabs defaultValue="studies" variant="pill">
+      <Tabs<Section>
+        value={section}
+        onValueChange={setSection}
+        variant="pill"
+      >
         <TabsList aria-label="Sections">
           {t.tabs.map((x, i) => (
             <TabsTrigger
               key={x}
-              value={["studies", "lab", "settings"][i]}
+              value={(["studies", "lab", "settings"] as Section[])[i]}
               icon={<Icon name={["folder-open", "flask", "key-round"][i]} size={18} />}
             >
               {x}
@@ -569,6 +586,9 @@ export function App() {
   );
   const [lang, setLang] = useState<Lang>(param<Lang>("lang", ["en", "zh"], "en"));
   const t = COPY[lang];
+  const [section, setSection] = useState<Section>(
+    param<Section>("section", ["studies", "lab", "settings"], "studies"),
+  );
 
   useEffect(() => {
     const h = document.documentElement;
@@ -580,8 +600,9 @@ export function App() {
     u.searchParams.set("theme", theme);
     u.searchParams.set("contrast", contrast);
     u.searchParams.set("lang", lang);
+    u.searchParams.set("section", section);
     history.replaceState(null, "", u);
-  }, [variant, theme, contrast, lang]);
+  }, [variant, theme, contrast, lang, section]);
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -599,11 +620,13 @@ export function App() {
 
   return (
     <div className="wrap">
-      <Header t={t} lang={lang} />
-      <main key={variant + lang}>
-        {variant === "A" && <VariantA t={t} />}
-        {variant === "B" && <VariantB t={t} />}
-        {variant === "C" && <VariantC t={t} />}
+      <Header t={t} lang={lang} section={section} setSection={setSection} />
+      <main key={section + variant + lang}>
+        {section === "lab" && <LabPage t={t} Icon={Icon} />}
+        {section === "settings" && <SettingsPage t={t} Icon={Icon} />}
+        {section === "studies" && variant === "A" && <VariantA t={t} />}
+        {section === "studies" && variant === "B" && <VariantB t={t} />}
+        {section === "studies" && variant === "C" && <VariantC t={t} />}
       </main>
       <Switcher
         t={t}

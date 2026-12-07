@@ -814,3 +814,8 @@
 - **Done**: `/react/` preview removed from Pages (404 confirmed); ten Matt Pocock skills plus `domain-modeling` installed; `GLOSSARY.md`, ADRs 0001-0003 and the decisions record written from the owner's answers to Q1-Q18.
 - **Research**: non-technical launcher options compared (uv script, PyApp, Briefcase, Tauri sidecar); real cost is code signing. Not tried in this repo yet.
 - **Next**: owner answers round 3, then three `/oil-ui-pro` directions, `/prototype`, `/to-spec`, `/to-tickets`.
+## 2026-12-07 — Workbench redesign: design direction chosen
+- **Status**: `IN PROGRESS` (design chosen; `DESIGN.md` and the React prototype are next)
+- **Rounds**: three layouts compared (chose C Guided); palettes and fonts compared; a Material-style role system built from the owner's design note; shading round (S1 to S3); the owner chose S2, then asked for more contrast and readability and a copy review.
+- **Findings worth keeping**: the `materialyoucolor` 2025 spec misbehaves (pin 2021); 7:1 on a mid-tone fill still reads badly, so the rule is light text on deep fills and dark text only on light fills; opacity on text lowered contrast below target; two dot-matrix repos carry no licence.
+- **Sync**: local `main` equals `origin/main`; no open PRs; CI green on the last three docs commits.

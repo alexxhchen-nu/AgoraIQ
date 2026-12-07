@@ -9,6 +9,7 @@
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
   <img src="https://img.shields.io/badge/version-v0.6.1-7b2cbf.svg" alt="AgoraIQ v0.6.1">
   <img src="https://img.shields.io/badge/IRB%20隐私合规-零泄露-0ea5e9.svg" alt="IRB Zero PII Leak">
+  <a href="https://alexxhchen-nu.github.io/AgoraIQ/"><img src="https://img.shields.io/badge/demo-live-0ea5e9.svg" alt="在线演示"></a>
   <a href="https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
   <a href="https://kaggle.com/kernels/welcome?src=https://github.com/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://kaggle.com/static/images/open-in-kaggle.svg" alt="Open In Kaggle"></a>
 </p>
@@ -18,6 +19,10 @@
 </p>
 
 > **AgoraIQ 是做什么的？** AgoraIQ 把真实访谈记录与公众问卷变成一座安全、可复现的政策飞行模拟器。它不让 AI 凭空捏造刻板人设，而是直接从原始文本中提取每位虚拟市民的真实立场与原话引证，让研究者亲自裁定标签分歧，并通过平行的基线与干预对照实验，在政策真正落地前预演它究竟会弥合分歧还是加剧极化。
+
+> **无需安装，浏览器里直接试用：** [https://alexxhchen-nu.github.io/AgoraIQ/](https://alexxhchen-nu.github.io/AgoraIQ/)
+> 用三场美国国会 AI 听证会的 233 段发言做了一遍分析（GovInfo 公开记录，发言人只显示角色），每个结论都能点回原话。语料与版权说明见
+> [demo/corpus/NOTICE.md](./demo/corpus/NOTICE.md)。
 
 ## 🎬 52 秒工作流演示（无声 · 1080p）
 
@@ -91,7 +96,7 @@ AgoraIQ `v0.6.1` 以零外部 CDN、零 Node 构建的方式，通过共享的�
 
 维护者细节见：[Workbench UI 精修](./docs/designs/2026-12-01-workbench-ui-polish.md)、[post-OCR 主题计划](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md)（A–D 已关闭）与 [HANDOVER.md](./HANDOVER.md) §1。
 
-### 真实输入从哪来（开放站点、OpenAlex、Firecrawl）
+### 真实输入从哪来（开放站点、OpenAlex、GovInfo、网页读取器）
 
 内置基准是 **JSONL 转写文本**，不是大批量 PDF。若要真实文件夹（选项 **2** 冒烟路径），可从这里入手：
 
@@ -100,7 +105,8 @@ AgoraIQ `v0.6.1` 以零外部 CDN、零 Node 构建的方式，通过共享的�
 | **仓库内** | 内置 CC0 数据集；`tests/fixtures/minimal_*.pdf` | 立刻离线 / OCR 冒烟 |
 | **开放政府** | [Regulations.gov](https://www.regulations.gov)、[GovInfo](https://www.govinfo.gov)、各市 Legistar / 市书记门户、[Data.gov](https://www.data.gov) | 听证/议程/公众意见 **PDF** 主来源 |
 | **OpenAlex** | [openalex.org](https://openalex.org) | 开放**学术**目录（论文 / OA 链接）—适合背景文献，不能替代市政议程包 |
-| **Firecrawl** | [firecrawl.dev](https://www.firecrawl.dev) | 从上述门户**检索并抓取**页面/PDF 到本地文件夹（工具，不是语料库） |
+| **网页读取器** | Firecrawl、Jina Reader、TinyFish | 可选：通过第三方读取器抓取依赖 JavaScript 的页面（[见下文](#可选网页读取器自带-key)） |
+| **GovInfo 听证会** | `agora hearings` | 检索并下载国会听证会文字记录，按发言切分，发言人只保留角色 |
 
 完整说明（定位顺序 → 下载 → `--dir` → IRB 注意）：
 [docs/fieldwork-input-sources.md](./docs/fieldwork-input-sources.md)
@@ -253,6 +259,15 @@ agora serve --host 127.0.0.1 --port 8765 --dir .
 # 9. 交互式研究向导与 SQLite 溯源执行账本
 agora wizard
 agora history --limit 10
+# 10. 从 GovInfo 拉取公开的国会听证会（需要 GOVINFO_API_KEY）
+agora hearings --query "artificial intelligence" --count 3 --out ./hearings
+
+# 11. 生成免安装演示页（内置示例，或用你拉取的听证会）
+agora demo-site --out ./site
+agora demo-site --corpus ./hearings/hearings.jsonl --out ./site
+
+# 12. 抓取单个公开网页快照，可选第三方网页读取器
+agora fetch-url https://example.org/hearing --reader local --workspace .
 ```
 
 ---
@@ -275,7 +290,7 @@ agora history --limit 10
 
 ## 测试与质量验证
 
-`main`（2026-12-05）已通过完整验证：**595 项测试通过、7 项按需跳过**，覆盖单元测试、集成测试与端到端 Tiers 1–5，其中包括无头 Chromium 多视口（`1440×900` 与 `390×844`）审计：0 控制台错误、0 未捕获异常、0 横向溢出、0 外部网络请求；`src/agoraiq` 语句覆盖率 `93.70%`；`ruff check src tests` 0 警告（严格 80 列）；`node --check` 零语法错误。GitHub CI 在每次推送时运行同一套门禁（`390×844` 溢出检查在 2026-12-02 至 2026-12-05 修复前一直未通过）。
+`main`（2026-12-06）已通过完整验证：**599 项测试通过、7 项按需跳过**，覆盖单元测试、集成测试与端到端 Tiers 1–5，其中包括无头 Chromium 多视口（`1440×900` 与 `390×844`）审计：0 控制台错误、0 未捕获异常、0 横向溢出、0 外部网络请求；`src/agoraiq` 语句覆盖率 `92.36%`（CI 单元与集成测试步骤）；`ruff check src tests` 0 警告（严格 80 列）；`node --check` 零语法错误。GitHub CI 在每次推送时运行这套门禁，Colab 上同样通过（`390×844` 溢出检查在 2026-12-02 至 2026-12-05 修复前一直未通过）。
 
 想跑完整测试、刷新 GovInfo 语料或实测网页读取器，又不占用自己的电脑，可打开 [重任务 Colab 笔记本](https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_heavy_jobs_colab.ipynb)；Key 放在 Colab Secrets 里。
 

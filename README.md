@@ -9,6 +9,7 @@
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
   <img src="https://img.shields.io/badge/version-v0.6.1-7b2cbf.svg" alt="AgoraIQ v0.6.1">
   <img src="https://img.shields.io/badge/IRB%20Privacy-zero%20PII%20leak-0ea5e9.svg" alt="IRB Zero PII Leak">
+  <a href="https://alexxhchen-nu.github.io/AgoraIQ/"><img src="https://img.shields.io/badge/demo-live-0ea5e9.svg" alt="Live demo"></a>
   <a href="https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
   <a href="https://kaggle.com/kernels/welcome?src=https://github.com/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://kaggle.com/static/images/open-in-kaggle.svg" alt="Open In Kaggle"></a>
 </p>
@@ -18,6 +19,12 @@
 </p>
 
 > **What does AgoraIQ do?** AgoraIQ turns real interviews and public surveys into a safe, repeatable policy flight simulator. Instead of letting AI invent stereotypical personas from scratch, it extracts each virtual citizen's real stance and exact quotes from primary transcripts, lets humans resolve any labeling disagreements, and runs side-by-side baseline vs. intervention experiments to show whether a policy reduces or worsens polarization before you roll it out in the real world.
+
+> **Try it in your browser, no install:** [https://alexxhchen-nu.github.io/AgoraIQ/](https://alexxhchen-nu.github.io/AgoraIQ/) runs the
+> analysis on 233 speaker turns from three U.S. congressional hearings on
+> AI (public record from GovInfo; speakers shown by role). Every finding
+> links back to the exact quote. Corpus and rights notes:
+> [demo/corpus/NOTICE.md](./demo/corpus/NOTICE.md).
 
 ## 🎬 52-Second Workflow Walkthrough (Silent · 1080p)
 
@@ -91,7 +98,7 @@ Real studies rarely arrive as clean text files. Researchers bring **PDFs, scans,
 
 More detail for maintainers: [Workbench UI polish](./docs/designs/2026-12-01-workbench-ui-polish.md), [post-OCR themes plan](./docs/superpowers/plans/2026-11-30-agoraiq-post-ocr-next-themes.md) (closed A–D), and [HANDOVER.md](./HANDOVER.md) §1.
 
-### Where to get real inputs (open sites, OpenAlex, Firecrawl)
+### Where to get real inputs (open sites, OpenAlex, GovInfo, web readers)
 
 AgoraIQ’s built-in sets are **JSONL transcripts**, not a big PDF dump. For
 real folders (pick **2** smoke path), start here:
@@ -101,7 +108,8 @@ real folders (pick **2** smoke path), start here:
 | **In-repo** | Built-in CC0 datasets; `tests/fixtures/minimal_*.pdf` | Instant offline / OCR smoke |
 | **Open government** | [Regulations.gov](https://www.regulations.gov), [GovInfo](https://www.govinfo.gov), city Legistar / clerk portals, [Data.gov](https://www.data.gov) | Primary mine for hearing / agenda / comment **PDFs** |
 | **OpenAlex** | [openalex.org](https://openalex.org) | Open **scholarly** catalog (papers/OA links)—great for background literature, not a substitute for council packets |
-| **Firecrawl** | [firecrawl.dev](https://www.firecrawl.dev) | **Find & fetch** pages/PDFs from those portals into a local folder (tool, not a corpus host) |
+| **Web readers** | Firecrawl, Jina Reader, TinyFish | Optional: fetch JavaScript-heavy pages through a third-party reader ([below](#optional-web-readers-bring-your-own-key)) |
+| **GovInfo hearings** | `agora hearings` | Search and download congressional hearing transcripts as role-only speaker turns |
 
 Full guide (locator order → download → `--dir` → IRB notes):
 [docs/fieldwork-input-sources.md](./docs/fieldwork-input-sources.md)
@@ -262,6 +270,15 @@ agora serve --host 127.0.0.1 --port 8765 --dir .
 # 9. Guided wizard & SQLite provenance ledger
 agora wizard
 agora history --limit 10
+# 10. Fetch public congressional hearings from GovInfo (needs GOVINFO_API_KEY)
+agora hearings --query "artificial intelligence" --count 3 --out ./hearings
+
+# 11. Build the zero-install demo page (built-in example, or your hearings)
+agora demo-site --out ./site
+agora demo-site --corpus ./hearings/hearings.jsonl --out ./site
+
+# 12. Snapshot one public page, optionally through a web reader
+agora fetch-url https://example.org/hearing --reader local --workspace .
 ```
 
 ---
@@ -286,7 +303,7 @@ Every run writes self-contained, collision-safe scientific artifacts ready for p
 
 ## Verification & Quality Gate
 
-Verified on `main` (2026-12-05): **595 passed, 7 skipped** across unit, integration, and E2E Tiers 1–5, including headless Chromium multi-viewport (`1440×900` & `390×844`) audits with 0 console errors, 0 uncaught exceptions, 0 horizontal overflow, and 0 external network requests; `93.70%` statement coverage across `src/agoraiq`; `ruff check src tests` clean (80-col); `node --check` clean. GitHub CI runs the same gate on every push (the `390×844` overflow check failed there from 2026-12-02 until the 2026-12-05 fix).
+Verified on `main` (2026-12-06): **599 passed, 7 skipped** across unit, integration, and E2E Tiers 1–5, including headless Chromium multi-viewport (`1440×900` & `390×844`) audits with 0 console errors, 0 uncaught exceptions, 0 horizontal overflow, and 0 external network requests; `92.36%` statement coverage across `src/agoraiq` (CI, unit and integration step); `ruff check src tests` clean (80-col); `node --check` clean. GitHub CI runs this gate on every push, and the same suite passes on Colab (the `390×844` overflow check failed in CI from 2026-12-02 until the 2026-12-05 fix).
 
 To run the full suite, a GovInfo corpus refresh or a live reader comparison without using your own machine, open the [heavy-jobs Colab notebook](https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_heavy_jobs_colab.ipynb); keys go in Colab Secrets.
 

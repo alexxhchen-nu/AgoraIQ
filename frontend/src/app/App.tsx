@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePrefs } from "./prefs";
+import { StudiesPage } from "./StudiesPage";
 import { SECTIONS, TopBar, type Section } from "./TopBar";
 
 function fromHash(): Section {
@@ -58,8 +59,14 @@ export function App() {
         onContrast={prefs.setContrast}
       />
       <main id="main" tabIndex={-1} className="page">
-        <h1>{t(`page.${section}.title`)}</h1>
-        <p className="empty">{t(`page.${section}.empty`)}</p>
+        {section === "studies" ? (
+          <StudiesPage t={t} lang={prefs.lang} />
+        ) : (
+          <>
+            <h1>{t(`page.${section}.title`)}</h1>
+            <p className="empty">{t(`page.${section}.empty`)}</p>
+          </>
+        )}
       </main>
     </div>
   );

@@ -1,0 +1,225 @@
+// React port of src/agoraiq/demo_assets/demo.js: same data, same copy, same
+// text on the page. Rendering goes through React (no HTML strings).
+import { useEffect, useMemo, useState } from "react";
+import type { DemoData, Lang, Quote, Role, Run } from "./types";
+
+type T = (key: string, vars?: Record<string, string | number>) => string;
+
+function pickLang(): Lang {
+  return (navigator.language || "").toLowerCase().startsWith("zh")
+    ? "zh"
+    : "en";
+}
+
+function makeT(copy: DemoData["copy"], lang: Lang): T {
+  return (key, vars) => {
+    let text = copy[lang][key];
+    if (text === undefined) return key;
+    for (const [name, value] of Object.entries(vars ?? {})) {
+      text = text.split(`{${name}}`).join(String(value));
+    }
+    return text;
+  };
+}
+
+function place(role: Role, t: T): string {
+  const district = role.district && /(\d+)/.exec(role.district);
+  if (district) return t("ui.place_district", { n: district[1] });
+  const session = role.session && /(\d+)/.exec(role.session);
+  if (session) return t("ui.place_session", { n: session[1] });
+  return "";
+}
+
+function roleText(role: Role, t: T): string {
+  const who = t(`group.${role.group}`);
+  const where = place(role, t);
+  return where ? `${who} \u00b7 ${where}` : who;
+}
+
+function QuoteBlock({ quote, t }: { quote: Quote; t: T }) {
+  // Excerpts can stop mid-sentence; an ellipsis says the source goes on.
+  const cut = /[A-Za-z0-9,]$/.test(quote.text) ? "\u2026" : "";
+  return (
+    <figure className="quote">
+      <blockquote>{`\u201c${quote.text}${cut}\u201d`}</blockquote>
+      <figcaption>
+        <span className="who">{roleText(quote.role, t)}</span>
+        <span className="src">
+          {t("ui.source", {
+            doc: quote.doc_id,
+            start: quote.start,
+            end: quote.end,
+          })}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function Choices({
+  labels,
+  picked,
+  onPick,
+}: {
+  labels: string[];
+  picked: number;
+  onPick: (i: number) => void;
+}) {
+  return (
+    <div className="choices">
+      {labels.map((label, i) => (
+        <button
+          key={label}
+          type="button"
+          className="choice"
+          aria-pressed={i === picked}
+          onClick={() => onPick(i)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const mean = (values: number[]) =>
+  values.reduce((a, b) => a + b, 0) / values.length;
+
+function pct(value: number): string {
+  // Whole percent for display; a real but tiny effect reads "<1".
+  const rounded = Math.round(value);
+  return rounded === 0 && value > 0 ? "<1" : String(rounded);
+}
+
+function resultSentence(runs: Run[], t: T): string {
+  // Positive = groups end up closer together (polarization falls).
+  const rel = runs.map((r) => ((r.baseline - r.treatment) / r.baseline) * 100);
+  const lo = Math.min(...rel);
+  const hi = Math.max(...rel);
+  const n = runs.length;
+  if (lo > 0) {
+    return t("ui.result_closer", { low: pct(lo), high: pct(hi), runs: n });
+  }
+  if (hi < 0) {
+    return t("ui.result_apart", { low: pct(-hi), high: pct(-lo), runs: n });
+  }
+  // Mixed: most-closer run first, then most-further-apart run.
+  return t("ui.result_mixed", { low: pct(hi), high: pct(-lo), runs: n });
+}
+
+function Meter({ label, value }: { label: string; value: number }) {
+  const width = `${Math.max(0, Math.min(100, value * 100))}%`;
+  return (
+    <div className="meter">
+      <span className="meter-label">{label}</span>
+      <span className="track">
+        <span className="fill" style={{ width }} />
+      </span>
+    </div>
+  );
+}
+
+export function App({ data }: { data: DemoData }) {
+  const { payload, copy } = data;
+  const [lang, setLang] = useState<Lang>(pickLang);
+  const [group, setGroup] = useState(0);
+  const [scenario, setScenario] = useState(0);
+  const t = useMemo(() => makeT(copy, lang), [copy, lang]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    document.title = `AgoraIQ \u00b7 ${t("ui.whatif_title")}`;
+  }, [lang, t]);
+
+  // Public hearing data and the curated example are labelled differently.
+  const suffix = payload.dataset.kind === "public_hearing" ? "_public" : "";
+  const sc = payload.scenarios[scenario];
+
+  return (
+    <>
+      <header className="bar">
+        <span className="brand">AgoraIQ</span>
+        <button
+          type="button"
+          className="lang"
+          onClick={() => setLang(lang === "zh" ? "en" : "zh")}
+        >
+          {t("ui.lang_switch")}
+        </button>
+      </header>
+
+      <section className="hero">
+        <h1>{t("ui.hero_title")}</h1>
+        <p className="lead">{t("ui.hero_body")}</p>
+        <div className="card">
+          <h2>{t(`ui.study_title${suffix}`)}</h2>
+          <p className="meta">
+            {t(`ui.study_meta${suffix}`, {
+              count: payload.dataset.document_count,
+            })}
+          </p>
+          <a className="cta" href="#said">
+            {t("ui.explore")}
+          </a>
+        </div>
+        <p className="note">{t(`ui.trust_note${suffix}`)}</p>
+      </section>
+
+      <section className="said" id="said">
+        <h2>{t("ui.said_title")}</h2>
+        <p className="lead">{t("ui.said_body")}</p>
+        <Choices
+          labels={payload.groups.map(
+            (g) =>
+              `${t(`code.${g.code_id}`)} (${t("ui.speakers", {
+                count: g.quotes.length,
+              })})`,
+          )}
+          picked={group}
+          onPick={setGroup}
+        />
+        <div className="quotes">
+          {payload.groups[group].quotes.map((q) => (
+            <QuoteBlock key={`${q.doc_id}:${q.start}`} quote={q} t={t} />
+          ))}
+        </div>
+        <p className="note">
+          {t("ui.agreement", { pct: payload.agreement.percent_agreement })}
+        </p>
+        <details className="how">
+          <summary>{t("ui.how_checked")}</summary>
+          <p className="note">
+            {t("note.coders", { kappa: payload.agreement.cohens_kappa })}
+          </p>
+        </details>
+      </section>
+
+      <section className="whatif">
+        <h2>{t("ui.whatif_title")}</h2>
+        <p className="lead">{t("ui.whatif_body")}</p>
+        <Choices
+          labels={payload.scenarios.map((s) => t(`strategy.${s.strategy}`))}
+          picked={scenario}
+          onPick={setScenario}
+        />
+        <p className="detail">{t(`strategy_detail.${sc.strategy}`)}</p>
+        <Meter
+          label={t("ui.today")}
+          value={mean(sc.runs.map((r) => r.baseline))}
+        />
+        <Meter
+          label={t("ui.with_change")}
+          value={mean(sc.runs.map((r) => r.treatment))}
+        />
+        <p className="result">{resultSentence(sc.runs, t)}</p>
+        <div className="why">
+          <p>{t("ui.why")}</p>
+          {sc.why.map((q) => (
+            <QuoteBlock key={`${q.doc_id}:${q.start}`} quote={q} t={t} />
+          ))}
+        </div>
+        <p className="note">{t("note.predictions")}</p>
+      </section>
+    </>
+  );
+}

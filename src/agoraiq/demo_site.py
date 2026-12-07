@@ -424,10 +424,28 @@ def _read_demo_asset(filename: str) -> str:
     return asset.read_text(encoding="utf-8")
 
 
-def render_demo_html(payload: dict[str, Any]) -> str:
+# Front ends for the same payload: the zero-dependency original, and the
+# optional React build (frontend/, output committed in demo_assets/react/).
+_UI_ASSETS = {
+    "vanilla": ("demo.css", "demo.js"),
+    "react": ("react/demo.css", "react/demo.js"),
+}
+DEMO_UIS = tuple(_UI_ASSETS)
+
+
+def _inline_script(source: str) -> str:
+    """Keep inlined JS from closing its own <script> element early."""
+    return source.replace("</script", "<\\/script")
+
+
+def render_demo_html(payload: dict[str, Any], ui: str = "vanilla") -> str:
     """Render the payload and copy deck into one self-contained HTML page."""
+    if ui not in _UI_ASSETS:
+        raise ValueError(f"Unknown demo UI {ui!r}; use one of {DEMO_UIS}.")
+    css_file, js_file = _UI_ASSETS[ui]
     embedded = _safe_json_embed({"payload": payload, "copy": COPY})
-    styles = _read_shared_asset("tokens.css") + _read_demo_asset("demo.css")
+    styles = _read_shared_asset("tokens.css") + _read_demo_asset(css_file)
+    script = _inline_script(_read_demo_asset(js_file))
     return (
         "<!DOCTYPE html>\n"
         '<html lang="en" data-theme="light">\n<head>\n'
@@ -440,6 +458,6 @@ def render_demo_html(payload: dict[str, Any]) -> str:
         "<noscript>This demo needs JavaScript.</noscript>\n"
         '<script type="application/json" id="demo-data">'
         f"{embedded}</script>\n"
-        f"<script>\n{_read_demo_asset('demo.js')}\n</script>\n"
+        f'<script data-ui="{ui}">\n{script}\n</script>\n'
         "</body>\n</html>\n"
     )

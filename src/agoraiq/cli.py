@@ -24,6 +24,7 @@ from agoraiq.demo_site import (
     DEFAULT_DATASET,
     DEFAULT_SEEDS,
     DEFAULT_STRATEGIES,
+    DEMO_UIS,
     build_demo_payload,
     build_demo_payload_from_records,
     render_demo_html,
@@ -1086,8 +1087,16 @@ def demo_site_cmd(
             "--corpus", help="hearings.jsonl from `agora hearings`."
         ),
     ] = None,
+    ui: Annotated[
+        str,
+        typer.Option(
+            "--ui", help="vanilla (default) or react (optional React build)."
+        ),
+    ] = "vanilla",
 ) -> None:
     """Build the zero-install what-if demo page (example or hearing data)."""
+    if ui not in DEMO_UIS:
+        raise typer.BadParameter(f"--ui must be one of {', '.join(DEMO_UIS)}")
     if corpus is None:
         payload = build_demo_payload(
             DEFAULT_DATASET,
@@ -1106,7 +1115,7 @@ def demo_site_cmd(
     out_dir = out.expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     index = out_dir / "index.html"
-    index.write_text(render_demo_html(payload), encoding="utf-8")
+    index.write_text(render_demo_html(payload, ui=ui), encoding="utf-8")
     # Plain ASCII output: some Windows consoles cannot print emoji.
     typer.echo(f"Demo written to {index}")
 

@@ -1,0 +1,3 @@
+# Built React bundle: byte-for-byte as Vite wrote it, so CI can compare a
+# fresh build with the committed copy on any OS.
+src/agoraiq/demo_assets/react/** -text

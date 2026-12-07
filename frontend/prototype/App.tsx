@@ -259,7 +259,7 @@ function Adjudication({ t }: { t: Copy }) {
       <p className="lead">{t.adj.lead}</p>
       <div className="counter" aria-live="polite">
         <span className="num">
-          <NumberTicker value={left} />
+          <NumberTicker value={left} startOnView={false} />
         </span>
         {t.adj.counter}
       </div>
@@ -293,15 +293,15 @@ function Coding({ t }: { t: Copy }) {
       <div className="twin">
         <div className="b">
           <b>
-            <NumberTicker value={233} />
+            <NumberTicker value={233} startOnView={false} />
           </b>
-          <span>{t.steps[0].p.split(",")[1] ?? ""}</span>
+          <span>{t.coding.turns}</span>
         </div>
         <div className="a">
           <b>
-            <NumberTicker value={83.9} decimals={1} suffix="%" />
+            <NumberTicker value={83.9} decimals={1} suffix="%" startOnView={false} />
           </b>
-          <span>{t.steps[1].h}</span>
+          <span>{t.coding.agree}</span>
         </div>
       </div>
     </div>
@@ -417,17 +417,26 @@ function VariantA({ t }: { t: Copy }) {
 /* ── Variant B: rail + detail pane ────────────────────────── */
 function VariantB({ t }: { t: Copy }) {
   const [sel, setSel] = useState(NOW);
+  const go = (i: number) => {
+    setSel(i);
+    document
+      .getElementById(`step-${i}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   return (
     <div className="rail-layout">
-      <nav className="rail" aria-label="Steps">
+      <nav className="rail sticky-rail" aria-label="Steps">
         {t.steps.map((_, i) => (
-          <StepCard key={i} t={t} i={i} onOpen={setSel} current={i === sel} />
+          <StepCard key={i} t={t} i={i} onOpen={go} current={i === sel} />
         ))}
       </nav>
-      <div>
-        {sel === NOW && <Hero t={t} slim onStart={() => setSel(NOW)} />}
-        <div style={{ height: sel === NOW ? 22 : 0 }} />
-        <StepPanel t={t} i={sel} />
+      <div className="stack">
+        <Hero t={t} slim onStart={() => go(NOW)} />
+        {t.steps.map((_, i) => (
+          <section key={i} id={`step-${i}`} className="stack-item">
+            <StepPanel t={t} i={i} />
+          </section>
+        ))}
       </div>
     </div>
   );
@@ -537,13 +546,13 @@ function param<T extends string>(key: string, ok: T[], dflt: T): T {
 
 export function App() {
   const [variant, setVariant] = useState<Variant>(
-    param<Variant>("variant", VARIANTS, "A"),
+    param<Variant>("variant", VARIANTS, "B"),
   );
   const [theme, setTheme] = useState<Theme>(
     param<Theme>("theme", ["light", "dark"], "light"),
   );
   const [contrast, setContrast] = useState<Contrast>(
-    param<Contrast>("contrast", ["standard", "medium", "high"], "standard"),
+    param<Contrast>("contrast", ["standard", "medium", "high"], "medium"),
   );
   const [lang, setLang] = useState<Lang>(param<Lang>("lang", ["en", "zh"], "en"));
   const t = COPY[lang];

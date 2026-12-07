@@ -711,3 +711,47 @@ button {
     padding: 22px 18px;
   }
 }
+
+.sticky-rail {
+  position: sticky;
+  top: 16px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.stack-item {
+  scroll-margin-top: 16px;
+}
+@media (max-width: 960px) {
+  .sticky-rail {
+    position: static;
+  }
+}
+
+.sticky-rail {
+  position: sticky;
+  top: 16px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.stack-item {
+  scroll-margin-top: 16px;
+}
+@media (max-width: 960px) {
+  .sticky-rail {
+    position: static;
+  }
+}
+
+.panel .add {
+  grid-template-columns: 1fr;
+  padding: 0;
+}
+.panel .opts {
+  grid-template-columns: repeat(2, 1fr);
+}

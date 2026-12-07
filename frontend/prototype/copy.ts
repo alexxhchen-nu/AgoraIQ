@@ -42,6 +42,7 @@ export interface Copy {
     slideDone: string;
   };
   plain: { h: string; lead: string };
+  coding: { turns: string; agree: string };
   variants: string[];
   theme: [string, string];
   contrast: [string, string, string];
@@ -125,6 +126,7 @@ export const COPY: Record<Lang, Copy> = {
       slideDone: "Published",
     },
     plain: { h: "Add material", lead: "Choose how to bring your material in." },
+    coding: { turns: "speaker turns", agree: "agreement" },
     variants: ["Cards", "Rail", "Focus"],
     theme: ["Light", "Dark"],
     contrast: ["Standard", "Medium", "High"],
@@ -186,6 +188,7 @@ export const COPY: Record<Lang, Copy> = {
       slideDone: "已发布",
     },
     plain: { h: "添加资料", lead: "选择导入资料的方式。" },
+    coding: { turns: "段发言", agree: "一致率" },
     variants: ["卡片", "侧栏", "聚焦"],
     theme: ["浅色", "深色"],
     contrast: ["标准", "中等", "高"],

@@ -803,3 +803,9 @@
 - **Status**: `COMPLETED`
 - **Scope**: 40 commits since `v0.6.1`: opt-in web readers, `agora hearings`, zero-install demo on GitHub Pages, GovInfo POST search, GBK fix, CI repair, credential isolation, Colab heavy-jobs notebook, CSS split. Notes: GitHub Release `v0.6.2`.
 - **Verification**: CI green before tagging; 599 passed, 7 skipped; 92.36% coverage.
+## 2026-12-06 — Optional React demo merged, previewed on Pages
+- **Status**: `COMPLETED`
+- **What**: `frontend/` React build committed as one JS + one CSS and inlined by `render_demo_html(ui="react")`, so users still need no Node and get one offline file. Glisse glass hero; beUI tabs, spring meters, rolling figure (only for same-direction, >=1% results). Bencho reviewed, not used.
+- **Invariants restated**: no HTML-string APIs in our source (`frontend/src`); "no network requests" checked in a browser instead of a `://` text search; parity test compares accessible text of both UIs in EN and ZH.
+- **Gotchas fixed**: `.gitignore` `lib/` hid vendored code; Tailwind auto-detection made the bundle depend on local state; tokens.css global reset beat Tailwind utilities (now in a low cascade layer on the React page).
+- **Live**: `/` vanilla, `/react/` React preview (Pages run on `ccce213`). Bundle 634 KB JS (200 KB gzip).

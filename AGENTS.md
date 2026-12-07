@@ -80,6 +80,10 @@ Heavy work does not run on the owner's machine.
   `AGORAIQ_DB_PATH` to a temp file so `~/.agoraiq/provenance.db` stays
   untouched.
 
+## 6. Design
+
+Interface design decisions live in `DESIGN.md` (colour roles, type, components, rules) and `docs/designs/2026-12-06-workbench-redesign-decisions.md` (why). Read both before changing any UI. Colours come only from `frontend/src/theme/roles.css`, which `scripts/make_theme.py` generates and tests; never hard-code a colour in a component.
+
 ## Agent skills
 
 ### Issue tracker

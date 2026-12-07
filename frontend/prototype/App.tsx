@@ -295,13 +295,13 @@ function Coding({ t }: { t: Copy }) {
           <b>
             <NumberTicker value={233} startOnView={false} />
           </b>
-          <span>{t.coding.turns}</span>
+          <span className="lbl">{t.coding.turns}</span>
         </div>
         <div className="a">
           <b>
             <NumberTicker value={83.9} decimals={1} suffix="%" startOnView={false} />
           </b>
-          <span>{t.coding.agree}</span>
+          <span className="lbl">{t.coding.agree}</span>
         </div>
       </div>
     </div>
@@ -316,11 +316,11 @@ function Twin({ t }: { t: Copy }) {
       <div className="twin">
         <div className="a">
           <b>—</b>
-          <span>{t.twin.a}</span>
+          <span className="lbl">{t.twin.a}</span>
         </div>
         <div className="b">
           <b>—</b>
-          <span>{t.twin.b}</span>
+          <span className="lbl">{t.twin.b}</span>
         </div>
       </div>
       <p className="note" style={{ marginTop: 14 }}>

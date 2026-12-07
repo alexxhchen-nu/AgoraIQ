@@ -495,13 +495,15 @@ button {
   border: 2px solid var(--ag-outline);
 }
 .twin b {
-  display: block;
+  display: flex;
   font-size: 44px;
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
-.twin span {
+.twin .lbl {
+  display: block;
+  margin-top: 4px;
   font-weight: 700;
   font-size: 15px;
 }
@@ -754,4 +756,78 @@ button {
 }
 .panel .opts {
   grid-template-columns: repeat(2, 1fr);
+}
+
+/* ── polish pass ───────────────────────── */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+.stack {
+  gap: 28px;
+}
+.panel .add h2 {
+  font-size: 20px;
+}
+.panel .add {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ag-outline-soft);
+}
+.panel .lead {
+  margin-bottom: 24px;
+}
+.counter,
+.twin b,
+.progress b {
+  font-variant-numeric: tabular-nums;
+}
+.btn,
+.btn-hero,
+.choice,
+.opt,
+.sc,
+.seg button,
+.arrow {
+  transition-property: transform, background-color, color, border-color,
+    box-shadow;
+  transition-duration: 0.15s;
+  transition-timing-function: cubic-bezier(0.33, 0.55, 0.2, 1);
+}
+.btn:hover {
+  background: color-mix(in srgb, var(--ag-nav) 88%, black);
+}
+.btn:active,
+.choice:active,
+.opt:active,
+.arrow:active {
+  transform: scale(0.97);
+}
+.choice:hover:not([aria-pressed="true"]),
+.opt:hover {
+  background: var(--ag-upcoming);
+  border-color: var(--ag-done-icon);
+}
+.seg button:hover:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--ag-nav) 12%, transparent);
+}
+.quote {
+  letter-spacing: 0;
+}
+.quote cite {
+  letter-spacing: 0.02em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn-hero,
+  .choice,
+  .opt,
+  .sc {
+    transition-duration: 0.01ms;
+  }
 }

@@ -809,3 +809,8 @@
 - **Invariants restated**: no HTML-string APIs in our source (`frontend/src`); "no network requests" checked in a browser instead of a `://` text search; parity test compares accessible text of both UIs in EN and ZH.
 - **Gotchas fixed**: `.gitignore` `lib/` hid vendored code; Tailwind auto-detection made the bundle depend on local state; tokens.css global reset beat Tailwind utilities (now in a low cascade layer on the React page).
 - **Live**: `/` vanilla, `/react/` React preview (Pages run on `ccce213`). Bundle 634 KB JS (200 KB gzip).
+## 2026-12-07 — Workbench redesign: grilling recorded, preview withdrawn
+- **Status**: `IN PROGRESS` (round 3 of questions open)
+- **Done**: `/react/` preview removed from Pages (404 confirmed); ten Matt Pocock skills plus `domain-modeling` installed; `GLOSSARY.md`, ADRs 0001-0003 and the decisions record written from the owner's answers to Q1-Q18.
+- **Research**: non-technical launcher options compared (uv script, PyApp, Briefcase, Tauri sidecar); real cost is code signing. Not tried in this repo yet.
+- **Next**: owner answers round 3, then three `/oil-ui-pro` directions, `/prototype`, `/to-spec`, `/to-tickets`.

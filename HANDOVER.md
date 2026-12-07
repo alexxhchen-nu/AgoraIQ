@@ -1,6 +1,6 @@
 # AgoraIQ — Project Handoff Document (`v0.6.2`)
 
-- **Last Updated**: `2026-12-06T22:30:00-06:00`
+- **Last Updated**: `2026-12-07T01:00:00-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
 - **Branch / HEAD**: `main` at `ccce213` (PR #41 merged), `v0.6.2` tagged
 - **Latest Release**: [`v0.6.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.2) (readers, hearings, Pages demo, Colab)
@@ -29,6 +29,7 @@
   7. **Done 2026-12-05 (late)**: 19 test runs deleted from the real ledger (backup `~/.agoraiq/provenance.backup-20261205-230223.db`; 3 Workbench runs and 5 experiments kept); GBK console crash fixed (`70e265a`); demo published via `.github/workflows/pages.yml` from the committed corpus `demo/corpus/ai-hearings.jsonl` (see its `NOTICE.md`) at https://alexxhchen-nu.github.io/AgoraIQ/.
   8. **Where work runs (owner decision)**: heavy work goes to Colab (`notebooks/agoraiq_heavy_jobs_colab.ipynb`: A full suite, B GovInfo corpus + demo, C reader comparison; live LLM stays in the quickstart notebook). Locally: lint and targeted tests only; full suite = GitHub CI, checked with `gh run watch` after each push; agent CLI runs set `AGORAIQ_DB_PATH` to a temp file. Rules in `AGENTS.md` §5. Ran on Colab 2026-12-06 UTC at `16b7b3e`: Job A `601 passed, 7 skipped`, exit 0; Job C ok. With `GOVINFO_API_KEY` in Colab Secrets (2026-12-06, `514f956`): A `599 passed, 7 skipped`, B fetched hearings and built the demo, C ok. `TINYFISH_API_KEY` is not in Colab Secrets. First run failed to collect 4 modules because Colab ships a stray top-level `tests` package; fixed with `tests/__init__.py`.
   9. **Optional React UI (merged, PR #41)**: `frontend/` (Vite, React 19, TS, Node 26) builds one JS + one CSS into `src/agoraiq/demo_assets/react/` (committed; CI job `frontend` fails if stale). `agora demo-site --ui react`; preview at https://alexxhchen-nu.github.io/AgoraIQ/react/. Glisse glass hero over a data-drawn canvas; vendored beUI tabs and number ticker. Vanilla stays the default. Design: `docs/designs/2026-12-06-react-ui-optional.md`. Next: Workbench views behind `agora serve --ui react`; ticket `zero-install-demo/11` (range copy).
+  10. **Workbench redesign (grilling done, round 3 open)**: the React spike was judged worse than vanilla; the `/react/` preview is withdrawn. Flow: `/grill-with-docs` (done) -> `/oil-ui-pro` x3 directions -> `/prototype` -> `/to-spec` -> `/to-tickets` -> `/implement` (+`/tdd`, `/code-review`) -> `/retro`. Decisions: `docs/designs/2026-12-06-workbench-redesign-decisions.md`; vocabulary: `GLOSSARY.md`; ADRs `docs/adr/0001-0003`. Matt Pocock skills installed globally from `mattpocock/skills` (five flagged medium risk by the scanner: read before use).
 - **Key Guardrails & Local Workflow**:
   - Live local server command: `.venv\Scripts\agora.exe serve --host 127.0.0.1 --port 8766` (serves `/static/*` with `Cache-Control: no-store`).
   - Live browser screenshots on Windows: pipe a `.mjs` script using `taskSpace(...)` into `ego-browser nodejs` (do not use Chrome DevTools remote debugging).

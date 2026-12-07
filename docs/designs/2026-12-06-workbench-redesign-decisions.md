@@ -97,3 +97,12 @@ Not built yet; recorded so the design leaves room for it.
 - **Presets**: the owner likes S3 Graphite Shade (neutral shading with one lime accent) and wants it kept as a preset. S2 Ice, Electric, Deep stays the current default direction.
 - **Constraints to keep now**: every colour in the app is read from roles (no hard-coded hex in components), so swapping a scheme never needs component changes; every scheme must pass the same contrast checks (7:1 body text, 3:1 edges) before it can be offered, which the generator already audits.
 - **Status**: no code or design change made for this. The S2 readability pass (7:1 text, larger type, reviewed copy) is prepared in `.scratch/workbench-redesign/` (`make_s2.py`) but has not been run or committed.
+
+## S2 readability pass (2026-12-07)
+
+The owner chose S2 and asked for more contrast, easier reading and adjusted type, plus a copy review with `/oil-tone`.
+
+- **Contrast**: body and label text now meets 7:1 against its fill (button, "up next" card, done cards, upcoming cards, tabs, hero text at both gradient ends); outlines and dashed targets meet 3:1. The poster blue #4D7CFE only reaches 5.1:1 with dark text, so fills use the same hue and chroma at a lighter tone, #7899ff (7.0:1). The exact poster blue is kept as a brand reference, not as a fill under text.
+- **Type**: body 16 px at weight 500, card text 15 px, smallest text 13 px (was 12 to 13.5 at lower weight), looser heading tracking (-0.02em instead of -0.035em), strict Chinese line breaking, hearing IDs and "read-only" kept on one line.
+- **Copy review (`/oil-tone`)**: removed an invented time estimate ("About 10 minutes"); the hero now says "37 passages left", a real number. The chip says "Up next" instead of repeating "37 to decide". Hero text says which two readers disagree ("The two coders ...") instead of an unexplained "They". The source line says what the IDs are (three congressional hearings from GovInfo). Twin World is explained in plain words. Chinese: "步已完成" became "已完成", the awkward "仅按角色署名" became "发言人只显示角色", and the Twin World line was rewritten to read naturally. Step names stay consistent with the glossary (资料来源, 编码, 裁定, 平行世界, 报告).
+- **Open**: the status line "Fetching hearings 62%" and "37 passages left" are mock values; real values must come from the job and the data.

@@ -3,8 +3,11 @@
    onto AgoraIQ's tokens (tokens.css, inlined by Python). */
 @layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+/* Explicit sources only: auto-detection follows .gitignore and the working
+   tree, which would make the committed bundle depend on local state. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "../vendor/beui";
+@source "./";
 
 @theme inline {
   --color-card: var(--surface-elev);

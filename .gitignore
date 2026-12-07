@@ -37,3 +37,6 @@ graphify-out/
 
 # Workbench source-bundle snapshots (local research data)
 /studies/
+
+# Vendored beUI helpers (the Python 'lib/' rule above would hide them)
+!frontend/src/vendor/beui/lib/

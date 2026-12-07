@@ -819,3 +819,10 @@
 - **Rounds**: three layouts compared (chose C Guided); palettes and fonts compared; a Material-style role system built from the owner's design note; shading round (S1 to S3); the owner chose S2, then asked for more contrast and readability and a copy review.
 - **Findings worth keeping**: the `materialyoucolor` 2025 spec misbehaves (pin 2021); 7:1 on a mid-tone fill still reads badly, so the rule is light text on deep fills and dark text only on light fills; opacity on text lowered contrast below target; two dot-matrix repos carry no licence.
 - **Sync**: local `main` equals `origin/main`; no open PRs; CI green on the last three docs commits.
+## 2026-12-07 — Study-centred app: spec, tickets, shell (ticket 01)
+- **Status**: `IN PROGRESS` (01 of 15 done on `feat/study-ui-shell`)
+- **Done**: prototype with three layouts, Lab and Settings pages (branch `proto/study-page`); owner chose the side rail; spec and 15 tickets written; shell served at `/next` with top bar, language / theme / contrast, hash sections; guards for size, EN/ZH parity and external loads; CI now diffs the built `static/next/`.
+- **Numbers**: Workbench bundle 141 KB JS + 6 KB CSS gzip (budget 400); Example study 202 KB gzip (budget 250).
+- **Decisions**: dot-anime-react (MIT) for the job loader; Dot Matrix not used (proprietary licence); job indicator slot reserved, filled in ticket 05.
+- **Next**: tickets 02 and 10 in parallel; then 03.
+

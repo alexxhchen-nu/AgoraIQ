@@ -51,7 +51,7 @@ jobs:
       - name: Install and build
         run: npm ci && npm run build
       - name: Committed bundle matches the source
-        run: git diff --exit-code -- ../src/agoraiq/demo_assets/react
+        run: git diff --exit-code -- ../src/agoraiq/demo_assets/react ../src/agoraiq/web/static/next
   test:
     name: Test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest

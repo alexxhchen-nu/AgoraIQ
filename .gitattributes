@@ -3,3 +3,6 @@
 src/agoraiq/demo_assets/react/** -text
 # Front-end sources build the bundle; same bytes on every OS.
 frontend/** text eol=lf
+# Built Study-centred app: byte-for-byte as Vite wrote it (CI compares).
+src/agoraiq/web/static/next/app.js -text
+src/agoraiq/web/static/next/app.css -text

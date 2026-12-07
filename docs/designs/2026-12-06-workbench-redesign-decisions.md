@@ -2,7 +2,7 @@
 
 Outcome of `/grill-with-docs`. Vocabulary is in `GLOSSARY.md`; hard-to-reverse
 choices are in `docs/adr/0001` to `0003`. The next steps are `/prototype`,
-then `/to-spec` and `/to-tickets`. Status: round 3 below is still open.
+then `/to-spec` and `/to-tickets`. Status: grilling complete; design exploration next.
 
 ## Why
 
@@ -54,12 +54,16 @@ real cost for non-technical users is code signing (Windows SmartScreen, macOS
 Gatekeeper), which needs paid certificates; that is a decision for the owner
 before any installer is promised.
 
-## Still open (round 3)
+## Round 3 (settled 2026-12-07)
 
-1. **Settings precedence.** When an environment variable and a saved setting
-   disagree, which wins? Recommended: the environment wins and the page says
-   so, because a hosted service will set values that way.
-2. **Installer spike.** Run the Briefcase and PyApp spike now, or after the
-   web UI is built? Recommended: after; the launcher is enough to test with.
-3. **Prototype count.** Three design directions through `/oil-ui-pro` before
-   choosing one. Recommended: yes, three.
+| # | Decision |
+| --- | --- |
+| Q19 | **The interface wins.** A setting saved in the Settings page overrides an environment variable. An environment variable only supplies the default shown there (with its name, so the source is visible). A hosted deployment can lock a setting through an environment variable, because there the operator, not the user, owns it. |
+| Q20 | The installer spike (Briefcase, PyApp) waits until the web UI is built; the uv launcher is enough for testing. |
+| Q21 | Three design directions through `/oil-ui-pro` before one is chosen and prototyped. |
+
+The design tree has no open branches. Next: three directions, then `/prototype`, `/to-spec`, `/to-tickets`.
+
+## Design round 1 (2026-12-07)
+
+Three directions were compared on the same Study page: A Atelier (editorial, light), B Observatory (dark, glass over a live data field), C Guided (a big next step with colour-coded stages). **The owner chose C · Guided** and asked for different colours. Three palettes of C are being compared: C1 Dusk (indigo and coral), C2 Moss & Clay (green and clay) and C3 Graphite & Lime (near-black and lime). Candidate sources are in `.scratch/workbench-redesign/` (not committed).

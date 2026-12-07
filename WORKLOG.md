@@ -799,3 +799,7 @@
 - **Incident**: with `GOVINFO_API_KEY` in Colab Secrets, Job A exported it and two GovInfo tests read the real key, failed, and pytest printed its first 12 and last 13 characters in Colab output. Not pushed anywhere; the local copy of that output was deleted. Owner advised to rotate the key.
 - **Fix** (`514f956`): `tests/conftest.py` autouse `isolate_credentials` removes `*_API_KEY`, `*_TOKEN` and `FIRECRAWL_BASE_URL` for every test; `tests/test_credential_isolation.py` runs the GovInfo tests under a shell key; notebook Job A strips Colab keys from the pytest environment.
 - **Colab re-run** (`514f956`): A `599 passed, 7 skipped`, exit 0; B hearings fetched and demo built; C local 403, Firecrawl ok, Jina ok, TinyFish needs a key.
+## 2026-12-06 — Release v0.6.2
+- **Status**: `COMPLETED`
+- **Scope**: 40 commits since `v0.6.1`: opt-in web readers, `agora hearings`, zero-install demo on GitHub Pages, GovInfo POST search, GBK fix, CI repair, credential isolation, Colab heavy-jobs notebook, CSS split. Notes: GitHub Release `v0.6.2`.
+- **Verification**: CI green before tagging; 599 passed, 7 skipped; 92.36% coverage.

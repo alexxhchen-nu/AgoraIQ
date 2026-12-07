@@ -7,7 +7,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12%2B-7b2cbf.svg" alt="Python 3.12+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9d4edd.svg" alt="License MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff%20(80%20cols)-c77dff.svg" alt="Ruff 80-col Style"></a>
-  <img src="https://img.shields.io/badge/version-v0.6.1-7b2cbf.svg" alt="AgoraIQ v0.6.1">
+  <img src="https://img.shields.io/badge/version-v0.6.2-7b2cbf.svg" alt="AgoraIQ v0.6.2">
   <img src="https://img.shields.io/badge/IRB%20隐私合规-零泄露-0ea5e9.svg" alt="IRB Zero PII Leak">
   <a href="https://alexxhchen-nu.github.io/AgoraIQ/"><img src="https://img.shields.io/badge/demo-live-0ea5e9.svg" alt="在线演示"></a>
   <a href="https://colab.research.google.com/github/alexxhchen-nu/AgoraIQ/blob/main/notebooks/agoraiq_quickstart_colab_kaggle.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>

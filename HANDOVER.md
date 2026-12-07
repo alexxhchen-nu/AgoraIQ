@@ -1,9 +1,9 @@
-# AgoraIQ — Project Handoff Document (`v0.6.1`)
+# AgoraIQ — Project Handoff Document (`v0.6.2`)
 
-- **Last Updated**: `2026-12-06T01:10:00-06:00`
+- **Last Updated**: `2026-12-06T02:00:00-06:00`
 - **Repository**: `https://github.com/alexxhchen-nu/AgoraIQ`
-- **Branch / HEAD**: `main` (pushed with the CI, GBK and Pages fixes; `v0.6.1` tagged)
-- **Latest Release**: [`v0.6.1`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.1)
+- **Branch / HEAD**: `main`, `v0.6.2` tagged
+- **Latest Release**: [`v0.6.2`](https://github.com/alexxhchen-nu/AgoraIQ/releases/tag/v0.6.2) (readers, hearings, Pages demo, Colab)
 - **CI**: GitHub Actions was **red from `7c5c344` (2026-12-02) to `95676c5`**: a Playwright mobile-overflow test (Observatory header buttons, since the icon sprite `0523d7c`) that is skipped when Playwright is not installed. Fixed in `6920498`; Playwright is now installed in the local venv, so local runs match CI. Local full suite `595 passed, 7 skipped`, **93.70%** coverage; `ruff` 0 warnings. Check `gh run list` after each push.
 
 ## 0. Active Workstream — Next-Session Pickup

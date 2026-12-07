@@ -486,7 +486,7 @@ def _default_http_fetcher(
             data=body,
             method="POST" if body is not None else "GET",
             headers={
-                "User-Agent": "AgoraIQ/0.6.1 (local-research-lab)",
+                "User-Agent": "AgoraIQ/0.6.2 (local-research-lab)",
                 **headers,
             },
         )

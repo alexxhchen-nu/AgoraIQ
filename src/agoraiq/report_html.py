@@ -1002,7 +1002,7 @@ _JS_EXPORT_LINES: tuple[str, ...] = (
     "  onClick('btn-exp-adj', () => {",
     "    const items = buildAdjudicationItems();",
     "    const out = {",
-    "      version: data.version || '0.6.1',",
+    "      version: data.version || '0.6.2',",
     "      exported_at: new Date().toISOString(),",
     "      decisions: items.map(it => ({",
     "        doc_id: it.doc_id,",

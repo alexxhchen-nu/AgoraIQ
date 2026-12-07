@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { DotMatrix } from "dot-anime-react";
 import { Glass, SegmentedControl } from "glisse";
 import { NumberTicker } from "@/components/motion/number-ticker";
 import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
@@ -48,29 +49,33 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
   );
 }
 
-/** 5x5 dot grid loader; own drawing, no third-party code. */
+// 5x5 ripple from the centre. Index = row * 5 + column.
+const RIPPLE = [
+  [12],
+  [7, 11, 13, 17],
+  [2, 6, 8, 10, 14, 16, 18, 22],
+  [1, 3, 5, 9, 15, 19, 21, 23],
+  [7, 11, 13, 17],
+];
+
 function Dots() {
-  const cells = useMemo(() => {
-    const out: { r: number; hide: boolean }[] = [];
-    for (let y = 0; y < 5; y++)
-      for (let x = 0; x < 5; x++) {
-        const r = Math.hypot(x - 2, y - 2);
-        out.push({ r, hide: r > 2.3 });
-      }
-    return out;
-  }, []);
+  const still =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (
-    <div className="dots" aria-hidden="true">
-      {cells.map((c, i) => (
-        <i
-          key={i}
-          style={{
-            animationDelay: `${c.r * 0.16}s`,
-            visibility: c.hide ? "hidden" : "visible",
-          }}
-        />
-      ))}
-    </div>
+    <DotMatrix
+      sequence={still ? [[2, 6, 8, 10, 14, 16, 18, 22]] : RIPPLE}
+      cols={5}
+      rows={5}
+      dotSize={4}
+      gap={2}
+      shape="circle"
+      interval={140}
+      active={!still}
+      color="var(--ag-text)"
+      inactiveColor="color-mix(in srgb, var(--ag-text) 18%, transparent)"
+      aria-hidden="true"
+    />
   );
 }
 

@@ -5,6 +5,7 @@
   "description": "Optional React UI for AgoraIQ. Built output is committed under src/agoraiq/demo_assets/react/ so users never need Node.",
   "scripts": {
     "check": "tsc --noEmit",
+    "prototype": "vite --config vite.prototype.config.ts",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {

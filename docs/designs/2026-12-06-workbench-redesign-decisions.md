@@ -87,3 +87,13 @@ The owner asked for fewer colours and more shading, referencing a 3-colour poste
 - **Icons**: Kubai Line (`semibold-600`) for steps and actions; mapping: Sources folder-open, Coding list-checks, Adjudication scale, Twin World git-compare, Report file-text, Upload upload, Congress hearings database, Web page search, Built-in dataset flask, Settings sliders, Offline model shield-check, Language languages.
 - **Dot engine**: read as the dot-matrix family (Doticon, dot-matrix-animations). Neither repo declares a licence, so their code is not used; a small 5x5 dot-grid loader was drawn from scratch and is used only for working states (background jobs), with a reduced-motion fallback.
 - **Lint**: the screenshot tool caught text contrast lowered by `opacity` on the blue card; opacity is not used on text over saturated fills. Remaining `boxedGroups` note is the dashed add-material drop targets, which are intentional.
+
+
+## Logged for later: user-chosen colour schemes (2026-12-07)
+
+Not built yet; recorded so the design leaves room for it.
+
+- **Direction**: a Researcher will be able to choose their own colour scheme in Settings (and, once hosted, per account). The Material-style role system already supports this: one source colour, a theme (light or dark) and a contrast level generate every role, so a scheme is three small values, not a full palette.
+- **Presets**: the owner likes S3 Graphite Shade (neutral shading with one lime accent) and wants it kept as a preset. S2 Ice, Electric, Deep stays the current default direction.
+- **Constraints to keep now**: every colour in the app is read from roles (no hard-coded hex in components), so swapping a scheme never needs component changes; every scheme must pass the same contrast checks (7:1 body text, 3:1 edges) before it can be offered, which the generator already audits.
+- **Status**: no code or design change made for this. The S2 readability pass (7:1 text, larger type, reviewed copy) is prepared in `.scratch/workbench-redesign/` (`make_s2.py`) but has not been run or committed.

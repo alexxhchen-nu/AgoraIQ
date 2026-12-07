@@ -1,0 +1,65 @@
+# Workbench redesign: decisions from the grilling session (2026-12-06)
+
+Outcome of `/grill-with-docs`. Vocabulary is in `GLOSSARY.md`; hard-to-reverse
+choices are in `docs/adr/0001` to `0003`. The next steps are `/prototype`,
+then `/to-spec` and `/to-tickets`. Status: round 3 below is still open.
+
+## Why
+
+The React spike (PR #41) swapped components into the old layout and came out
+worse than the vanilla page: options hidden in scrolling tabs, glass on a flat
+page, 90 times the script size, no design direction. The redesign starts from
+the Researcher's workflow, not from components.
+
+## Decided
+
+| # | Decision |
+| --- | --- |
+| Scope | Everything: the Example study page and every Workbench view. |
+| Q1 | Primary user is the **Researcher** who has never used a terminal. Reviewers are served by the Example study and the Report. |
+| Q2 | Web UI only for now. Start it with a double-click **Launcher** and, in parallel, a Colab button. A terminal start stays documented with a tutorial. A desktop app is a later option, depending on technical difficulty. |
+| Q3 | Built as if hosted: upload or fetch instead of typing local paths, a per-Study id and storage, no assumption of disk access. The server still binds to localhost with no login. |
+| Q4 | Study-centred flow: a home that lists Studies, then Study steps Sources, Coding, Adjudication, Twin World, Report. The Lab is an advanced area. |
+| Q5 | The public demo is the same React app showing one read-only **Example study**. |
+| Q6 | The vanilla Workbench is deleted once React reaches parity and the owner approves. `explorer.html` stays vanilla (small, readable replication package). |
+| Q7 | Flow: design directions through `/oil-ui-pro`, then `/prototype`, then `/to-spec`, `/to-tickets`, `/implement` with `/tdd` and `/code-review`, then `/retro`. Use Glisse, beUI and Bencho wherever they fit and do not conflict with best practice; skip a library where it does not help. More motion than the vanilla pages. |
+| Q8 | Size budget in CI: Workbench at most 400 KB gzip, Example study at most 250 KB gzip. Revisit the numbers as the app grows. |
+| Q9 | All copy exists in English and Chinese; the existing key-parity test applies. |
+| Q10 | Launcher: see "Launcher research" below. |
+| Q11 | Studies live in visible folders (ADR 0003). |
+| Q12 | Existing ledger runs are grouped into a read-only "early runs" Study, not deleted. |
+| Q13 | Steps are not locked: each shows a status (not started, done, needs attention) and a prominent "next step" button, and any step can be opened at any time. |
+| Q14 | Sources step is one "Add material" panel: drag-and-drop upload (txt, md, pdf, docx, csv, jsonl), fetch from public providers (GovInfo hearings, OpenAlex, a single URL with an optional reader, saved bundles), and built-in datasets. Privacy options (flag names, replace names) live here. Everything that was command-line only gets a button. |
+| Q15 | Long operations run in the background with live progress, a cancel button, freedom to browse elsewhere, and a notification on completion. |
+| Q16 | A Settings page for the **Model connection**: offline (default) or online, endpoint and key (stored locally, never shown again), a Test connection button and model choice. Settings must reflect environment variables: show the effective value and where it comes from. |
+| Q17 | The Report step can publish a **Published page**; the public Example study is generated the same way. |
+| Q18 | The Report step offers: download the replication package (zip with `explorer.html`), read the methods and appendix in the page, and publish a page. |
+
+## Launcher research (Q10)
+
+The owner asked that a script-based launcher be left for technical users and
+that better options be checked for non-technical users. Findings from public
+sources (not yet tried in this repo):
+
+| Option | What it is | Fit |
+| --- | --- | --- |
+| uv batch launcher (`run.bat`) | Double-click script that installs `uv`, then Python and the app on first run; updates by replacing files. Reported to trigger fewer antivirus false positives than PyInstaller. | Good for technical users and early testers. Needs internet on first run and shows a console window. |
+| PyApp | A single Rust-built executable that bootstraps Python and the app on first run. | Simple to ship one file. Still needs internet on first run; unsigned executables raise SmartScreen warnings. |
+| BeeWare Briefcase | Produces MSI (Windows), DMG (macOS) and Linux packages with Python embedded. | Most familiar for non-technical users (a normal installer and Start menu entry). More setup; macOS needs signing and notarisation to avoid warnings. |
+| Tauri with a Python sidecar | A native window around the web UI, with the FastAPI server bundled by PyInstaller. | The "real desktop app" path. Large installers (one project reports about 500 MB) and the most work; the later option. |
+
+Recommendation: ship the uv launcher plus the terminal tutorial now, and run a
+short spike on Briefcase and PyApp to choose the non-technical installer. The
+real cost for non-technical users is code signing (Windows SmartScreen, macOS
+Gatekeeper), which needs paid certificates; that is a decision for the owner
+before any installer is promised.
+
+## Still open (round 3)
+
+1. **Settings precedence.** When an environment variable and a saved setting
+   disagree, which wins? Recommended: the environment wins and the page says
+   so, because a hosted service will set values that way.
+2. **Installer spike.** Run the Briefcase and PyApp spike now, or after the
+   web UI is built? Recommended: after; the launcher is enough to test with.
+3. **Prototype count.** Three design directions through `/oil-ui-pro` before
+   choosing one. Recommended: yes, three.

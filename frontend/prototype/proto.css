@@ -2,6 +2,16 @@
 @source "../src/vendor";
 @import "../src/theme/roles.css";
 
+@theme inline {
+  --color-card: var(--ag-surface);
+  --color-border: var(--ag-outline-soft);
+  --color-primary: var(--ag-nav);
+  --color-primary-foreground: var(--ag-on-nav);
+  --color-foreground: var(--ag-text);
+  --color-muted-foreground: var(--ag-text-muted);
+  --color-ring: var(--ag-accent);
+}
+
 @font-face {
   font-family: "Inter Tight";
   font-weight: 100 900;
@@ -61,28 +71,6 @@ button {
   font-weight: 800;
   font-size: 22px;
   letter-spacing: -0.01em;
-}
-.tabs {
-  display: flex;
-  gap: 4px;
-  background: var(--ag-surface);
-  border-radius: 999px;
-  padding: 5px;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--ag-shadow) 14%, transparent);
-}
-.tabs span {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 9px 18px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--ag-text-muted);
-}
-.tabs .on {
-  background: var(--ag-nav);
-  color: var(--ag-on-nav);
 }
 .right {
   display: flex;
@@ -621,47 +609,12 @@ button {
   translate: -50% 0;
   z-index: 50;
   display: flex;
-  gap: 14px;
+  gap: 10px;
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
   max-width: calc(100vw - 24px);
-  padding: 8px 14px;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--ag-surface) 78%, transparent);
-  backdrop-filter: blur(18px) saturate(1.4);
-  border: 1px solid var(--ag-outline-soft);
-  box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--ag-shadow) 55%, transparent);
-  font-size: 14px;
-  font-weight: 700;
-}
-.seg {
-  display: flex;
-  background: var(--ag-upcoming);
-  border-radius: 999px;
-  padding: 3px;
-}
-.seg button {
-  border: 0;
-  background: none;
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--ag-on-upcoming);
-}
-.seg button[aria-pressed="true"] {
-  background: var(--ag-nav);
-  color: var(--ag-on-nav);
-}
-.arrow {
-  border: 0;
-  background: var(--ag-upcoming);
-  color: var(--ag-on-upcoming);
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  font-weight: 800;
+  padding: 8px 10px;
 }
 
 /* ── narrow screens ────────────────────── */
@@ -829,5 +782,18 @@ h3 {
   .opt,
   .sc {
     transition-duration: 0.01ms;
+  }
+}
+
+.switcher {
+  --lg-fill: var(--ag-nav);
+  --lg-foreground: var(--ag-text);
+  --lg-glass: color-mix(in srgb, var(--ag-surface) 70%, transparent);
+  flex-wrap: nowrap;
+  max-width: min(960px, calc(100vw - 24px));
+}
+@media (max-width: 960px) {
+  .switcher {
+    flex-wrap: wrap;
   }
 }

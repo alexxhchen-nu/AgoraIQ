@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { Glass, SegmentedControl } from "glisse";
 import { NumberTicker } from "@/components/motion/number-ticker";
+import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { SlideConfirm } from "../src/vendor/bencho/SlideConfirm";
 import "../src/vendor/bencho/SlideConfirm.css";
 import { COPY, QUOTES, type Copy, type Lang } from "./copy";
@@ -98,14 +100,19 @@ function Header({ t, lang }: { t: Copy; lang: Lang }) {
   return (
     <div className="top">
       <span className="brand">AgoraIQ</span>
-      <div className="tabs">
-        {t.tabs.map((x, i) => (
-          <span key={x} className={i === 0 ? "on" : ""}>
-            <Icon name={["folder-open", "flask", "key-round"][i]} size={18} />
-            {x}
-          </span>
-        ))}
-      </div>
+      <Tabs defaultValue="studies" variant="pill">
+        <TabsList aria-label="Sections">
+          {t.tabs.map((x, i) => (
+            <TabsTrigger
+              key={x}
+              value={["studies", "lab", "settings"][i]}
+              icon={<Icon name={["folder-open", "flask", "key-round"][i]} size={18} />}
+            >
+              {x}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
       <div className="right">
         <div className="job">
           <Dots />
@@ -487,55 +494,56 @@ function Switcher(props: {
   lang: Lang;
   setLang: (l: Lang) => void;
 }) {
-  const { t, variant, setVariant } = props;
-  const idx = VARIANTS.indexOf(variant);
-  const go = (d: number) =>
-    setVariant(VARIANTS[(idx + d + VARIANTS.length) % VARIANTS.length]);
+  const { t } = props;
   return (
-    <div className="switcher" role="toolbar" aria-label="Prototype controls">
-      <button className="arrow" aria-label="Previous variant" onClick={() => go(-1)}>
-        ←
-      </button>
-      <span>
-        {variant} · {t.variants[idx]}
-      </span>
-      <button className="arrow" aria-label="Next variant" onClick={() => go(1)}>
-        →
-      </button>
-      <div className="seg">
-        {(["light", "dark"] as Theme[]).map((x, i) => (
-          <button
-            key={x}
-            aria-pressed={props.theme === x}
-            onClick={() => props.setTheme(x)}
-          >
-            {t.theme[i]}
-          </button>
-        ))}
-      </div>
-      <div className="seg">
-        {(["standard", "medium", "high"] as Contrast[]).map((x, i) => (
-          <button
-            key={x}
-            aria-pressed={props.contrast === x}
-            onClick={() => props.setContrast(x)}
-          >
-            {t.contrast[i]}
-          </button>
-        ))}
-      </div>
-      <div className="seg">
-        {(["en", "zh"] as Lang[]).map((x) => (
-          <button
-            key={x}
-            aria-pressed={props.lang === x}
-            onClick={() => props.setLang(x)}
-          >
-            {x === "en" ? "EN" : "中文"}
-          </button>
-        ))}
-      </div>
-    </div>
+    <Glass
+      className="switcher"
+      role="toolbar"
+      aria-label="Prototype controls"
+      style={{ borderRadius: 24 }}
+    >
+      <SegmentedControl
+        size="sm"
+        aria-label="Layout"
+        value={props.variant}
+        onValueChange={(v) => props.setVariant(v as Variant)}
+        items={VARIANTS.map((v, i) => ({
+          value: v,
+          label: `${v} · ${t.variants[i]}`,
+        }))}
+      />
+      <SegmentedControl
+        size="sm"
+        aria-label="Theme"
+        value={props.theme}
+        onValueChange={(v) => props.setTheme(v as Theme)}
+        items={[
+          { value: "light", label: t.theme[0] },
+          { value: "dark", label: t.theme[1] },
+        ]}
+      />
+      <SegmentedControl
+        size="sm"
+        aria-label="Contrast"
+        value={props.contrast}
+        onValueChange={(v) => props.setContrast(v as Contrast)}
+        items={[
+          { value: "standard", label: t.contrast[0] },
+          { value: "medium", label: t.contrast[1] },
+          { value: "high", label: t.contrast[2] },
+        ]}
+      />
+      <SegmentedControl
+        size="sm"
+        aria-label="Language"
+        value={props.lang}
+        onValueChange={(v) => props.setLang(v as Lang)}
+        items={[
+          { value: "en", label: "EN" },
+          { value: "zh", label: "中文" },
+        ]}
+      />
+    </Glass>
   );
 }
 

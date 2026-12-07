@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { Icon } from "./Icon";
 import type { Contrast, Key, Lang, Theme } from "./prefs";
@@ -57,6 +58,27 @@ function Choice<T extends string>({
 
 export function TopBar(p: Props) {
   const { t } = p;
+  const menu = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const close = () => menu.current?.removeAttribute("open");
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && menu.current?.open) {
+        close();
+        menu.current.querySelector("summary")?.focus();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      if (menu.current && !menu.current.contains(e.target as Node)) close();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, []);
+
   return (
     <header className="top">
       <span className="brand">{t("app.name")}</span>
@@ -76,7 +98,7 @@ export function TopBar(p: Props) {
           <Icon name="shield-check" size={18} />
           {p.offline ? t("model.offline") : t("model.online")}
         </span>
-        <details className="appearance">
+        <details className="appearance" ref={menu}>
           <summary aria-label={t("appearance.label")}>
             <Icon name="languages" size={18} />
             <span>{p.lang === "zh" ? "中文" : "EN"}</span>

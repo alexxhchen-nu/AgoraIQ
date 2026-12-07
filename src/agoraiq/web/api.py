@@ -100,6 +100,7 @@ from agoraiq.web.schemas import (
     SimulatePreviewRequest,
 )
 from agoraiq.web.sources_routes import register_source_routes
+from agoraiq.web.studies_routes import register_study_routes
 
 __all__ = ["_safe_csv_cell", "create_app"]
 
@@ -201,6 +202,7 @@ def _ingest_response_from_result(
 def create_app(
     storage: ProvenanceStorage,
     workspace_root: Path | str,
+    studies_root: Path | None = None,
 ) -> FastAPI:
     """Create and configure the local AgoraIQ FastAPI Web Workbench app."""
     root = Path(workspace_root).expanduser().resolve()
@@ -837,5 +839,6 @@ def create_app(
         )
 
     register_source_routes(app, root)
+    register_study_routes(app, storage, studies_root)
 
     return app

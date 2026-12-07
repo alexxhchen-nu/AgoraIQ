@@ -825,4 +825,8 @@
 - **Numbers**: Workbench bundle 141 KB JS + 6 KB CSS gzip (budget 400); Example study 202 KB gzip (budget 250).
 - **Decisions**: dot-anime-react (MIT) for the job loader; Dot Matrix not used (proprietary licence); job indicator slot reserved, filled in ticket 05.
 - **Next**: tickets 02 and 10 in parallel; then 03.
+## 2026-12-07 — Study-centred app: Studies list and create (ticket 02)
+- **Done**: `GET/POST /api/studies`, `GET/PATCH /api/studies/{id}`; one visible folder per Study (`~/AgoraIQ` or `AGORAIQ_STUDIES_DIR`) with a small `study.json`; read-only "early runs" Study built from the ledger; names checked, duplicates refused, folders cannot leave the Studies location. Studies page: create, list, rename, empty state, plain messages in EN and ZH. The appearance menu closes on Escape and outside click and fits phones.
+- **Tests**: `tests/test_studies_api.py` (25 cases) through the HTTP seam.
+- **Next**: 03 (Study page: rail and header block); 10 (model connection) in parallel.
 

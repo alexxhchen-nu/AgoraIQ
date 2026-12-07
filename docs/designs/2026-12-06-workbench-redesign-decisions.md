@@ -67,3 +67,5 @@ The design tree has no open branches. Next: three directions, then `/prototype`,
 ## Design round 1 (2026-12-07)
 
 Three directions were compared on the same Study page: A Atelier (editorial, light), B Observatory (dark, glass over a live data field), C Guided (a big next step with colour-coded stages). **The owner chose C · Guided** and asked for different colours. Three palettes of C are being compared: C1 Dusk (indigo and coral), C2 Moss & Clay (green and clay) and C3 Graphite & Lime (near-black and lime). Candidate sources are in `.scratch/workbench-redesign/` (not committed).
+
+Round 2 of colour: the owner liked C3 Graphite & Lime best and asked for a more academic look that fits the current rust and teal theme. Three variants were made on a graphite hero with Instrument Serif headings and paper tints from `tokens.css`: D1 Rust & Teal (our own pairing), D2 Lime (softened), D3 Gilt.

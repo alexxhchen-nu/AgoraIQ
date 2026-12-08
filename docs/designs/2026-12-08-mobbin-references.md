@@ -79,3 +79,34 @@ Report panel states the audience in words and asks for a deliberate slide
 before anything is published, and will show the link with Copy and Unpublish
 once publishing exists (ticket 12).
 
+## Adding material (ticket 04)
+
+Choosing a source: option cards with an icon, a name and one line, grouped:
+[Zapier](https://mobbin.com/screens/fda9be6b-7e6a-4dc3-a08c-e5e9fab954c2),
+[Databricks](https://mobbin.com/screens/b5bd331d-eeb6-4987-8808-a954395519b7),
+[Notion](https://mobbin.com/screens/0616d54f-6fba-4d7e-bf92-2780564f5363).
+
+Upload area: a dashed box with one sentence and one line naming the formats
+and the size limit:
+[Unify](https://mobbin.com/screens/d1974624-ee4b-468a-b603-b472b193e11d),
+[Chatbase](https://mobbin.com/screens/2690363e-5752-4d08-aa03-6ad2dbc42f27),
+[Fiverr](https://mobbin.com/screens/9feef30c-b0e1-4cde-ac17-6d149f641206).
+
+Progress and errors, one row per file with its own status and reason:
+[PandaDoc](https://mobbin.com/screens/6e7783c1-2ce2-4ba2-832d-bab89ec45f67),
+[AWS](https://mobbin.com/screens/d0b2a1fa-99a9-4c29-ba83-f77a3f850d40),
+[Whop](https://mobbin.com/screens/03fc821c-eec1-4278-bf97-8f8ac202d34c),
+[Proton](https://mobbin.com/screens/12f6528d-e78a-4540-9087-784c0baa9172).
+
+Summary after import: imported, failed with the reason, duplicates skipped:
+[Shopify](https://mobbin.com/screens/16fc3a9e-faeb-4ae3-8bec-59851031656d),
+[Square](https://mobbin.com/screens/a13e0b6c-1806-4f5c-a390-956c0fe93ad5),
+[Remote](https://mobbin.com/screens/df714691-d3d1-41b2-b193-8719780717d3).
+
+Applied: option cards in two groups, a dashed upload box with the limit line,
+a one-line summary ("Added 2 · Skipped 1 · Not added 1") above one row per
+file, and the Sources step turning done as soon as one source is added.
+Not applied: real per-file upload progress (the server takes the batch in one
+request, so the panel shows dots and one sentence), and a "fix and reimport"
+action (the reason is shown instead).
+

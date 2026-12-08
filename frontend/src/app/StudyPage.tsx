@@ -1,10 +1,11 @@
 import { Button, Glass } from "glisse";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NumberTicker } from "@/components/motion/number-ticker";
 import { ApiError, getStudy, type Study } from "./api";
 import { SlideConfirm } from "../vendor/bencho/SlideConfirm";
 import "../vendor/bencho/SlideConfirm.css";
 import { Icon } from "./Icon";
+import { SourcesPanel } from "./SourcesPanel";
 import { Loading } from "./Loading";
 import type { Key } from "./prefs";
 
@@ -153,28 +154,35 @@ export function StudyPage({ id, t }: { id: string; t: T }) {
   const heroRef = useRef<HTMLElement | null>(null);
   const [heroSeen, setHeroSeen] = useState(true);
 
+  const load = useCallback(
+    (keepCurrent: boolean) => {
+      let live = true;
+      getStudy(id)
+        .then((s) => {
+          if (!live) return;
+          setStudy(s);
+          if (!keepCurrent) setCurrent(s.next_step);
+        })
+        .catch((err) => {
+          if (live)
+            setProblem(
+              err instanceof ApiError && err.status === 404
+                ? "missing"
+                : "failed",
+            );
+        });
+      return () => {
+        live = false;
+      };
+    },
+    [id],
+  );
+
   useEffect(() => {
-    let live = true;
     setStudy(null);
     setProblem("");
-    getStudy(id)
-      .then((s) => {
-        if (!live) return;
-        setStudy(s);
-        setCurrent(s.next_step);
-      })
-      .catch((err) => {
-        if (live)
-          setProblem(
-            err instanceof ApiError && err.status === 404
-              ? "missing"
-              : "failed",
-          );
-      });
-    return () => {
-      live = false;
-    };
-  }, [id]);
+    return load(false);
+  }, [load]);
 
   useEffect(() => {
     const el = heroRef.current;
@@ -316,7 +324,9 @@ export function StudyPage({ id, t }: { id: string; t: T }) {
                   {t(TITLE[s.id])}
                 </h2>
                 <p className="lead">{t(LINE[s.id])}</p>
-                {s.id === "report" ? (
+                {s.id === "sources" ? (
+                  <SourcesPanel id={id} t={t} onChanged={() => load(true)} />
+                ) : s.id === "report" ? (
                   <ReportPublish t={t} />
                 ) : (
                   <p className="empty">{t("study.panel.empty")}</p>

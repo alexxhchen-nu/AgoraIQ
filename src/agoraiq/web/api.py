@@ -101,6 +101,7 @@ from agoraiq.web.schemas import (
 )
 from agoraiq.web.sources_routes import register_source_routes
 from agoraiq.web.studies_routes import register_study_routes
+from agoraiq.web.study_sources_routes import register_study_sources_routes
 
 __all__ = ["_safe_csv_cell", "create_app"]
 
@@ -840,5 +841,6 @@ def create_app(
 
     register_source_routes(app, root)
     register_study_routes(app, storage, studies_root)
+    register_study_sources_routes(app, storage, studies_root)
 
     return app

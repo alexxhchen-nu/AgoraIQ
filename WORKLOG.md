@@ -839,4 +839,9 @@
 - **Done**: beUI NumberTicker in the progress ring; dot-anime-react (MIT, pinned) as the loading state; Glisse `Glass` and `Button` for a floating "Up next" bar that appears once the header block scrolls away; vendored Bencho `SlideConfirm` (patched: label, done label, callback, colour roles) in the Report panel. Publishing is not built, so the slide states that nothing was published.
 - **Mobbin**: publish flows (Plane, Notion, Adobe Express), loading and floating next-step patterns recorded in `docs/designs/2026-12-08-mobbin-references.md`.
 - **Size**: Workbench bundle about 216 KB gzip (budget 400).
+## 2026-12-08 — Study-centred app: Sources step (ticket 04)
+- **Done**: `GET /api/studies/{id}/sources`, `POST .../sources/files` (multipart) and `POST .../sources/datasets`. Files are stored byte for byte under the Study folder, one sub-folder per source, with a `sources.json` manifest. Per-file results: added, duplicate (same content) or failed (type, empty, too large, unreadable, no text), each with a code the interface words in EN and ZH. No endpoint accepts a path. Adding a source marks the Sources step done. Panel: option cards, dashed upload box, built-in dataset list, per-file outcome rows, sources list with counts.
+- **Tests**: `tests/test_study_sources_api.py` (17 cases).
+- **Not yet**: GovInfo hearings, web pages and Source bundles (ticket 06, after background jobs); real upload progress.
+- **Next**: 05 (background jobs), 10 (model connection).
 

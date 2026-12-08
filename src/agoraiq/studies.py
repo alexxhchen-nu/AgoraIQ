@@ -282,3 +282,16 @@ class StudyStore:
                 self._write(folder, updated)
                 return updated
         raise StudyError("not_found", "That Study does not exist.")
+
+    def folder(self, study_id: str) -> Path:
+        """The folder of a Study that can take changes."""
+        if study_id == EARLY_RUNS_ID:
+            raise StudyError(
+                "read_only", "Early runs is read-only and cannot be changed."
+            )
+        if not _ID.match(study_id):
+            raise StudyError("not_found", "That Study does not exist.")
+        for folder, study in self._read_all():
+            if study.id == study_id:
+                return folder
+        raise StudyError("not_found", "That Study does not exist.")

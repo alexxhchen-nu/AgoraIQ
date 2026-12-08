@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useActiveJobs } from "./jobs";
 import { usePrefs } from "./prefs";
 import { StudiesPage } from "./StudiesPage";
 import { StudyPage } from "./StudyPage";
@@ -44,6 +45,7 @@ function useOffline(): boolean {
 export function App() {
   const prefs = usePrefs();
   const offline = useOffline();
+  const jobs = useActiveJobs();
   const [route, setRoute] = useState<Route>(fromHash);
   const section = route.section;
   const { t } = prefs;
@@ -69,6 +71,7 @@ export function App() {
         section={section}
         onSection={go}
         offline={offline}
+        jobs={jobs}
         lang={prefs.lang}
         onLang={prefs.setLang}
         theme={prefs.theme}

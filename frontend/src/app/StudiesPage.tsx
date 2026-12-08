@@ -82,9 +82,9 @@ function StudyCard({
             </button>
           </form>
         ) : (
-          <span className="study-name">
+          <a className="study-name" href={`#/studies/${study.id}`}>
             {study.read_only ? t("studies.early.name") : study.name}
-          </span>
+          </a>
         )}
         {error && (
           <p className="error" role="alert">

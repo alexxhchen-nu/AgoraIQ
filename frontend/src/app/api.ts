@@ -1,3 +1,8 @@
+export interface StepState {
+  id: string;
+  status: string;
+}
+
 export interface Study {
   id: string;
   name: string;
@@ -6,6 +11,8 @@ export interface Study {
   read_only: boolean;
   run_count: number | null;
   next_step: string;
+  done_count: number;
+  steps: StepState[];
 }
 
 /** A failed request. The interface shows its own words, not the server's. */
@@ -43,3 +50,6 @@ export const renameStudy = (id: string, name: string) =>
     method: "PATCH",
     body: JSON.stringify({ name }),
   });
+
+export const getStudy = (id: string) =>
+  call<Study>(`/api/studies/${encodeURIComponent(id)}`);

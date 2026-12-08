@@ -829,4 +829,10 @@
 - **Done**: `GET/POST /api/studies`, `GET/PATCH /api/studies/{id}`; one visible folder per Study (`~/AgoraIQ` or `AGORAIQ_STUDIES_DIR`) with a small `study.json`; read-only "early runs" Study built from the ledger; names checked, duplicates refused, folders cannot leave the Studies location. Studies page: create, list, rename, empty state, plain messages in EN and ZH. The appearance menu closes on Escape and outside click and fits phones.
 - **Tests**: `tests/test_studies_api.py` (25 cases) through the HTTP seam.
 - **Next**: 03 (Study page: rail and header block); 10 (model connection) in parallel.
+## 2026-12-08 — Study-centred app: Study page (ticket 03) and Mobbin references
+- **Done**: Mobbin MCP connected (user config); references recorded in `docs/designs/2026-12-08-mobbin-references.md`; Studies page is now a table under a dashed new-Study card (#44). Ticket 03: a Study reports `steps` (done / next / todo), `next_step` and `done_count`; `StudyStore.complete_step` records progress for later tickets. Study page at `#/studies/<id>`: sticky rail with one line per step, deep-violet header block with the next action and a progress ring, one panel per step, back link, read-only note for Early runs.
+- **Tests**: `tests/test_study_steps.py` (12 cases, HTTP and store seams).
+- **Gotcha**: the `.ring` class collides with Tailwind's `ring` utility (draws a box); the app uses `.ring-svg`. A server started before a backend change keeps serving the old shape: restart it.
+- **Gotcha**: with many MCP node processes running, Playwright with the system Edge can hang; run browser checks under a time limit.
+- **Next**: 04 (upload and built-in datasets) and 10 (model connection) can start; 05 (background jobs) after 03.
 

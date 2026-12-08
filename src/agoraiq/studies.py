@@ -15,15 +15,24 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, computed_field
 
 from agoraiq.storage import ProvenanceStorage
 
 EARLY_RUNS_ID = "early-runs"
 EARLY_RUNS_NAME = "Early runs"
 MAX_NAME = 80
+# The five Study steps, in the order a Researcher usually meets them.
+STEPS = ("sources", "coding", "adjudication", "twin_world", "report")
 _META = "study.json"
 _ID = re.compile(r"^[0-9a-f]{12}$")
+
+
+class StepState(BaseModel):
+    """One Study step and where it stands."""
+
+    id: str
+    status: str  # "done", "next" (the first step not done) or "todo"
 
 
 class Study(BaseModel):
@@ -35,7 +44,44 @@ class Study(BaseModel):
     updated_at: str
     read_only: bool = False
     run_count: int | None = None
-    next_step: str = "sources"
+    done_steps: list[str] = Field(default_factory=list)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def steps(self) -> list[StepState]:
+        """Status of each step. Read-only Studies have none."""
+        if self.read_only:
+            return []
+        first_open = next(
+            (x for x in STEPS if x not in self.done_steps), None
+        )
+        return [
+            StepState(
+                id=x,
+                status=(
+                    "done"
+                    if x in self.done_steps
+                    else "next"
+                    if x == first_open
+                    else "todo"
+                ),
+            )
+            for x in STEPS
+        ]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def next_step(self) -> str:
+        """The first step not done, or the report when all are done."""
+        if self.read_only:
+            return "report"
+        return next((x for x in STEPS if x not in self.done_steps), "report")
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def done_count(self) -> int:
+        """How many steps are done."""
+        return 0 if self.read_only else len(set(self.done_steps) & set(STEPS))
 
 
 class StudyError(Exception):
@@ -120,7 +166,6 @@ class StudyStore:
             updated_at=newest,
             read_only=True,
             run_count=len(runs),
-            next_step="report",
         )
 
     def list(self) -> list[Study]:
@@ -170,7 +215,13 @@ class StudyStore:
     def _write(folder: Path, study: Study) -> None:
         tmp = folder / f"{_META}.tmp"
         tmp.write_text(
-            json.dumps(study.model_dump(), ensure_ascii=False, indent=2),
+            json.dumps(
+                study.model_dump(
+                    exclude={"steps", "next_step", "done_count"}
+                ),
+                ensure_ascii=False,
+                indent=2,
+            ),
             encoding="utf-8",
         )
         tmp.replace(folder / _META)
@@ -204,6 +255,29 @@ class StudyStore:
                 self._check_free(name, except_id=study_id)
                 updated = study.model_copy(
                     update={"name": name, "updated_at": _now()}
+                )
+                self._write(folder, updated)
+                return updated
+        raise StudyError("not_found", "That Study does not exist.")
+
+    def complete_step(self, study_id: str, step: str) -> Study:
+        """Record that a step is done. Later tickets call this when a step
+        finishes. Finishing a step twice counts once."""
+        if study_id == EARLY_RUNS_ID:
+            raise StudyError(
+                "read_only", "Early runs is read-only and cannot be changed."
+            )
+        if step not in STEPS:
+            raise StudyError("invalid", f"Unknown step: {step}.")
+        if not _ID.match(study_id):
+            raise StudyError("not_found", "That Study does not exist.")
+        for folder, study in self._read_all():
+            if study.id == study_id:
+                done = list(study.done_steps)
+                if step not in done:
+                    done.append(step)
+                updated = study.model_copy(
+                    update={"done_steps": done, "updated_at": _now()}
                 )
                 self._write(folder, updated)
                 return updated

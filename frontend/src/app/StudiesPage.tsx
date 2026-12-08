@@ -52,8 +52,8 @@ function StudyCard({
   }
 
   return (
-    <li className={"study" + (study.read_only ? " ro" : "")}>
-      <div className="study-main">
+    <tr className={"study" + (study.read_only ? " ro" : "")}>
+      <td className="c-name" data-label={t("studies.col.name")}>
         {editing ? (
           <form className="inline" onSubmit={save}>
             <label className="sr-only" htmlFor={`rename-${study.id}`}>
@@ -82,37 +82,42 @@ function StudyCard({
             </button>
           </form>
         ) : (
-          <h2 className="study-name">
+          <span className="study-name">
             {study.read_only ? t("studies.early.name") : study.name}
-          </h2>
+          </span>
         )}
         {error && (
           <p className="error" role="alert">
             {error}
           </p>
         )}
-        <p className="meta">
-          {study.read_only ? (
-            <>
-              <span className="chip">{t("studies.readonly")}</span>
-              {t("studies.runs", { count: study.run_count ?? 0 })}
-            </>
-          ) : (
-            <>
-              <span className="chip next">
-                {t("studies.next")}: {t(NEXT[study.next_step] ?? "step.sources")}
-              </span>
-              {t("studies.activity", { when })}
-            </>
-          )}
-        </p>
-      </div>
-      {!study.read_only && !editing && (
-        <button className="btn quiet" type="button" onClick={() => setEditing(true)}>
-          {t("studies.rename")}
-        </button>
-      )}
-    </li>
+      </td>
+      <td className="c-next" data-label={t("studies.col.next")}>
+        {study.read_only ? (
+          <span className="chip">{t("studies.readonly")}</span>
+        ) : (
+          <span className="chip next">
+            {t(NEXT[study.next_step] ?? "step.sources")}
+          </span>
+        )}
+      </td>
+      <td className="c-when" data-label={t("studies.col.activity")}>
+        {study.read_only
+          ? t("studies.runs", { count: study.run_count ?? 0 })
+          : when}
+      </td>
+      <td className="c-act">
+        {!study.read_only && !editing && (
+          <button
+            className="btn quiet"
+            type="button"
+            onClick={() => setEditing(true)}
+          >
+            {t("studies.rename")}
+          </button>
+        )}
+      </td>
+    </tr>
   );
 }
 
@@ -155,6 +160,7 @@ export function StudiesPage({ t, lang }: { t: T; lang: string }) {
     <section aria-labelledby="studies-title">
       <h1 id="studies-title">{t("page.studies.title")}</h1>
       <form className="create" onSubmit={create}>
+        <h2 className="create-title">{t("studies.new.title")}</h2>
         <label htmlFor="new-study">{t("studies.new.label")}</label>
         <div className="row">
           <input
@@ -189,11 +195,30 @@ export function StudiesPage({ t, lang }: { t: T; lang: string }) {
         <p className="empty">{t("studies.empty")}</p>
       )}
       {studies && studies.length > 0 && (
-        <ul className="studies" aria-label={t("page.studies.title")}>
-          {studies.map((s) => (
-            <StudyCard key={s.id} study={s} t={t} lang={lang} onRenamed={replace} />
-          ))}
-        </ul>
+        <table className="studies">
+          <caption className="sr-only">{t("page.studies.title")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("studies.col.name")}</th>
+              <th scope="col">{t("studies.col.next")}</th>
+              <th scope="col">{t("studies.col.activity")}</th>
+              <th scope="col">
+                <span className="sr-only">{t("studies.col.actions")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {studies.map((x) => (
+              <StudyCard
+                key={x.id}
+                study={x}
+                t={t}
+                lang={lang}
+                onRenamed={replace}
+              />
+            ))}
+          </tbody>
+        </table>
       )}
     </section>
   );

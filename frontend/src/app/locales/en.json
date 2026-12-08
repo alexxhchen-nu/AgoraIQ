@@ -33,8 +33,6 @@
   "studies.new.hint": "Give your Study a name. You can change it later.",
   "studies.create": "Create Study",
   "studies.empty": "No Studies yet. Create your first one above, then add material.",
-  "studies.next": "Up next",
-  "studies.activity": "Last activity {when}",
   "studies.readonly": "Read-only",
   "studies.runs": "{count} earlier runs",
   "studies.rename": "Rename",
@@ -46,5 +44,10 @@
   "studies.err.readonly": "Early runs is read-only.",
   "studies.err.generic": "Something went wrong. Check that AgoraIQ is still running and try again.",
   "studies.err.load": "Your Studies could not be loaded. Check that AgoraIQ is still running.",
-  "studies.early.name": "Early runs"
+  "studies.early.name": "Early runs",
+  "studies.col.name": "Name",
+  "studies.col.next": "Up next",
+  "studies.col.activity": "Last activity",
+  "studies.new.title": "Start a new Study",
+  "studies.col.actions": "Actions"
 }

@@ -1,11 +1,28 @@
 import { useEffect, useState } from "react";
 import { usePrefs } from "./prefs";
 import { StudiesPage } from "./StudiesPage";
+import { StudyPage } from "./StudyPage";
 import { SECTIONS, TopBar, type Section } from "./TopBar";
 
-function fromHash(): Section {
-  const id = location.hash.replace(/^#\/?/, "");
-  return SECTIONS.some((s) => s.id === id) ? (id as Section) : "studies";
+interface Route {
+  section: Section;
+  studyId: string | null;
+}
+
+function fromHash(): Route {
+  const [first = "", second = ""] = location.hash
+    .replace(/^#\/?/, "")
+    .split("/");
+  const section = SECTIONS.some((s) => s.id === first)
+    ? (first as Section)
+    : "studies";
+  return {
+    section,
+    studyId:
+      section === "studies" && /^[0-9a-z-]{1,40}$/.test(second)
+        ? second
+        : null,
+  };
 }
 
 /** Whether the server's default model is the offline one. */
@@ -27,18 +44,19 @@ function useOffline(): boolean {
 export function App() {
   const prefs = usePrefs();
   const offline = useOffline();
-  const [section, setSection] = useState<Section>(fromHash);
+  const [route, setRoute] = useState<Route>(fromHash);
+  const section = route.section;
   const { t } = prefs;
 
   useEffect(() => {
-    const on = () => setSection(fromHash());
+    const on = () => setRoute(fromHash());
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
 
   const go = (s: Section) => {
     location.hash = `/${s}`;
-    setSection(s);
+    setRoute({ section: s, studyId: null });
   };
 
   return (
@@ -60,7 +78,11 @@ export function App() {
       />
       <main id="main" tabIndex={-1} className="page">
         {section === "studies" ? (
-          <StudiesPage t={t} lang={prefs.lang} />
+          route.studyId ? (
+            <StudyPage id={route.studyId} t={t} />
+          ) : (
+            <StudiesPage t={t} lang={prefs.lang} />
+          )
         ) : (
           <>
             <h1>{t(`page.${section}.title`)}</h1>

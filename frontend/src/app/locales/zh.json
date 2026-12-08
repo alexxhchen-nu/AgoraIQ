@@ -33,8 +33,6 @@
   "studies.new.hint": "给研究起个名字，之后可以修改。",
   "studies.create": "新建研究",
   "studies.empty": "还没有研究。先在上面新建一个，再添加资料。",
-  "studies.next": "下一步",
-  "studies.activity": "最近活动 {when}",
   "studies.readonly": "只读",
   "studies.runs": "早期运行 {count} 次",
   "studies.rename": "重命名",
@@ -46,5 +44,10 @@
   "studies.err.readonly": "早期运行是只读的。",
   "studies.err.generic": "出了点问题。请确认 AgoraIQ 仍在运行，然后再试一次。",
   "studies.err.load": "无法加载你的研究。请确认 AgoraIQ 仍在运行。",
-  "studies.early.name": "早期运行"
+  "studies.early.name": "早期运行",
+  "studies.col.name": "名称",
+  "studies.col.next": "下一步",
+  "studies.col.activity": "最近活动",
+  "studies.new.title": "开始一项新研究",
+  "studies.col.actions": "操作"
 }

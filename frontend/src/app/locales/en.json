@@ -45,11 +45,7 @@
   "studies.err.generic": "Something went wrong. Check that AgoraIQ is still running and try again.",
   "studies.err.load": "Your Studies could not be loaded. Check that AgoraIQ is still running.",
   "studies.early.name": "Early runs",
-  "studies.col.name": "Name",
-  "studies.col.next": "Up next",
-  "studies.col.activity": "Last activity",
   "studies.new.title": "Start a new Study",
-  "studies.col.actions": "Actions",
   "study.back": "All Studies",
   "study.steps": "Study steps",
   "study.eyebrow": "{name} · Step {n} of {total}",
@@ -119,5 +115,11 @@
   "sources.count.one": "{n} source",
   "sources.count.other": "{n} sources",
   "sources.docs.one": "{n} document",
-  "sources.docs.other": "{n} documents"
+  "sources.docs.other": "{n} documents",
+  "studies.hero.title.has": "Pick up where you left off",
+  "studies.hero.title.none": "Start your first Study",
+  "studies.hero.line.has": "Open a Study to see its steps, or start a new one.",
+  "studies.hero.line.none": "A Study keeps your material, coding and results together.",
+  "studies.continue": "Continue {name}",
+  "studies.stat.label": "Studies"
 }

@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import {
   addDataset,
+  cancelJob,
+  getJob,
   getSources,
   listDatasets,
+  listJobs,
+  startHearings,
   uploadSources,
   type AddResult,
   type Dataset,
+  type Job,
   type SourcesSummary,
 } from "./api";
+import { isActive, jobError, jobMessage, percent } from "./jobs";
 import { Icon } from "./Icon";
 import { Loading } from "./Loading";
 import type { Key } from "./prefs";
@@ -58,6 +64,11 @@ export function SourcesPanel({
   const [failed, setFailed] = useState(false);
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [showHearings, setShowHearings] = useState(false);
+  const [query, setQuery] = useState("");
+  const [howMany, setHowMany] = useState(3);
+  const [job, setJob] = useState<Job | null>(null);
+  const [stopping, setStopping] = useState(false);
 
   const load = useCallback(() => {
     getSources(id)
@@ -65,6 +76,63 @@ export function SourcesPanel({
       .catch(() => setFailed(true));
   }, [id]);
   useEffect(load, [load]);
+
+  // Pick up a job that is still running (or just ended) after a reload.
+  useEffect(() => {
+    let live = true;
+    listJobs(id)
+      .then((all) => {
+        const j = all.find(isActive) ?? null;
+        if (live) setJob(j);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  // Follow the job until it ends, then refresh the Study.
+  useEffect(() => {
+    if (!job || !isActive(job)) return;
+    let live = true;
+    const timer = window.setInterval(() => {
+      getJob(id, job.id)
+        .then((next) => {
+          if (!live) return;
+          setJob(next);
+          if (!isActive(next)) {
+            setStopping(false);
+            load();
+            onChanged();
+          }
+        })
+        .catch(() => undefined);
+    }, 1000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [id, job, load, onChanged]);
+
+  async function fetchHearings() {
+    setFailed(false);
+    try {
+      setJob(await startHearings(id, query.trim(), howMany));
+      setShowHearings(false);
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  async function stopJob() {
+    if (!job) return;
+    setStopping(true);
+    try {
+      setJob(await cancelJob(id, job.id));
+    } catch {
+      setStopping(false);
+    }
+  }
 
   async function run(job: Promise<AddResult[]>) {
     setBusy(true);
@@ -144,6 +212,116 @@ export function SourcesPanel({
           </button>
         </div>
       </div>
+
+      <div className="groups">
+        <div>
+          <p className="group-label">{t("sources.group.public")}</p>
+          <button
+            type="button"
+            className="option"
+            aria-expanded={showHearings}
+            onClick={() => setShowHearings((v) => !v)}
+            disabled={busy || (job !== null && isActive(job))}
+          >
+            <span className="badge">
+              <Icon name="database" size={22} />
+            </span>
+            <span>
+              <b>{t("sources.hearings.title")}</b>
+              <small>{t("sources.hearings.line")}</small>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {showHearings && (
+        <form
+          className="hearings-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void fetchHearings();
+          }}
+        >
+          <label>
+            {t("sources.hearings.query")}
+            <input
+              value={query}
+              maxLength={200}
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <label>
+            {t("sources.hearings.count")}
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={howMany}
+              onChange={(e) =>
+                setHowMany(Math.min(20, Math.max(1, Number(e.target.value) || 1)))
+              }
+            />
+          </label>
+          <button className="btn" type="submit" disabled={!query.trim()}>
+            {t("sources.hearings.start")}
+          </button>
+          <p className="hint">{t("sources.hearings.query.hint")}</p>
+        </form>
+      )}
+
+      {job && (
+        <div
+          className={`jobcard ${job.status}`}
+          role="status"
+          aria-live="polite"
+        >
+          {isActive(job) ? (
+            <>
+              <div className="jobcard-head">
+                <span>
+                  {t("jobs.kind.hearings")}{" "}
+                  {t("jobs.percent", { pct: percent(job) })}
+                </span>
+                <button
+                  type="button"
+                  className="btn quiet"
+                  disabled={stopping}
+                  onClick={() => void stopJob()}
+                >
+                  {t(stopping ? "jobs.cancelling" : "jobs.cancel")}
+                </button>
+              </div>
+              <div
+                className="bar"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent(job)}
+              >
+                <i style={{ width: `${percent(job)}%` }} />
+              </div>
+              <small>{jobMessage(t, job)}</small>
+            </>
+          ) : job.status === "done" ? (
+            <b>
+              {t("jobs.done.hearings", {
+                docs: docs(t, job.result?.documents ?? 0),
+                hearings: t(
+                  (job.result?.hearings ?? 0) === 1
+                    ? "sources.hearings.one"
+                    : "sources.hearings.other",
+                  { n: job.result?.hearings ?? 0 },
+                ),
+              })}
+            </b>
+          ) : job.status === "cancelled" ? (
+            <b>{t("jobs.cancelled")}</b>
+          ) : (
+            <b>{jobError(t, job)}</b>
+          )}
+        </div>
+      )}
 
       <div
         className={"dropzone" + (over ? " over" : "")}
@@ -262,7 +440,9 @@ export function SourcesPanel({
                 {t(
                   s.origin === "dataset"
                     ? "sources.origin.dataset"
-                    : "sources.origin.upload",
+                    : s.origin === "hearings"
+                      ? "sources.origin.hearings"
+                      : "sources.origin.upload",
                 )}{" "}
                 · {docs(t, s.documents)} · {size(s.size_bytes)}
               </small>

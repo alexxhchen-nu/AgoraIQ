@@ -847,4 +847,10 @@
 ## 2026-12-08 — Studies page redesign (hero, cards, progress)
 - **Why**: after the Mobbin table pass the Studies page still looked like a plain list next to the Study page. Rebuilt with the same hero as the Study page ("Pick up where you left off", Continue button, Studies count), whole-card rows with a five-segment progress bar and next-step chip, and the new-Study card beside the list.
 - **Gotcha**: 65 duplicate `mcp_proxy_bundle` node processes (user's Google Cloud MCP proxies) kept the CPU at 100% and made headless-browser checks hang on close; screenshots still complete.
+## 2026-12-08 — Study-centred app: background jobs (ticket 05)
+- **Done**: `agoraiq/jobs.py` (JobManager: worker threads, cooperative cancel, progress, a JSON state file per job in the Study's `jobs` folder, interrupted jobs shown as failed after a restart, finished jobs kept in memory so a Windows file replace never hides them). First real job: fetching hearings (`study_jobs.py`): search, download each hearing, then add one source at the very end, so a cancelled job leaves the Study as it was. Endpoints: start, list, get, cancel per Study and `GET /api/jobs/active` for the top bar. Failures carry a code (`no_results`, `no_text`, `duplicate`, `unknown`, `interrupted`); unexpected errors never show a trace.
+- **UI**: top-bar pill with the dot loader and percent while a job runs; Sources panel gets a "Congress hearings" option (topic, how many), a job card with progress and Cancel, plain failure text in EN and ZH.
+- **Tests**: `tests/test_jobs_api.py` (17 cases; GovInfo calls replaced).
+- **Not checked in a browser**: the new job UI (the machine was saturated by about 250 node processes, mostly duplicate `mcp_proxy_bundle`; Playwright could not finish). The same flow was checked through the API on a live preview server.
+- **Next**: 06 now only needs web pages and Source bundles; 07 coding can use the job engine; 10 Settings (model connection) is independent.
 

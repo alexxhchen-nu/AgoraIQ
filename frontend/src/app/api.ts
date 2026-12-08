@@ -107,3 +107,41 @@ export const addDataset = (id: string, datasetId: string) =>
     `/api/studies/${encodeURIComponent(id)}/sources/datasets`,
     { method: "POST", body: JSON.stringify({ dataset_id: datasetId }) },
   ).then((r) => r.results);
+
+export interface Job {
+  id: string;
+  study_id: string;
+  kind: string;
+  status: string;
+  progress: number | null;
+  message_code: string;
+  result: { hearings?: number; documents?: number } | null;
+  error_code: string;
+  error: string;
+}
+
+export interface ActiveJob extends Job {
+  study_name: string;
+}
+
+const enc = encodeURIComponent;
+
+export const startHearings = (id: string, query: string, count: number) =>
+  call<Job>(`/api/studies/${enc(id)}/jobs/hearings`, {
+    method: "POST",
+    body: JSON.stringify({ query, count }),
+  });
+
+export const getJob = (id: string, jobId: string) =>
+  call<Job>(`/api/studies/${enc(id)}/jobs/${enc(jobId)}`);
+
+export const listJobs = (id: string) =>
+  call<{ jobs: Job[] }>(`/api/studies/${enc(id)}/jobs`).then((r) => r.jobs);
+
+export const cancelJob = (id: string, jobId: string) =>
+  call<Job>(`/api/studies/${enc(id)}/jobs/${enc(jobId)}/cancel`, {
+    method: "POST",
+  });
+
+export const activeJobs = () =>
+  call<{ jobs: ActiveJob[] }>("/api/jobs/active").then((r) => r.jobs);

@@ -43,7 +43,7 @@ class SourceRecord(BaseModel):
 
     id: str
     name: str
-    origin: str  # "upload" or "dataset"
+    origin: str  # "upload", "dataset" or "hearings"
     size_bytes: int
     documents: int
     added_at: str
@@ -122,7 +122,9 @@ class SourcesStore:
         )
         tmp.replace(self._manifest)
 
-    def add_upload(self, raw_name: str, data: bytes) -> AddResult:
+    def add_upload(
+        self, raw_name: str, data: bytes, origin: str = "upload"
+    ) -> AddResult:
         name = safe_name(raw_name)
         suffix = Path(name).suffix.lower()
         if suffix not in TYPES:
@@ -191,7 +193,7 @@ class SourcesStore:
             SourceRecord(
                 id=sid,
                 name=name,
-                origin="upload",
+                origin=origin,
                 size_bytes=len(data),
                 documents=documents,
                 added_at=_now(),

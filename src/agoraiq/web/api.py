@@ -33,6 +33,7 @@ from agoraiq.datasets import (
 )
 from agoraiq.discourse import build_discourse_graph
 from agoraiq.evaluation import evaluate_coding
+from agoraiq.jobs import JobHooks
 from agoraiq.llm import detect_live_model
 from agoraiq.models import (
     AblationExperimentSpec,
@@ -72,6 +73,7 @@ from agoraiq.web.artifacts import (
     _validate_adjudications_file,
     _validate_run_output_dir,
 )
+from agoraiq.web.jobs_routes import register_job_routes
 from agoraiq.web.runs import (
     _build_run_extra_params,
     _extract_intervention_params,
@@ -204,6 +206,7 @@ def create_app(
     storage: ProvenanceStorage,
     workspace_root: Path | str,
     studies_root: Path | None = None,
+    job_hooks: JobHooks | None = None,
 ) -> FastAPI:
     """Create and configure the local AgoraIQ FastAPI Web Workbench app."""
     root = Path(workspace_root).expanduser().resolve()
@@ -842,5 +845,6 @@ def create_app(
     register_source_routes(app, root)
     register_study_routes(app, storage, studies_root)
     register_study_sources_routes(app, storage, studies_root)
+    register_job_routes(app, storage, studies_root, job_hooks)
 
     return app

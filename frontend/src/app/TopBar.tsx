@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { Icon } from "./Icon";
+import { Loading } from "./Loading";
+import { percent } from "./jobs";
+import type { ActiveJob } from "./api";
 import type { Contrast, Key, Lang, Theme } from "./prefs";
 
 export type Section = "studies" | "lab" | "settings";
@@ -12,10 +15,11 @@ export const SECTIONS: { id: Section; label: Key; icon: string }[] = [
 ];
 
 interface Props {
-  t: (key: Key) => string;
+  t: (key: Key, vars?: Record<string, string | number>) => string;
   section: Section;
   onSection: (s: Section) => void;
   offline: boolean;
+  jobs: ActiveJob[];
   lang: Lang;
   onLang: (l: Lang) => void;
   theme: Theme;
@@ -92,8 +96,20 @@ export function TopBar(p: Props) {
         </TabsList>
       </Tabs>
       <div className="right">
-        {/* Reserved for background jobs (ticket 05). Empty when idle. */}
-        <div className="jobs" role="status" aria-label={t("jobs.label")} />
+        <div className="jobs" aria-label={t("jobs.label")}>
+          {p.jobs.length > 0 && (
+            <a className="job-pill" href={`#/studies/${p.jobs[0].study_id}`}>
+              <Loading
+                inline
+                label={
+                  p.jobs.length === 1
+                    ? `${t("jobs.kind.hearings")} ${t("jobs.percent", { pct: percent(p.jobs[0]) })}`
+                    : t("jobs.running", { n: p.jobs.length })
+                }
+              />
+            </a>
+          )}
+        </div>
         <span className="it">
           <Icon name="shield-check" size={18} />
           {p.offline ? t("model.offline") : t("model.online")}

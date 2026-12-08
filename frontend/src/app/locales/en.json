@@ -78,5 +78,15 @@
   "step.twin_world.cta": "Go to Twin World",
   "step.report.line": "Download the replication package or publish a read-only page.",
   "step.report.headline": "Share what you found",
-  "step.report.cta": "Go to Report"
+  "step.report.cta": "Go to Report",
+  "loading": "Loading…",
+  "loading.studies": "Loading your Studies…",
+  "loading.study": "Opening your Study…",
+  "study.nextbar.label": "Next step",
+  "study.nextbar.up": "Up next: {step}",
+  "report.audience": "Anyone with the link can read the page. Nobody can edit it.",
+  "report.slide": "Slide to publish",
+  "report.slide.done": "Publish requested",
+  "report.unavailable": "Publishing is not available in this version yet. Nothing was published.",
+  "report.publish.title": "Publish a read-only page"
 }

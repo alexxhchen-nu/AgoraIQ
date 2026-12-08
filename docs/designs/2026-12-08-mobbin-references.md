@@ -48,3 +48,34 @@ block; keep one line of explanation under each step in the rail.
 To apply in tickets 10 and 11: label and help left, control right; keys listed
 with name, environment variable name and a configured state; "reset to
 defaults"; a short confirmation after saving. Key values are never shown.
+
+## Publishing, loading and floating next-step controls
+
+Publishing (flows): a short dialog first says what will happen and who can
+see it, then the same dialog shows the live link with "Copy link", a "live"
+status, "Anyone with the link can access" and an "Unpublish" button:
+[Plane, publishing a page](https://mobbin.com/flows/a1a0fe8f-b514-422d-93e4-c293e65e819d?tab=screens),
+[Notion, publish tab](https://mobbin.com/flows/5459d6ef-38c0-4a55-bf1e-329cca6d4bdd?tab=screens),
+[Adobe Express, publish options](https://mobbin.com/flows/5d09be9a-d3f2-4ad0-9fcf-b82254f83366?tab=screens).
+Audience is stated in words before publishing:
+[Kajabi](https://mobbin.com/screens/5a66e666-c332-4373-9e2d-47095450d82a),
+[Substack](https://mobbin.com/screens/3c845084-0bdc-415a-9d08-0f7053dd8e34),
+[Behance](https://mobbin.com/screens/7fb7a445-72f1-4deb-992a-d232982654ac).
+
+Loading: a few dots, centred, often with one plain sentence under them:
+[Coinbase](https://mobbin.com/screens/f86b5b1a-a34a-4001-a67b-758eed1a3e9e),
+[Spotify](https://mobbin.com/screens/417e8997-a527-4442-970b-1cf58217606a),
+[Skillshare](https://mobbin.com/screens/88c2216e-6a4f-4a3b-8376-47849f6974e1).
+
+Floating next step: a bar or buttons fixed over the content with Back and
+Next, sometimes with a count such as 1/5:
+[Julienne](https://mobbin.com/screens/98649fbb-7de2-4bbf-b9a5-72e9bed2629d),
+[Greptile](https://mobbin.com/screens/ae38624e-550e-4be7-8b61-20b9887b0277),
+[Bolt.new](https://mobbin.com/screens/71f19118-6662-48e0-b1e9-10b8a606a9c5).
+
+Applied: the loading state is dots plus one sentence; the Study page shows a
+floating glass "Up next" bar once the header block has scrolled away; the
+Report panel states the audience in words and asks for a deliberate slide
+before anything is published, and will show the link with Copy and Unpublish
+once publishing exists (ticket 12).
+

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, createStudy, listStudies, renameStudy, type Study } from "./api";
 import { Icon } from "./Icon";
+import { Loading } from "./Loading";
 import type { Key } from "./prefs";
 
 type T = (key: Key, vars?: Record<string, string | number>) => string;
@@ -186,6 +187,7 @@ export function StudiesPage({ t, lang }: { t: T; lang: string }) {
         )}
       </form>
 
+      {!studies && !failed && <Loading label={t("loading.studies")} />}
       {failed && (
         <p className="error" role="alert">
           {t("studies.err.load")}

@@ -1,6 +1,11 @@
-import { useEffect, useState } from "react";
+import { Button, Glass } from "glisse";
+import { useEffect, useRef, useState } from "react";
+import { NumberTicker } from "@/components/motion/number-ticker";
 import { ApiError, getStudy, type Study } from "./api";
+import { SlideConfirm } from "../vendor/bencho/SlideConfirm";
+import "../vendor/bencho/SlideConfirm.css";
 import { Icon } from "./Icon";
+import { Loading } from "./Loading";
 import type { Key } from "./prefs";
 
 type T = (key: Key, vars?: Record<string, string | number>) => string;
@@ -58,6 +63,60 @@ function scrollToStep(id: string) {
     ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
+function NextBar({
+  t,
+  next,
+  allDone,
+  show,
+}: {
+  t: T;
+  next: StepId;
+  allDone: boolean;
+  show: boolean;
+}) {
+  if (!show) return null;
+  const target = allDone ? "report" : next;
+  return (
+    <Glass
+      className="nextbar"
+      role="region"
+      aria-label={t("study.nextbar.label")}
+      style={{ borderRadius: 999 }}
+    >
+      <span className="nextbar-text">
+        {t("study.nextbar.up", { step: t(TITLE[target]) })}
+      </span>
+      <Button variant="filled" size="lg" onClick={() => scrollToStep(target)}>
+        {t(CTA[target])}
+      </Button>
+    </Glass>
+  );
+}
+
+/** The Report panel: say who can read it, then ask for a deliberate slide.
+ * Publishing itself is not built yet, so the slide says so and publishes
+ * nothing. */
+function ReportPublish({ t }: { t: T }) {
+  const [asked, setAsked] = useState(false);
+  return (
+    <div className="publish">
+      <h3 className="h-xs">{t("report.publish.title")}</h3>
+      <p className="note">{t("report.audience")}</p>
+      <SlideConfirm
+        label={t("report.slide")}
+        doneLabel={t("report.slide.done")}
+        onConfirm={() => setAsked(true)}
+        width={300}
+      />
+      {asked && (
+        <p className="note" role="status">
+          {t("report.unavailable")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Ring({ done, total }: { done: number; total: number }) {
   const r = 86;
   const len = 2 * Math.PI * r;
@@ -91,6 +150,8 @@ export function StudyPage({ id, t }: { id: string; t: T }) {
   const [study, setStudy] = useState<Study | null>(null);
   const [problem, setProblem] = useState<"" | "missing" | "failed">("");
   const [current, setCurrent] = useState("");
+  const heroRef = useRef<HTMLElement | null>(null);
+  const [heroSeen, setHeroSeen] = useState(true);
 
   useEffect(() => {
     let live = true;
@@ -115,6 +176,16 @@ export function StudyPage({ id, t }: { id: string; t: T }) {
     };
   }, [id]);
 
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) =>
+      setHeroSeen(e.isIntersecting),
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [study]);
+
   const back = (
     <a className="back" href="#/studies">
       <Icon name="arrow-left" size={18} />
@@ -131,7 +202,13 @@ export function StudyPage({ id, t }: { id: string; t: T }) {
         </p>
       </section>
     );
-  if (!study) return <section>{back}</section>;
+  if (!study)
+    return (
+      <section>
+        {back}
+        <Loading label={t("loading.study")} />
+      </section>
+    );
 
   if (study.read_only)
     return (
@@ -183,8 +260,8 @@ export function StudyPage({ id, t }: { id: string; t: T }) {
           )}
         </nav>
 
-        <div className="stack">
-          <header className="hero">
+        <div className="stack" data-glisse-backdrop="">
+          <header className="hero" ref={heroRef}>
             <div className="hero-main">
               <p className="eyebrow">
                 {allDone
@@ -219,7 +296,8 @@ export function StudyPage({ id, t }: { id: string; t: T }) {
               <Ring done={study.done_count} total={total} />
               <div className="progress-mid">
                 <b>
-                  {study.done_count}/{total}
+                  <NumberTicker value={study.done_count} startOnView={false} />
+                  /{total}
                 </b>
                 <small>{t("study.progress.short")}</small>
               </div>
@@ -238,12 +316,17 @@ export function StudyPage({ id, t }: { id: string; t: T }) {
                   {t(TITLE[s.id])}
                 </h2>
                 <p className="lead">{t(LINE[s.id])}</p>
-                <p className="empty">{t("study.panel.empty")}</p>
+                {s.id === "report" ? (
+                  <ReportPublish t={t} />
+                ) : (
+                  <p className="empty">{t("study.panel.empty")}</p>
+                )}
               </section>
             ) : null,
           )}
         </div>
       </div>
+      <NextBar t={t} next={next} allDone={allDone} show={!heroSeen} />
     </section>
   );
 }

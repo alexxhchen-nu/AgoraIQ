@@ -835,4 +835,8 @@
 - **Gotcha**: the `.ring` class collides with Tailwind's `ring` utility (draws a box); the app uses `.ring-svg`. A server started before a backend change keeps serving the old shape: restart it.
 - **Gotcha**: with many MCP node processes running, Playwright with the system Edge can hang; run browser checks under a time limit.
 - **Next**: 04 (upload and built-in datasets) and 10 (model connection) can start; 05 (background jobs) after 03.
+## 2026-12-08 — Study page uses the chosen libraries
+- **Done**: beUI NumberTicker in the progress ring; dot-anime-react (MIT, pinned) as the loading state; Glisse `Glass` and `Button` for a floating "Up next" bar that appears once the header block scrolls away; vendored Bencho `SlideConfirm` (patched: label, done label, callback, colour roles) in the Report panel. Publishing is not built, so the slide states that nothing was published.
+- **Mobbin**: publish flows (Plane, Notion, Adobe Express), loading and floating next-step patterns recorded in `docs/designs/2026-12-08-mobbin-references.md`.
+- **Size**: Workbench bundle about 216 KB gzip (budget 400).
 

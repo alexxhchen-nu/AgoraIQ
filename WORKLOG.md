@@ -844,4 +844,7 @@
 - **Tests**: `tests/test_study_sources_api.py` (17 cases).
 - **Not yet**: GovInfo hearings, web pages and Source bundles (ticket 06, after background jobs); real upload progress.
 - **Next**: 05 (background jobs), 10 (model connection).
+## 2026-12-08 — Studies page redesign (hero, cards, progress)
+- **Why**: after the Mobbin table pass the Studies page still looked like a plain list next to the Study page. Rebuilt with the same hero as the Study page ("Pick up where you left off", Continue button, Studies count), whole-card rows with a five-segment progress bar and next-step chip, and the new-Study card beside the list.
+- **Gotcha**: 65 duplicate `mcp_proxy_bundle` node processes (user's Google Cloud MCP proxies) kept the CPU at 100% and made headless-browser checks hang on close; screenshots still complete.
 

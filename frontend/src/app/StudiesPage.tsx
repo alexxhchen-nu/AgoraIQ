@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
+import { NumberTicker } from "@/components/motion/number-ticker";
 import { ApiError, createStudy, listStudies, renameStudy, type Study } from "./api";
 import { Icon } from "./Icon";
 import { Loading } from "./Loading";
@@ -22,7 +23,28 @@ function errorText(t: T, err: unknown): string {
   return t("studies.err.generic");
 }
 
-function StudyCard({
+/** Five small bars, one per step. Done steps are filled. */
+function Segments({ study, t }: { study: Study; t: T }) {
+  const total = study.steps.length;
+  return (
+    <div
+      className="segments"
+      role="img"
+      aria-label={t("study.progress", { done: study.done_count, total })}
+    >
+      <div className="seg-bars" aria-hidden="true">
+        {study.steps.map((s) => (
+          <i key={s.id} className={s.status} />
+        ))}
+      </div>
+      <span className="seg-text">
+        {study.done_count}/{total}
+      </span>
+    </div>
+  );
+}
+
+function StudyRow({
   study,
   t,
   lang,
@@ -52,9 +74,20 @@ function StudyCard({
     }
   }
 
+  // The whole card opens the Study. Buttons, fields and the link itself keep
+  // their own behaviour, so the keyboard path is unchanged.
+  const open = (e: MouseEvent<HTMLLIElement>) => {
+    if (editing) return;
+    if ((e.target as HTMLElement).closest("a,button,input,form")) return;
+    location.hash = `/studies/${study.id}`;
+  };
+
   return (
-    <tr className={"study" + (study.read_only ? " ro" : "")}>
-      <td className="c-name" data-label={t("studies.col.name")}>
+    <li
+      className={"study" + (study.read_only ? " ro" : "") + (editing ? "" : " clickable")}
+      onClick={open}
+    >
+      <div className="study-main">
         {editing ? (
           <form className="inline" onSubmit={save}>
             <label className="sr-only" htmlFor={`rename-${study.id}`}>
@@ -92,22 +125,23 @@ function StudyCard({
             {error}
           </p>
         )}
-      </td>
-      <td className="c-next" data-label={t("studies.col.next")}>
+        <p className="study-when">
+          {study.read_only
+            ? t("studies.runs", { count: study.run_count ?? 0 })
+            : when}
+        </p>
+      </div>
+      <div className="study-side">
         {study.read_only ? (
           <span className="chip">{t("studies.readonly")}</span>
         ) : (
-          <span className="chip next">
-            {t(NEXT[study.next_step] ?? "step.sources")}
-          </span>
+          <>
+            <Segments study={study} t={t} />
+            <span className="chip next">
+              {t(NEXT[study.next_step] ?? "step.sources")}
+            </span>
+          </>
         )}
-      </td>
-      <td className="c-when" data-label={t("studies.col.activity")}>
-        {study.read_only
-          ? t("studies.runs", { count: study.run_count ?? 0 })
-          : when}
-      </td>
-      <td className="c-act">
         {!study.read_only && !editing && (
           <button
             className="btn quiet"
@@ -117,8 +151,8 @@ function StudyCard({
             {t("studies.rename")}
           </button>
         )}
-      </td>
-    </tr>
+      </div>
+    </li>
   );
 }
 
@@ -157,13 +191,71 @@ export function StudiesPage({ t, lang }: { t: T; lang: string }) {
   const replace = (s: Study) =>
     setStudies((all) => (all ?? []).map((x) => (x.id === s.id ? s : x)));
 
+  const mine = (studies ?? []).filter((s) => !s.read_only);
+  const latest = mine[0];
+  const has = mine.length > 0;
+
   return (
     <section aria-labelledby="studies-title">
-      <h1 id="studies-title">{t("page.studies.title")}</h1>
-      <form className="create" onSubmit={create}>
-        <h2 className="create-title">{t("studies.new.title")}</h2>
-        <label htmlFor="new-study">{t("studies.new.label")}</label>
-        <div className="row">
+      <header className="hero hero-studies">
+        <div className="hero-main">
+          <p className="eyebrow">{t("page.studies.title")}</p>
+          <h1 id="studies-title">
+            {has ? t("studies.hero.title.has") : t("studies.hero.title.none")}
+          </h1>
+          <p className="hero-line">
+            {has ? t("studies.hero.line.has") : t("studies.hero.line.none")}
+          </p>
+          {latest ? (
+            <a className="btn-hero" href={`#/studies/${latest.id}`}>
+              {t("studies.continue", { name: latest.name })}
+            </a>
+          ) : (
+            <a className="btn-hero" href="#new-study" onClick={(e) => {
+              e.preventDefault();
+              document.getElementById("new-study")?.focus();
+            }}>
+              {t("studies.new.title")}
+            </a>
+          )}
+        </div>
+        <div className="hero-stat" aria-hidden="true">
+          <b>
+            <NumberTicker value={mine.length} startOnView={false} />
+          </b>
+          <small>{t("studies.stat.label")}</small>
+        </div>
+      </header>
+
+      <div className="studies-layout">
+        <div>
+          {!studies && !failed && <Loading label={t("loading.studies")} />}
+          {failed && (
+            <p className="error" role="alert">
+              {t("studies.err.load")}
+            </p>
+          )}
+          {studies && studies.length === 0 && (
+            <p className="empty">{t("studies.empty")}</p>
+          )}
+          {studies && studies.length > 0 && (
+            <ul className="study-list" aria-label={t("page.studies.title")}>
+              {studies.map((x) => (
+                <StudyRow
+                  key={x.id}
+                  study={x}
+                  t={t}
+                  lang={lang}
+                  onRenamed={replace}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <form className="create" onSubmit={create}>
+          <h2 className="create-title">{t("studies.new.title")}</h2>
+          <label htmlFor="new-study">{t("studies.new.label")}</label>
           <input
             id="new-study"
             value={name}
@@ -172,56 +264,20 @@ export function StudiesPage({ t, lang }: { t: T; lang: string }) {
             onChange={(e) => setName(e.target.value)}
             aria-describedby="new-study-hint"
           />
+          <p id="new-study-hint" className="hint">
+            {t("studies.new.hint")}
+          </p>
           <button className="btn" type="submit" disabled={busy || !name.trim()}>
             <Icon name="folder-open" size={18} />
             {t("studies.create")}
           </button>
-        </div>
-        <p id="new-study-hint" className="hint">
-          {t("studies.new.hint")}
-        </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-      </form>
-
-      {!studies && !failed && <Loading label={t("loading.studies")} />}
-      {failed && (
-        <p className="error" role="alert">
-          {t("studies.err.load")}
-        </p>
-      )}
-      {studies && studies.length === 0 && (
-        <p className="empty">{t("studies.empty")}</p>
-      )}
-      {studies && studies.length > 0 && (
-        <table className="studies">
-          <caption className="sr-only">{t("page.studies.title")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("studies.col.name")}</th>
-              <th scope="col">{t("studies.col.next")}</th>
-              <th scope="col">{t("studies.col.activity")}</th>
-              <th scope="col">
-                <span className="sr-only">{t("studies.col.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {studies.map((x) => (
-              <StudyCard
-                key={x.id}
-                study={x}
-                t={t}
-                lang={lang}
-                onRenamed={replace}
-              />
-            ))}
-          </tbody>
-        </table>
-      )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </form>
+      </div>
     </section>
   );
 }

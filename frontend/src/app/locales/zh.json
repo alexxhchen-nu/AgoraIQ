@@ -45,11 +45,7 @@
   "studies.err.generic": "出了点问题。请确认 AgoraIQ 仍在运行，然后再试一次。",
   "studies.err.load": "无法加载你的研究。请确认 AgoraIQ 仍在运行。",
   "studies.early.name": "早期运行",
-  "studies.col.name": "名称",
-  "studies.col.next": "下一步",
-  "studies.col.activity": "最近活动",
   "studies.new.title": "开始一项新研究",
-  "studies.col.actions": "操作",
   "study.back": "全部研究",
   "study.steps": "研究步骤",
   "study.eyebrow": "{name} · 第 {n} 步，共 {total} 步",
@@ -119,5 +115,11 @@
   "sources.count.one": "{n} 份资料",
   "sources.count.other": "{n} 份资料",
   "sources.docs.one": "{n} 条文本",
-  "sources.docs.other": "{n} 条文本"
+  "sources.docs.other": "{n} 条文本",
+  "studies.hero.title.has": "从上次停下的地方继续",
+  "studies.hero.title.none": "开始你的第一项研究",
+  "studies.hero.line.has": "打开一项研究查看它的步骤，或开始一项新的。",
+  "studies.hero.line.none": "一项研究把你的资料、编码和结果放在一起。",
+  "studies.continue": "继续：{name}",
+  "studies.stat.label": "项研究"
 }
